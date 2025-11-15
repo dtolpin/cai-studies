@@ -9,3 +9,7 @@ type MDP[S comparable, A comparable] interface {
 	// state after applying action a in state s.
 	Step(s S, a A) S
 }
+
+// Guide is a policy guide, a distribution over actions
+// given state from which policies are drawn.
+type Policy[S comparable] func(s S) []float64

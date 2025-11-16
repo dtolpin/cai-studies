@@ -61,6 +61,12 @@ type xMemKey[K comparable] struct {
 	_ int
 }
 
+// Memoizer map values
+type pMemVal struct {
+	action  int
+	logprob float64
+}
+
 // SMC runs the simulator guided by the policy guide on a particle
 // set. The log of states, actions, and rewards is recorded and used
 // elsewhere to learn the guide.
@@ -79,9 +85,9 @@ func SMC[K comparable](
 	nParticles := len(particles)
 
 	// Memories
-	pMem := make([]map[K]int, nParticles) // policy memories
+	pMem := make([]map[K]pMemVal, nParticles) // policy memories
 	for ip := range nParticles {
-		pMem[ip] = make(map[K]int)
+		pMem[ip] = make(map[K]pMemVal)
 	}
 	xCnt := make([]map[xCntKey[K]]int, nParticles) // transition counts
 	for ip := range nParticles {
@@ -102,23 +108,26 @@ func SMC[K comparable](
 		for ip := range nParticles {
 			state := particles[ip]
 			copy(states[is][ip], state)
-
-			// Choose an action for the current
-			// particle. Each particle's policy is
-			// deterministic.
-			aprobs := guide(state)
 			skey := mdp.SKey(state)
-			action, ok := pMem[ip][skey]
-			if !ok {
-				action = sample(aprobs)
-				pMem[ip][skey] = action
+
+			var ok bool // memory hit, several times below
+
+			// Choose an action for the current particle. Each
+			// particle's policy is deterministic.
+			var alp pMemVal
+			if alp, ok = pMem[ip][skey]; !ok {
+				aprobs := guide(state)
+				action := sample(aprobs)
+				logprob := math.Log(aprobs[action])
+				alp = pMemVal{action, logprob}
+				pMem[ip][skey] = alp
 			}
+			action, logprob := alp.action, alp.logprob
 			actions[is][ip] = action
 
 			// Compute particle weight.
 			reward := mdp.Reward(state, action)
 			rewards[is][ip] = reward
-			logprob := math.Log(aprobs[action])
 			plogws[ip] = reward - logprob
 
 			// Transition to the next state with the same

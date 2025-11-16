@@ -1,14 +1,14 @@
 package model
 
 import (
-	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"bitbucket.org/dtolpin/infergo/ad"
+	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"math"
 )
 
 type L2E struct {
-	Actions	[][]int
-	Rewards	[][]float64
+	Actions [][]int
+	Rewards [][]float64
 }
 
 func (m *L2E) Observe(x []float64) float64 {

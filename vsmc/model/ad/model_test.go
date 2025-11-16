@@ -1,0 +1,72 @@
+package model
+
+import (
+	. "bitbucket.org/dtolpin/infergo/dist"
+	"math"
+	"testing"
+)
+
+func logpy(
+	logits [][][]float64,
+	actions [][]int,
+	rewards [][]float64,
+) float64 {
+	nSteps := len(logits)
+	nParticles := len(logits[0])
+	nActions := len(logits[0][0])
+	py := 1.0
+	p := make([]float64, nActions)
+	for is := range nSteps {
+		w := 0.0
+		for ip := range nParticles {
+			D.SoftMax(logits[is][ip], p)
+			w += math.Exp(rewards[is][ip]) / p[actions[is][ip]]
+		}
+		py *= w / float64(nParticles)
+	}
+	return math.Log(py)
+}
+
+func TestL2E(t *testing.T) {
+	for _, c := range []struct {
+		logits  [][][]float64
+		actions [][]int
+		rewards [][]float64
+	}{
+		{
+			logits:  [][][]float64{{{0, 0, 0}}},
+			actions: [][]int{{1}},
+			rewards: [][]float64{{0}},
+		},
+		{
+			logits: [][][]float64{
+				{{0, 0, 0}, {0, 1, 2}},
+				{{-2, 0, -3}, {2, 0, 1}},
+				{{2, 1, 0}, {-1, -2, -1}},
+			},
+			actions: [][]int{{1, 0}, {2, 0}, {1, 2}},
+			rewards: [][]float64{{0, -1}, {-2, -2}, {2, 3}},
+		},
+	} {
+		nSteps := len(c.logits)
+		nParticles := len(c.logits[0])
+		nActions := len(c.logits[0][0])
+
+		t.Logf("%d×%d×%d", nSteps, nParticles, nActions)
+		x := make([]float64, nSteps*nParticles*nActions)
+		i := 0
+		for is := range nSteps {
+			for ip := range nParticles {
+				for ia := range nActions {
+					x[i] = c.logits[is][ip][ia]
+					i++
+				}
+			}
+		}
+		logpyExp := logpy(c.logits, c.actions, c.rewards)
+		logpyGot := (&L2E{c.actions, c.rewards}).Observe(x)
+		if math.Abs(logpyGot-logpyExp) > 1e-6 {
+			t.Errorf("expected %f, got %f", logpyExp, logpyGot)
+		}
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/rand"
 	"slices"
+	"sync"
 )
 
 // Sample from categorical (for actions)
@@ -94,6 +95,8 @@ func SMC[K comparable](
 		xCnt[ip] = make(map[xCntKey[K]]int)
 	}
 	xMem := make(map[xMemKey[K]][]float64) // transition memory
+	// xMem is the only map shared between particles.
+	var xMemMtx sync.Mutex
 
 	// log evidence, for monitoring
 	logpy = 0.0
@@ -104,51 +107,63 @@ func SMC[K comparable](
 	pidxes := make([]int, nParticles)
 	particles_ := make([][]float64, nParticles)
 
+	// sync channel
+	wait := make(chan bool, nParticles)
+
 	for is := range nSteps {
 		for ip := range nParticles {
-			state := particles[ip]
-			copy(states[is][ip], state)
-			skey := mdp.SKey(state)
+			go func() {
+				state := particles[ip]
+				copy(states[is][ip], state)
+				skey := mdp.SKey(state)
 
-			var ok bool // memory hit, several times below
+				var ok bool // memory hit, several times below
 
-			// Choose an action for the current particle. Each
-			// particle's policy is deterministic.
-			var alp pMemVal
-			if alp, ok = pMem[ip][skey]; !ok {
-				aprobs := guide(state)
-				action := sample(aprobs)
-				logprob := math.Log(aprobs[action])
-				alp = pMemVal{action, logprob}
-				pMem[ip][skey] = alp
-			}
-			action, logprob := alp.action, alp.logprob
-			actions[is][ip] = action
+				// Choose an action for the current particle. Each
+				// particle's policy is deterministic.
+				var alp pMemVal
+				if alp, ok = pMem[ip][skey]; !ok {
+					aprobs := guide(state)
+					action := sample(aprobs)
+					logprob := math.Log(aprobs[action])
+					alp = pMemVal{action, logprob}
+					pMem[ip][skey] = alp
+				}
+				action, logprob := alp.action, alp.logprob
+				actions[is][ip] = action
 
-			// Compute particle weight.
-			reward := mdp.Reward(state, action)
-			rewards[is][ip] = reward
-			plogws[ip] = reward - logprob
+				// Compute particle weight.
+				reward := mdp.Reward(state, action)
+				rewards[is][ip] = reward
+				plogws[ip] = reward - logprob
 
-			// Transition to the next state with the same
-			// stochastic choices in all particles: the
-			// ix'th transition from state through action
-			// must be the same in all particles.
-			xckey := xCntKey[K]{skey, action}
-			var ix int
-			if ix, ok = xCnt[ip][xckey]; !ok {
-				ix = 0
-				xCnt[ip][xckey] = ix
-			}
-			xCnt[ip][xckey] = ix + 1
+				// Transition to the next state with the same
+				// stochastic choices in all particles: the
+				// ix'th transition from state through action
+				// must be the same in all particles.
+				xckey := xCntKey[K]{skey, action}
+				var ix int
+				if ix, ok = xCnt[ip][xckey]; !ok {
+					ix = 0
+					xCnt[ip][xckey] = ix
+				}
+				xCnt[ip][xckey] = ix + 1
 
-			xmkey := xMemKey[K]{skey, action, ix}
-			var state_ []float64
-			if state_, ok = xMem[xmkey]; !ok {
-				state_ = mdp.Step(state, action)
-				xMem[xmkey] = state_
-			}
-			copy(particles[ip], state_)
+				xmkey := xMemKey[K]{skey, action, ix}
+				var state_ []float64
+				xMemMtx.Lock()
+				if state_, ok = xMem[xmkey]; !ok {
+					state_ = mdp.Step(state, action)
+					xMem[xmkey] = state_
+				}
+				xMemMtx.Unlock()
+				copy(particles[ip], state_)
+				wait <- true
+			}()
+		}
+		// Wait for all particles to finish the step
+		for range nParticles {
+			<-wait
 		}
 
 		// Resample particles

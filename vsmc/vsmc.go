@@ -5,22 +5,57 @@ import (
 	_ "bitbucket.org/dtolpin/gocai/vsmc/model/ad"
 	"math"
 	"math/rand"
+	"slices"
 )
 
-func sampleAction(actionProbs []float64) int {
+// Sample from categorical (for actions)
+func sample(ps []float64) int {
+	return sample_(ps, rand.Float64())
+}
+
+// unit-testable
+func sample_(ps []float64, u float64) int {
 	cum := 0.0
-	u := rand.Float64()
-	for action := range actionProbs {
-		cum += actionProbs[action]
+	for i, p := range ps {
+		cum += p
 		if u < cum {
-			return action
+			return i
 		}
 	}
 
-	return len(actionProbs) - 1
+	return len(ps) - 1 // rounding error or bug
 }
 
-func resample(actionProbs []float64, indices []int) {
+// systematic resampling
+func resample(ps []float64, indices []int) {
+	resample_(ps, indices, rand.Float64())
+}
+
+// unit-testable
+func resample_(ps []float64, indices []int, u float64) {
+	step := 1 / float64(len(ps))
+	for i, cum, n := -1, 0.0, 0; n != len(ps); {
+		if u < cum {
+			indices[n] = i
+			n++
+			u += step
+		} else {
+			i = (i + 1) % len(ps)
+			cum += ps[i]
+		}
+	}
+}
+
+// Memoizer keys
+
+type xCntKey[K comparable] struct {
+	_ K
+	_ int
+}
+type xMemKey[K comparable] struct {
+	_ K
+	_ int
+	_ int
 }
 
 // SMC runs the simulator guided by the policy guide on a particle
@@ -31,40 +66,48 @@ func SMC[K comparable](
 	mdp simu.MDP[K],
 	guide simu.Guide,
 	particles [][]float64,
-	Nsteps int,
+	nSteps int,
 
 	// output
 	states [][][]float64,
 	actions [][]int,
 	rewards [][]float64,
-) {
+) (logpy float64) {
 	nParticles := len(particles)
-	particles_ := make([][]float64, nParticles)
 
+	// Memories
 	pMem := make([]map[K]int, nParticles) // policy memories
 	for ip := range nParticles {
 		pMem[ip] = make(map[K]int)
 	}
-	xCnt := make([]map[K]map[int]int, nParticles) // transition counts
+	xCnt := make([]map[xCntKey[K]]int, nParticles) // transition counts
 	for ip := range nParticles {
-		xCnt[ip] = make(map[K]map[int]int)
+		xCnt[ip] = make(map[xCntKey[K]]int)
 	}
-	xMem := make(map[K]map[int]map[int][]float64) // transition memory
+	xMem := make(map[xMemKey[K]][]float64) // transition memory
 
-	logweights := make([]float64, nParticles)
-	indices := make([]int, nParticles)
-	for is := range Nsteps {
+	// log evidence, for monitoring
+	logpy = 0.0
+
+	// Resampling aids
+	plogws := make([]float64, nParticles)
+	pprobs := make([]float64, nParticles)
+	pidxes := make([]int, nParticles)
+	particles_ := make([][]float64, nParticles)
+
+	for is := range nSteps {
 		for ip := range nParticles {
 			state := particles[ip]
 			copy(states[is][ip], state)
 
-			// Deterministically choose an action for the current
-			// particle.
-			actionProbs := guide(state)
+			// Choose an action for the current
+			// particle. Each particle's policy is
+			// deterministic.
+			aprobs := guide(state)
 			skey := mdp.SKey(state)
 			action, ok := pMem[ip][skey]
 			if !ok {
-				action = sampleAction(actionProbs)
+				action = sample(aprobs)
 				pMem[ip][skey] = action
 			}
 			actions[is][ip] = action
@@ -72,41 +115,47 @@ func SMC[K comparable](
 			// Compute particle weight.
 			reward := mdp.Reward(state, action)
 			rewards[is][ip] = reward
-			logprob := math.Log(actionProbs[action])
-			logweights[ip] = reward - logprob
+			logprob := math.Log(aprobs[action])
+			plogws[ip] = reward - logprob
 
 			// Transition to the next state with the same
 			// stochastic choices in all particles: the
 			// ix'th transition from state through action
 			// must be the same in all particles.
-			if _, ok = xCnt[ip][skey]; !ok {
-				xCnt[ip][skey] = make(map[int]int)
-			}
+			xckey := xCntKey[K]{skey, action}
 			ix := 0
-			if ix, ok = xCnt[ip][skey][action]; !ok {
-				xCnt[ip][skey][action] = ix
+			if _, ok = xCnt[ip][xckey]; !ok {
+				xCnt[ip][xckey] = ix
 			}
-			xCnt[ip][skey][action] = ix + 1
+			xCnt[ip][xckey] = ix + 1
 
-			if _, ok = xMem[skey]; !ok {
-				xMem[skey] = make(map[int]map[int][]float64)
-			}
-			if _, ok = xMem[skey][action]; !ok {
-				xMem[skey][action] = make(map[int][]float64)
-			}
+			xmkey := xMemKey[K]{skey, action, ix}
 			var state_ []float64
-			if state_, ok = xMem[skey][action][ix]; !ok {
+			if state_, ok = xMem[xmkey]; !ok {
 				state_ = mdp.Step(state, action)
-				xMem[skey][action][ix] = state_
+				xMem[xmkey] = state_
 			}
 			copy(particles[ip], state_)
 		}
 
 		// Resample particles
-		// TODO: resample
+		maxlogw := slices.Max(plogws)
+		probsum := 0.0
 		for ip := range nParticles {
-			particles_[ip] = particles[indices[ip]]
+			pprobs[ip] = math.Exp(plogws[ip] - maxlogw)
+			probsum += pprobs[ip]
 		}
-		particles, particles_ = particles_, particles
+		// accumulate log evidence along the way
+		logpy += maxlogw + math.Log(probsum)
+		for ip := range nParticles {
+			pprobs[ip] /= probsum
+		}
+		resample(pprobs, pidxes)
+		for ip := range nParticles {
+			particles_[ip] = particles[pidxes[ip]]
+		}
+		particles_, particles = particles, particles_
 	}
+
+	return logpy
 }

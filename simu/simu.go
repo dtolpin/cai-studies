@@ -12,6 +12,7 @@ type MDP[K comparable] interface {
 	SKey(state []float64) K
 }
 
-// Guide is the policy guide. It returns action probability vector
-// to sample an action at the given state.
+// Guide is the policy guide. Given the state, the guide returns
+// action probability vector to sample an action at the given
+// state.
 type Guide func(state []float64) []float64

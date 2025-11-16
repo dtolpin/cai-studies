@@ -10,11 +10,11 @@ import (
 
 // Sample from categorical (for actions)
 func sample(ps []float64) int {
-	return sample_(ps, rand.Float64())
+	return sampleU(ps, rand.Float64())
 }
 
 // unit-testable
-func sample_(ps []float64, u float64) int {
+func sampleU(ps []float64, u float64) int {
 	cum := 0.0
 	for i, p := range ps {
 		cum += p
@@ -28,11 +28,11 @@ func sample_(ps []float64, u float64) int {
 
 // systematic resampling
 func resample(ps []float64, indices []int) {
-	resample_(ps, indices, rand.Float64())
+	resampleU(ps, indices, rand.Float64())
 }
 
 // unit-testable
-func resample_(ps []float64, indices []int, u float64) {
+func resampleU(ps []float64, indices []int, u float64) {
 	step := 1 / float64(len(ps))
 	for i, cum, n := -1, 0.0, 0; n != len(ps); {
 		if u < cum {
@@ -46,12 +46,15 @@ func resample_(ps []float64, indices []int, u float64) {
 	}
 }
 
-// Memoizer keys
+// Memoizer map keys
 
+// (s, a) -> transition index (per particle)
 type xCntKey[K comparable] struct {
 	_ K
 	_ int
 }
+
+// (s, a, ix) -> s' (for all particles)
 type xMemKey[K comparable] struct {
 	_ K
 	_ int
@@ -123,8 +126,9 @@ func SMC[K comparable](
 			// ix'th transition from state through action
 			// must be the same in all particles.
 			xckey := xCntKey[K]{skey, action}
-			ix := 0
-			if _, ok = xCnt[ip][xckey]; !ok {
+			var ix int
+			if ix, ok = xCnt[ip][xckey]; !ok {
+				ix = 0
 				xCnt[ip][xckey] = ix
 			}
 			xCnt[ip][xckey] = ix + 1

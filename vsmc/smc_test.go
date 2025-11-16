@@ -18,7 +18,7 @@ func TestSample(t *testing.T) {
 		{[]float64{0.3, 0.5, 0.2}, 0.9, 2},
 	} {
 		t.Logf("%+v", c)
-		idx := sample_(c.ps, c.u)
+		idx := sampleU(c.ps, c.u)
 		if idx != c.idx {
 			t.Errorf("got %d, expected %d", idx, c.idx)
 		}
@@ -41,7 +41,7 @@ func TestResample(t *testing.T) {
 	} {
 		t.Logf("%+v", c)
 		indices := make([]int, len(c.ps))
-		resample_(c.ps, indices, c.u)
+		resampleU(c.ps, indices, c.u)
 		for i := range indices {
 			if indices[i] != c.indices[i] {
 				t.Errorf("got %v, expected %v", indices, c.indices)

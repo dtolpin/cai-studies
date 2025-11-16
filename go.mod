@@ -1,6 +1,6 @@
 module bitbucket.org/dtolpin/gocai
 
-go 1.22.0
+go 1.25
 
 require bitbucket.org/dtolpin/infergo v1.2.3
 

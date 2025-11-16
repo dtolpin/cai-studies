@@ -26,28 +26,27 @@ func (m *L2E) Observe(x []float64) float64 {
 	var nActions int
 
 	nActions = len(x) / (nSteps * nParticles)
-	var logPy float64
-	ad.Assignment(&logPy, ad.Arithmetic(ad.OpMul, ad.Arithmetic(ad.OpNeg, ad.Value(float64(nSteps))), ad.Elemental(math.Log, ad.Value(float64(nParticles)))))
+	var logpy float64
+	ad.Assignment(&logpy, ad.Arithmetic(ad.OpMul, ad.Arithmetic(ad.OpNeg, ad.Value(float64(nSteps))), ad.Elemental(math.Log, ad.Value(float64(nParticles)))))
 	var logits []float64
-	var logprobs []float64
+	var logweights []float64
 
-	logprobs = make([]float64, nParticles)
-	for t := range nSteps {
-		for i := range nParticles {
+	logweights = make([]float64, nParticles)
+	for is := range nSteps {
+		for ip := range nParticles {
 			logits, x = x[:nActions], x[nActions:]
 			var logZ float64
 			ad.Assignment(&logZ, ad.Call(func(_ []float64) {
 				D.LogSumExp(logits)
 			}, 0))
 			var logprob float64
-			ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[t][i]], &logZ))
-			ad.Assignment(&logprobs[i], ad.Arithmetic(ad.OpSub, ad.Arithmetic(ad.OpAdd, &m.Rewards[t][i], ad.Value(float64(logprob))), &logprob))
-
+			ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
+			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], &logprob))
 		}
-		ad.Assignment(&logPy, ad.Arithmetic(ad.OpAdd, &logPy, ad.Call(func(_ []float64) {
-			D.LogSumExp(logprobs)
+		ad.Assignment(&logpy, ad.Arithmetic(ad.OpAdd, &logpy, ad.Call(func(_ []float64) {
+			D.LogSumExp(logweights)
 		}, 0)))
 	}
 
-	return ad.Return(&logPy)
+	return ad.Return(&logpy)
 }

@@ -26,7 +26,7 @@ func sampleU(ps []float64, u float64) int {
 	return len(ps) - 1 // rounding error or bug
 }
 
-// systematic resampling
+// Systematic resampling (for particles)
 func resample(ps []float64, indices []int) {
 	resampleU(ps, indices, rand.Float64())
 }
@@ -62,7 +62,7 @@ type xMemKey[K comparable] struct {
 }
 
 // SMC runs the simulator guided by the policy guide on a particle
-// set. The log of states, actions, and reward is recorded and used
+// set. The log of states, actions, and rewards is recorded and used
 // elsewhere to learn the guide.
 func SMC[K comparable](
 	// input

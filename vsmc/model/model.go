@@ -6,18 +6,18 @@ import (
 	"math"
 )
 
-// Model embodies SMC evidence estimation. The data is the SMC
-// log (actions and proposal-weighted rewards), the parameters
-// are logits of actions at each step for each particle.
-// The gradient of the model is intended to be plugged into
-// backprop of MLP (bitbucket.org/dtolpin/gomlp) that outputs
-// logits.
-type Model struct {
+// L2E performs the second, 'reduce', step of evidence
+// estimation. The parameters are logits of actions at each step
+// for each particle.  The gradient of the model is intended to
+// be plugged into backprop of MLP (bitbucket.org/dtolpin/gomlp)
+// that outputs logits. L2E is put into a separated package to
+// leverage automatic differentiation.
+type L2E struct {
 	Actions [][]int     // step, particle
 	Rewards [][]float64 // step, particle
 }
 
-func (m *Model) Observe(x []float64) float64 {
+func (m *L2E) Observe(x []float64) float64 {
 	nSteps := len(m.Actions)
 	nParticles := len(m.Actions[0])
 	nActions := len(x) / (nSteps * nParticles)

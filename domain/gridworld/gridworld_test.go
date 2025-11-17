@@ -9,15 +9,15 @@ func createGridWorlds() []*T {
 	return []*T{
 		New(3, 6,
 			Landscape{
-				Grass:    {{1, 1}, {2, 3}, {2, 4}},
-				Paradise: {{2, 5}},
+				Meadow:    {{1, 1}, {2, 3}, {2, 4}},
+				Goal: {{2, 5}},
 				Wall:     {{0, 4}, {1, 4}},
 			},
 			0.8),
 		New(5, 5,
 			Landscape{
-				Grass:    {{1, 1}, {2, 2}, {3, 3}},
-				Paradise: {{4, 4}},
+				Meadow:    {{1, 1}, {2, 2}, {3, 3}},
+				Goal: {{4, 4}},
 				Wall:     {{2, 3}, {2, 4}, {3, 2}, {4, 2}},
 			},
 			1.0),

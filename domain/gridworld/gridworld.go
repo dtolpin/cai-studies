@@ -7,11 +7,11 @@ import (
 
 const (
 	Pavement = iota
-	Grass
-	Mud
+	Meadow
+	Dirt
 	Wall
-	Pit
-	Paradise
+	Swamp
+	Goal
 )
 
 const (
@@ -26,11 +26,11 @@ const (
 var (
 	rCell = map[int]float64{
 		Pavement: 0.0,
-		Grass:    -0.1,
-		Mud:      -0.5,
+		Meadow:    -0.1,
+		Dirt:      -0.5,
 		Wall:     -5.0,
-		Pit:      -1.0,
-		Paradise: +1.0,
+		Swamp:      -1.0,
+		Goal: +1.0,
 	}
 
 	rAction = map[int]float64{

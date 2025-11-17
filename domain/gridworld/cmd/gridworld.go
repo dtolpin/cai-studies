@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 )
 
 var (
@@ -31,8 +32,8 @@ func main() {
 	if flag.NArg() == 0 {
 		gw = gridworld.New(3, 6,
 			gridworld.Landscape{
-				gridworld.Grass:    {{1, 1}, {2, 3}, {2, 4}},
-				gridworld.Paradise: {{2, 5}},
+				gridworld.Meadow:    {{1, 1}, {2, 3}, {2, 4}},
+				gridworld.Goal: {{2, 5}},
 				gridworld.Wall:     {{0, 4}, {1, 4}},
 			},
 			0.8)
@@ -53,5 +54,15 @@ func main() {
 	}
 
 	log.Printf("instance: %+v", *gw)
+	for i := range gw.Grid {
+		var row strings.Builder
+		row.WriteString("grid: ")
+		for j := range gw.Grid[i] {
+			row.WriteRune(
+				rune("=^~|#*"[gw.Grid[len(gw.Grid) - i - 1][j]]))
+			row.WriteRune(' ')
+		}
+		log.Println(row.String())
+	}
 
 }

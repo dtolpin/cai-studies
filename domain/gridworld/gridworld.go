@@ -2,6 +2,7 @@ package gridworld
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
+	"math/rand"
 )
 
 const (
@@ -41,12 +42,16 @@ var (
 	}
 )
 
-type T [][]int 
+type T struct {
+	Grid  [][]int 
+	pSucc float64
+}
 
 type Landscape map[int][][2]int // less obscure typing
 
-func New(width, height int, landscape Landscape) T {
-	grid := T(make([][]int, width))
+func New(width, height int, landscape Landscape, pSucc float64) *T {
+	grid := make([][]int, width)
+	
 	for x := range width {
 		grid[x] = make([]int, height)
 	}
@@ -57,17 +62,35 @@ func New(width, height int, landscape Landscape) T {
 		}
 	}
 
-	return grid
+	return &T{grid, pSucc}
 }
 
-func (grid T) Reward(state []float64, action int) float64 {
+func (gw *T) Reward(state []float64, action int) float64 {
 	x, y := int(state[0]), int(state[1])
-	r := rCell[grid[x][y]] + rAction[action]
+	r := rCell[gw.Grid[x][y]] + rAction[action]
 	return r
 }
 
-func (grid T)  Step(state []float64, action int) []float64 {
+func (gw *T)  Step(state []float64, action int) []float64 {
 	x, y := int(state[0]), int(state[1])
+	u := rand.Float64()
+	if gw.pSucc < u {
+		if rand.Float64() < 0.5 {
+			switch action {
+				case Right: action = Up
+				case Up: action = Left
+				case Left: action = Down
+				case Down: action = Right
+			}
+		} else {
+			switch action {
+				case Right: action = Down
+				case Up: action = Right
+				case Left: action = Up
+				case Down: action = Left
+			}
+		}
+	}
 	switch action {
 		case Stay:
 		case Right: x += 1
@@ -76,18 +99,18 @@ func (grid T)  Step(state []float64, action int) []float64 {
 		case Down: y -= 1
 		default: panic("cannot happen")
 	}
-	x = min(max(x, 0), len(g))
-	y = min(max(y, 0), len(g[0]))
+	x = min(max(x, 0), len(gw.Grid))
+	y = min(max(y, 0), len(gw.Grid[0]))
 	return []float64{float64(x), float64(y)}
 }
 
-func (grid T) SKey(state []float64) int {
+func (gw *T) SKey(state []float64) int {
 	x, y := int(state[0]), int(state[1])
-	k := x * len(grid) + y
+	k := x * len(gw.Grid) + y
 	return k
 }
 
 var (
-	g T
-	_ simu.MDP[int] = g
+	gw T
+	_ simu.MDP[int] = &gw
 )

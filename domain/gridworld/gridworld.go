@@ -44,12 +44,12 @@ var (
 
 type T struct {
 	Grid  [][]int 
-	pSucc float64
+	PSucc float64
 }
 
 type Landscape map[int][][2]int // less obscure typing
 
-func New(width, height int, landscape Landscape, pSucc float64) *T {
+func New(width, height int, landscape Landscape, PSucc float64) *T {
 	grid := make([][]int, width)
 	
 	for x := range width {
@@ -62,7 +62,7 @@ func New(width, height int, landscape Landscape, pSucc float64) *T {
 		}
 	}
 
-	return &T{grid, pSucc}
+	return &T{grid, PSucc}
 }
 
 func (gw *T) Reward(state []float64, action int) float64 {
@@ -74,7 +74,7 @@ func (gw *T) Reward(state []float64, action int) float64 {
 func (gw *T)  Step(state []float64, action int) []float64 {
 	x, y := int(state[0]), int(state[1])
 	u := rand.Float64()
-	if gw.pSucc < u {
+	if gw.PSucc < u {
 		if rand.Float64() < 0.5 {
 			switch action {
 				case Right: action = Up
@@ -99,14 +99,14 @@ func (gw *T)  Step(state []float64, action int) []float64 {
 		case Down: y -= 1
 		default: panic("cannot happen")
 	}
-	x = min(max(x, 0), len(gw.Grid))
-	y = min(max(y, 0), len(gw.Grid[0]))
+	x = min(max(x, 0), len(gw.Grid) - 1)
+	y = min(max(y, 0), len(gw.Grid[0]) - 1)
 	return []float64{float64(x), float64(y)}
 }
 
 func (gw *T) SKey(state []float64) int {
 	x, y := int(state[0]), int(state[1])
-	k := x * len(gw.Grid) + y
+	k := x * len(gw.Grid[0]) + y
 	return k
 }
 

@@ -2,13 +2,21 @@ package gridworld
 
 import (
 	"testing"
+	"encoding/json"
 )
 
 func createGridWorlds() []*T {
 	return []*T{
+		New(3, 6,
+		Landscape{
+			Grass: {{1, 1}, {2, 3}, {2, 4}},
+			Paradise: {{2, 5}},
+			Wall: {{0, 4}, {1, 4}},
+		},
+		0.8),
 		New(5, 5,
 		Landscape{
-			Grass: {{1, 1}, {2, 2}, {3, 3}, {4, 4}},
+			Grass: {{1, 1}, {2, 2}, {3, 3}},
 			Paradise: {{4, 4}},
 			Wall: {{2, 3}, {2, 4}, {3, 2}, {4, 2}},
 		},
@@ -29,7 +37,7 @@ func TestSKey(t *testing.T) {
 			{4, 2},
 		} {
 			k := gw.SKey(state)
-			if state[0] != float64(k / len(gw.Grid)) ||
+			if state[0] != float64(k / len(gw.Grid[0])) ||
 				state[1] != float64(k % len(gw.Grid[0])) {
 					t.Errorf("world #%d: wrong key %d for state %v", 
 						igw, k, state)
@@ -37,3 +45,31 @@ func TestSKey(t *testing.T) {
 		}
 	}
 }
+
+func TestJSON(t *testing.T) {
+	for igw, gw := range createGridWorlds() {
+		encoded, err := json.Marshal(gw)
+		if err != nil {
+			t.Errorf("world #%d: cannot encode as json: %v", igw, err)
+		}
+		t.Logf("world #%d as JSON: %s", igw, string(encoded))
+
+		var gw_ = &T{}
+		err = json.Unmarshal(encoded, gw_)
+		if err != nil {
+			t.Errorf("world #%d: cannot decode json :%v", igw, err)
+		}
+
+		if gw.PSucc != gw_.PSucc {
+			t.Errorf("world #%d: altered through json", igw)
+		}
+		for i := range gw.Grid {
+			for j := range gw.Grid[0] {
+				if gw.Grid[i][j] != gw_.Grid[i][j] {
+					t.Errorf("world #%d: altered through json", igw)
+				}
+			}
+		}
+	}
+}
+

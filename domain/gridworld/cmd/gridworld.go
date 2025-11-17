@@ -9,13 +9,20 @@ import (
 	"os"
 )
 
+var (
+	NPARTICLES = 10
+	NSTEPS     = 10
+)
+
 func init() {
 	flag.Usage = func() {
-		fmt.Printf("gridworld [OPTIONS]\n")
+		fmt.Printf("gridworld [OPTIONS] [INSTANCE.json]\n")
 		flag.PrintDefaults()
 	}
+
+	flag.IntVar(&NPARTICLES, "n", NPARTICLES, "number of SMC particles")
+	flag.IntVar(&NSTEPS, "s", NSTEPS, "number of MDP steps")
 }
-		
 
 func main() {
 	flag.Parse()
@@ -23,12 +30,12 @@ func main() {
 	var gw *gridworld.T
 	if flag.NArg() == 0 {
 		gw = gridworld.New(3, 6,
-		gridworld.Landscape{
-			gridworld.Grass: {{1, 1}, {2, 3}, {2, 4}},
-			gridworld.Paradise: {{2, 5}},
-			gridworld.Wall: {{0, 4}, {1, 4}},
-		},
-		0.8)
+			gridworld.Landscape{
+				gridworld.Grass:    {{1, 1}, {2, 3}, {2, 4}},
+				gridworld.Paradise: {{2, 5}},
+				gridworld.Wall:     {{0, 4}, {1, 4}},
+			},
+			0.8)
 		// Run on built-in gridworld instance.
 	} else {
 		gw = &gridworld.T{}

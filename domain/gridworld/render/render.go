@@ -67,7 +67,7 @@ func Visits(grid [][]int, visits [][]int) image.Image {
 	}
 	for i := range visits {
 		for j := range visits[i] {
-			visits[i][j] = (visits[i][j] * 255) / maxVisits
+			visits[i][j] = visits[i][j] * 255 / maxVisits
 		}
 	}
 
@@ -81,7 +81,7 @@ func Visits(grid [][]int, visits [][]int) image.Image {
 				x+cellSize-cellMargin, y+cellSize-cellMargin)
 			draw.Draw(img, r,
 				&image.Uniform{
-					color.RGBA{0, 0, 0, uint8(visits[i][j] % 255)}},
+					color.RGBA{0, 0, 0, uint8(visits[i][j])}},
 				image.ZP,
 				draw.Over)
 			y -= cellSize

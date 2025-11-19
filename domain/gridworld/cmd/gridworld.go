@@ -11,17 +11,19 @@ import (
 	"fmt"
 	"image/png"
 	"log"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 var (
 	NEPOCHS = 100
 	RATE    = 1e-4
 
-	NPARTICLES = 10
-	NSTEPS     = 10
+	NPARTICLES = 100
+	NSTEPS     = 20
 	MPARTICLES = -1
 
 	NLAYERS = 1
@@ -31,6 +33,7 @@ var (
 )
 
 func init() {
+	rand.Seed(time.Now().UnixNano())
 	flag.Usage = func() {
 		fmt.Printf("gridworld [OPTIONS] [INSTANCE.json]\n")
 		flag.PrintDefaults()
@@ -123,7 +126,7 @@ func main() {
 	}
 	wids = append(wids, gridworld.NActions)
 	model := mlp.New(wids)
-	guide := (*simu.MLPGuide)(model)
+	guide := simu.MLPGuide{model}
 
 	// TODO: inference
 

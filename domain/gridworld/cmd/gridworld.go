@@ -2,18 +2,20 @@ package main
 
 import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
-	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
-	"bitbucket.org/dtolpin/gocai/simu"
+	_ "bitbucket.org/dtolpin/gocai/domain/gridworld/render"
+	_ "bitbucket.org/dtolpin/gocai/simu"
 	_ "bitbucket.org/dtolpin/gocai/vsmc"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"encoding/json"
 	"flag"
 	"fmt"
-	"image/png"
+	_ "image/png"
 	"log"
-	"math/rand"
+	"math"
+	_ "math/rand"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -49,7 +51,7 @@ func init() {
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
 		"number of hidden layers in policy MLP")
-	flag.IntVar(&LRWIDH, "lrwidth", LRWIDTH,
+	flag.IntVar(&LRWIDTH, "lrwidth", LRWIDTH,
 		"hidden layer width of policy MLP")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
@@ -60,20 +62,18 @@ func init() {
 	}
 }
 
-func makeGuide(m *mlp.MLP) {
-	func(state []float64) (probs []float64) {
+func makeGuide(m *mlp.MLP) func([]float64) []float64 {
+	guide := func(state []float64) (probs []float64) {
 		θ := make([]float64, m.Nθ())
-		tz := make([]float64, m.Nt()+m.Nz())
-		x, xt, tz, z :=
-			xtz[:m.Nx()], xtz[:m.Nx()+m.Nt()],
-			xtz[m.Nx():], xtz[m.Nx()+m.Nt():]
+		xtz := make([]float64, m.Nx() + m.Nt()+m.Nz())
+		x, tz, z := xtz[:m.Nx()], xtz[m.Nx():], xtz[m.Nx()+m.Nt():]
 
 		copy(x, state)
 		m.Forward(θ, x, tz)
 
 		// logits to probs
 		zMax := slices.Max(z)
-		probs := make([]float64, len(z))
+		probs = make([]float64, len(z))
 		Z := 0.0
 		for i := range z {
 			probs[i] = math.Exp(z[i] - zMax)
@@ -82,9 +82,12 @@ func makeGuide(m *mlp.MLP) {
 		for i := range probs {
 			probs[i] /= Z
 		}
+
+		return probs
 	}
 
-	return probs
+	return guide
+
 }
 
 func main() {
@@ -119,12 +122,12 @@ func main() {
 	}
 
 	log.Printf("instance %s: %+v", name, *gw)
-	for i := range gw.Grid[0] {
+	for j := range gw.Grid[0] {
 		var row strings.Builder
 		row.WriteString("grid: ")
-		for j := range gw.Grid {
+		for i := range gw.Grid {
 			row.WriteRune(
-				rune("=^-|~*"[gw.Grid[len(gw.Grid)-i-1][j]]))
+				rune("=^-|~*"[gw.Grid[i][len(gw.Grid[0]) - j - 1]]))
 			row.WriteRune(' ')
 		}
 		log.Println(row.String())

@@ -2,7 +2,7 @@ package simu
 
 import (
 	"math/rand"
-	)
+)
 
 // MDP is the interface of action Markov decision process simulator.
 type MDP[K comparable] interface {

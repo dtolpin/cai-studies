@@ -105,7 +105,7 @@ func SMC[K comparable](
 				// particle's policy is deterministic.
 				var alp pMemVal
 				if alp, ok = pMem[ip][skey]; !ok {
-					aprobs := guide(state)
+					aprobs := guide.Probs(state)
 					action := simu.Sample(aprobs)
 					logprob := math.Log(aprobs[action])
 					alp = pMemVal{action, logprob}

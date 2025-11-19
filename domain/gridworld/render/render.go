@@ -56,10 +56,25 @@ func Grid(grid [][]int) image.Image {
 
 // Visits renders visit distribution on top of the grid
 func Visits(grid [][]int, visits [][]int) image.Image {
+	// scale visits within alpha range
+	maxVisits := 0
+	for _, r := range visits {
+		for _, v := range r {
+			if v > maxVisits {
+				maxVisits = v
+			}
+		}
+	}
+	for i := range visits {
+		for j := range visits[i] {
+			visits[i][j] = (visits[i][j] * 255) / maxVisits
+		}
+	}
+
 	img := Grid(grid).(draw.Image)
 	x := 0
 	for i := range visits {
-		y := (len(grid) - 1) * cellSize
+		y := (len(grid[0]) - 1) * cellSize
 		for j := range visits[i] {
 			r := image.Rect(
 				x+cellMargin, y+cellMargin,

@@ -3,7 +3,7 @@ package main
 import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
-	_ "bitbucket.org/dtolpin/gocai/simu"
+	"bitbucket.org/dtolpin/gocai/simu"
 	_ "bitbucket.org/dtolpin/gocai/vsmc"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"encoding/json"
@@ -11,11 +11,8 @@ import (
 	"fmt"
 	"image/png"
 	"log"
-	"math"
-	"math/rand"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -60,34 +57,6 @@ func init() {
 	if MPARTICLES == -1 {
 		MPARTICLES = NPARTICLES
 	}
-}
-
-func makeGuide(m *mlp.MLP) func([]float64) []float64 {
-	guide := func(state []float64) (probs []float64) {
-		θ := make([]float64, m.Nθ())
-		xtz := make([]float64, m.Nx()+m.Nt()+m.Nz())
-		x, tz, z := xtz[:m.Nx()], xtz[m.Nx():], xtz[m.Nx()+m.Nt():]
-
-		copy(x, state)
-		m.Forward(θ, x, tz)
-
-		// logits to probs
-		zMax := slices.Max(z)
-		probs = make([]float64, len(z))
-		Z := 0.0
-		for i := range z {
-			probs[i] = math.Exp(z[i] - zMax)
-			Z += probs[i]
-		}
-		for i := range probs {
-			probs[i] /= Z
-		}
-
-		return probs
-	}
-
-	return guide
-
 }
 
 func main() {
@@ -147,46 +116,39 @@ func main() {
 		log.Fatal(err)
 	}
 
-	/*
+	var wids []int
+	wids = append(wids, gridworld.StateSize)
+	for range NLAYERS {
+		wids = append(wids, LRWIDTH)
+	}
+	wids = append(wids, gridworld.NActions)
+	model := mlp.New(wids)
+	guide := (*simu.MLPGuide)(model)
 
-		var wids []int
-		wids = append(wids, gridworld.StateSize)
-		for i := range NLAYERS {
-			wids = append(wids, LRWIDTH)
-		}
-		wids  = append(wids, gridworld.NActions)
-		gm := mlp.New(wids)  // guide model
-		guide = func(state []float64) {
-			logits := gm(state)
-
-	*/
 	// TODO: inference
 
+	// Evaluate the inferred guide
+	// Collect visits along the way
 	visits := make([][]int, len(gw.Grid))
 	for i := range visits {
 		visits[i] = make([]int, len(gw.Grid[i]))
 	}
-
-	/*
-		// TODO: evaluation run of the inferred policy
-		for ip := range MPARTICLES {
-			state := []float64{0, 0}
-			for is := range NSTEPS {
-				x, y := int(state[0]), int(state[1])
-				visits[y][x] += 1
-			}
-			action := simu.Sample(guide(state))
+	er := 0.0
+	for range MPARTICLES {
+		state := []float64{0, 0}
+		for range NSTEPS {
+			x, y := int(state[0]), int(state[1])
+			visits[x][y] += 1
+			action := simu.Sample(guide.Probs(state))
+			er += gw.Reward(state, action)
 			state = gw.Step(state, action)
 		}
-	*/
+	}
+	er /= float64(MPARTICLES)
+	log.Printf("visits: %v", visits)
+	log.Printf("expected reward: %.3f", er)
 
 	// Render visit distribution
-	// TODO: fill in visits after inference
-	for i := range visits {
-		for j := range visits[i] {
-			visits[i][j] = rand.Intn(128)
-		}
-	}
 	visitsImg := render.Visits(gw.Grid, visits)
 
 	visitsImgFile, err := os.Create(

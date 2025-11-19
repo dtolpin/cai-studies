@@ -9,24 +9,6 @@ import (
 	"sync"
 )
 
-// Sample from categorical (for actions)
-func sample(ps []float64) int {
-	return sampleU(ps, rand.Float64())
-}
-
-// unit-testable
-func sampleU(ps []float64, u float64) int {
-	cum := 0.0
-	for i, p := range ps {
-		cum += p
-		if u < cum {
-			return i
-		}
-	}
-
-	return len(ps) - 1 // rounding error or bug
-}
-
 // Systematic resampling (for particles)
 func resample(ps []float64, indices []int) {
 	resampleU(ps, indices, rand.Float64())
@@ -124,7 +106,7 @@ func SMC[K comparable](
 				var alp pMemVal
 				if alp, ok = pMem[ip][skey]; !ok {
 					aprobs := guide(state)
-					action := sample(aprobs)
+					action := simu.Sample(aprobs)
 					logprob := math.Log(aprobs[action])
 					alp = pMemVal{action, logprob}
 					pMem[ip][skey] = alp

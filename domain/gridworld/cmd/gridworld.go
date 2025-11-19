@@ -3,6 +3,9 @@ package main
 import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
+	"bitbucket.org/dtolpin/gocai/simu"
+	_ "bitbucket.org/dtolpin/gocai/vsmc"
+	"bitbucket.org/dtolpin/gomlp/mlp"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -15,8 +18,16 @@ import (
 )
 
 var (
+	NEPOCHS    = 100
+	RATE 	   = 1E-4
+
 	NPARTICLES = 10
 	NSTEPS     = 10
+	MPARTICLES = -1
+
+	NLAYERS    = 1
+	LRWIDTH    = 16
+
 	IMGPATH    = "."
 )
 
@@ -26,14 +37,57 @@ func init() {
 		flag.PrintDefaults()
 	}
 
-	flag.IntVar(&NPARTICLES, "n", NPARTICLES, "number of SMC particles")
-	flag.IntVar(&NSTEPS, "s", NSTEPS, "number of MDP steps")
-	flag.StringVar(&IMGPATH, "imgpath", IMGPATH, "path to instance renditions")
+	flag.IntVar(&NEPOCHS, "nepochs", NEPOCHS,
+		"number of optimization epochs")
+	flag.Float64Var(&RATE, "rate", RATE,
+		"learning rate")
+	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
+		"number of SMC particles")
+	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
+		"number of evaluation particles")
+	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
+		"number of MDP steps")
+	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
+		"number of hidden layers in policy MLP")
+	flag.IntVar(&LRWIDH, "lrwidth", LRWIDTH,
+		"hidden layer width of policy MLP")
+	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
+		"path to instance renditions")
+
+	flag.Parse()
+	if MPARTICLES == -1 {
+		MPARTICLES = NPARTICLES
+	}
+}
+
+func makeGuide(m *mlp.MLP) {
+	func(state []float64) (probs []float64) {
+		θ := make([]float64, m.Nθ())
+		tz := make([]float64, m.Nt()+m.Nz())
+		x, xt, tz, z :=
+			xtz[:m.Nx()], xtz[:m.Nx()+m.Nt()],
+			xtz[m.Nx():], xtz[m.Nx()+m.Nt():]
+
+		copy(x, state)
+		m.Forward(θ, x, tz)
+
+		// logits to probs
+		zMax := slices.Max(z)
+		probs := make([]float64, len(z))
+		Z := 0.0
+		for i := range z {
+			probs[i] = math.Exp(z[i] - zMax)
+			Z += probs[i]
+		}
+		for i := range probs {
+			probs[i] /= Z
+		}
+	}
+
+	return probs
 }
 
 func main() {
-	flag.Parse()
-
 	var (
 		name string
 		gw   *gridworld.T
@@ -65,10 +119,10 @@ func main() {
 	}
 
 	log.Printf("instance %s: %+v", name, *gw)
-	for i := range gw.Grid {
+	for i := range gw.Grid[0] {
 		var row strings.Builder
 		row.WriteString("grid: ")
-		for j := range gw.Grid[i] {
+		for j := range gw.Grid {
 			row.WriteRune(
 				rune("=^-|~*"[gw.Grid[len(gw.Grid)-i-1][j]]))
 			row.WriteRune(' ')
@@ -76,6 +130,7 @@ func main() {
 		log.Println(row.String())
 	}
 
+/*
 	// Render domain grid
 	gridImg := render.Grid(gw.Grid)
 
@@ -90,10 +145,32 @@ func main() {
 		log.Fatal(err)
 	}
 
+	
+	var wids []int
+	wids = append(wids, gridworld.StateSize)
+	for i := range NLAYERS {
+		wids = append(wids, LRWIDTH)
+	}
+	wids  = append(wids, gridworld.NActions)
+	gm := mlp.New(wids)  // guide model
+	guide = func(state []float64) {
+		logits := gm(state)
+
 	// TODO: inference
 
-	// Render visit distribution
 	visits := make([][]int, len(gw.Grid))
+	// TODO: evaluation run of the inferred policy
+	for ip := range MPARTICLES {
+		state := []float64{0, 0}
+		for is := range NSTEPS {
+			x, y := int(state[0]), int(state[1])
+			visits[y][x] += 1
+		}
+		action := simu.Sample(guide(state))
+		state = gw.Step(state, action)
+	}
+
+	// Render visit distribution
 	for i := range visits {
 		visits[i] = make([]int, len(gw.Grid[i]))
 	}
@@ -115,4 +192,5 @@ func main() {
 	if err := png.Encode(visitsImgFile, visitsImg); err != nil {
 		log.Fatal(err)
 	}
+	*/
 }

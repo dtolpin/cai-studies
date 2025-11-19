@@ -6,6 +6,11 @@ import (
 )
 
 const (
+	StateSize = 2
+)
+
+// Cell kinds
+const (
 	Pavement = iota
 	Meadow
 	Dirt
@@ -14,6 +19,7 @@ const (
 	Goal
 )
 
+// Actions
 const (
 	Stay = iota
 	Right
@@ -23,6 +29,7 @@ const (
 	NActions
 )
 
+// Rewards
 var (
 	rCell = map[int]float64{
 		Pavement: 0.0,

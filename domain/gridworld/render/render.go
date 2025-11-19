@@ -26,20 +26,20 @@ var (
 // Grid renders the grid
 func Grid(grid [][]int) image.Image {
 	x0, y0, x1, y1 :=
-		0, 0, len(grid[0])*cellSize, len(grid)*cellSize
+		0, 0, len(grid)*cellSize, len(grid[0])*cellSize
 	img := image.NewRGBA(image.Rect(x0, y0, x1, y1))
-	y := y1 - cellSize
+	x := x0
 	for i := range grid {
-		x := x0
+		y := y1 - cellSize
 		for j := range grid[i] {
 			r := image.Rect(x, y, x+cellSize, y+cellSize)
 			draw.Draw(img, r,
 				&image.Uniform{cellColor[grid[i][j]]},
 				image.ZP,
 				draw.Src)
-			x += cellSize
+			y -= cellSize
 		}
-		y -= cellSize
+		x += cellSize
 	}
 
 	for y := y1 - cellSize; y != y1; y++ {
@@ -57,9 +57,9 @@ func Grid(grid [][]int) image.Image {
 // Visits renders visit distribution on top of the grid
 func Visits(grid [][]int, visits [][]int) image.Image {
 	img := Grid(grid).(draw.Image)
-	y := (len(grid) - 1) * cellSize
+	x := 0
 	for i := range visits {
-		x := 0
+		y := (len(grid) - 1) * cellSize
 		for j := range visits[i] {
 			r := image.Rect(
 				x+cellMargin, y+cellMargin,
@@ -69,9 +69,9 @@ func Visits(grid [][]int, visits [][]int) image.Image {
 					color.RGBA{0, 0, 0, uint8(visits[i][j] % 255)}},
 				image.ZP,
 				draw.Over)
-			x += cellSize
+			y -= cellSize
 		}
-		y -= cellSize
+		x += cellSize
 	}
 
 	return img

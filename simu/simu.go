@@ -38,4 +38,3 @@ func sampleU(ps []float64, u float64) int {
 
 	return len(ps) - 1 // rounding error or bug
 }
-

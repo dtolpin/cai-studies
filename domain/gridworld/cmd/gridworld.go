@@ -2,17 +2,17 @@ package main
 
 import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
-	_ "bitbucket.org/dtolpin/gocai/domain/gridworld/render"
+	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
 	_ "bitbucket.org/dtolpin/gocai/simu"
 	_ "bitbucket.org/dtolpin/gocai/vsmc"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"encoding/json"
 	"flag"
 	"fmt"
-	_ "image/png"
+	"image/png"
 	"log"
 	"math"
-	_ "math/rand"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,17 +20,17 @@ import (
 )
 
 var (
-	NEPOCHS    = 100
-	RATE 	   = 1E-4
+	NEPOCHS = 100
+	RATE    = 1e-4
 
 	NPARTICLES = 10
 	NSTEPS     = 10
 	MPARTICLES = -1
 
-	NLAYERS    = 1
-	LRWIDTH    = 16
+	NLAYERS = 1
+	LRWIDTH = 16
 
-	IMGPATH    = "."
+	IMGPATH = "."
 )
 
 func init() {
@@ -65,7 +65,7 @@ func init() {
 func makeGuide(m *mlp.MLP) func([]float64) []float64 {
 	guide := func(state []float64) (probs []float64) {
 		θ := make([]float64, m.Nθ())
-		xtz := make([]float64, m.Nx() + m.Nt()+m.Nz())
+		xtz := make([]float64, m.Nx()+m.Nt()+m.Nz())
 		x, tz, z := xtz[:m.Nx()], xtz[m.Nx():], xtz[m.Nx()+m.Nt():]
 
 		copy(x, state)
@@ -127,13 +127,12 @@ func main() {
 		row.WriteString("grid: ")
 		for i := range gw.Grid {
 			row.WriteRune(
-				rune("=^-|~*"[gw.Grid[i][len(gw.Grid[0]) - j - 1]]))
+				rune("=^-|~*"[gw.Grid[i][len(gw.Grid[0])-j-1]]))
 			row.WriteRune(' ')
 		}
 		log.Println(row.String())
 	}
 
-/*
 	// Render domain grid
 	gridImg := render.Grid(gw.Grid)
 
@@ -148,35 +147,40 @@ func main() {
 		log.Fatal(err)
 	}
 
-	
-	var wids []int
-	wids = append(wids, gridworld.StateSize)
-	for i := range NLAYERS {
-		wids = append(wids, LRWIDTH)
-	}
-	wids  = append(wids, gridworld.NActions)
-	gm := mlp.New(wids)  // guide model
-	guide = func(state []float64) {
-		logits := gm(state)
+	/*
 
+		var wids []int
+		wids = append(wids, gridworld.StateSize)
+		for i := range NLAYERS {
+			wids = append(wids, LRWIDTH)
+		}
+		wids  = append(wids, gridworld.NActions)
+		gm := mlp.New(wids)  // guide model
+		guide = func(state []float64) {
+			logits := gm(state)
+
+	*/
 	// TODO: inference
 
 	visits := make([][]int, len(gw.Grid))
-	// TODO: evaluation run of the inferred policy
-	for ip := range MPARTICLES {
-		state := []float64{0, 0}
-		for is := range NSTEPS {
-			x, y := int(state[0]), int(state[1])
-			visits[y][x] += 1
-		}
-		action := simu.Sample(guide(state))
-		state = gw.Step(state, action)
-	}
-
-	// Render visit distribution
 	for i := range visits {
 		visits[i] = make([]int, len(gw.Grid[i]))
 	}
+
+	/*
+		// TODO: evaluation run of the inferred policy
+		for ip := range MPARTICLES {
+			state := []float64{0, 0}
+			for is := range NSTEPS {
+				x, y := int(state[0]), int(state[1])
+				visits[y][x] += 1
+			}
+			action := simu.Sample(guide(state))
+			state = gw.Step(state, action)
+		}
+	*/
+
+	// Render visit distribution
 	// TODO: fill in visits after inference
 	for i := range visits {
 		for j := range visits[i] {
@@ -195,5 +199,4 @@ func main() {
 	if err := png.Encode(visitsImgFile, visitsImg); err != nil {
 		log.Fatal(err)
 	}
-	*/
 }

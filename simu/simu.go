@@ -28,7 +28,7 @@ type Guide interface {
 
 // MLPGuide is an MLP-based guide, a common choice.
 type MLPGuide struct {
-	*mlp.MLP
+	m *mlp.MLP
 	Θ []float64
 }
 
@@ -40,11 +40,11 @@ func NewMLPGuide(m *mlp.MLP) *MLPGuide {
 }
 	
 func (g *MLPGuide) Probs(state []float64) (probs []float64) {
-	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
-	x, tz, z := xtz[:g.Nx()], xtz[g.Nx():], xtz[g.Nx()+g.Nt():]
+	xtz := make([]float64, g.m.Nx()+g.m.Nt()+g.m.Nz())
+	x, tz, z := xtz[:g.m.Nx()], xtz[g.m.Nx():], xtz[g.m.Nx()+g.m.Nt():]
 
 	copy(x, state)
-	g.Forward(g.Θ, x, tz)
+	g.m.Forward(g.Θ, x, tz)
 
 	// logits to probs
 	zMax := slices.Max(z)

@@ -133,7 +133,6 @@ func main() {
 	wids = append(wids, gridworld.NActions)
 	model := mlp.New(wids)
 	guide := simu.NewMLPGuide(model)
-	print(guide.Nx())
 
 	// Inference
 
@@ -153,7 +152,7 @@ func main() {
 	particles := make([][]float64, NPARTICLES)
 	start := []float64{0, 0}
 	
-	e := vsmc.NewEvidence(states, actions, rewards, guide)
+	e := vsmc.NewEvidence(states, actions, rewards, model)
 
 	rate := RATE
 	for iter := range NITER {
@@ -170,7 +169,6 @@ func main() {
 
 		// TODO: Adam instead of this naive gradient descent
 		δθ := e.Gradient()
-		log.Printf("∇θ: %.3f", δθ)
 		for i := range guide.Θ {
 			guide.Θ[i] += rate * δθ[i]
 		}

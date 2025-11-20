@@ -6,28 +6,28 @@ import (
 	"math"
 )
 
-// L2E performs the second, 'reduce', step of evidence
+// LTE performs the second, 'reduce', step of evidence
 // estimation. The parameters are logits of actions at each step
 // for each particle.  The gradient of the model is intended to
 // be plugged into backprop of MLP (bitbucket.org/dtolpin/gomlp)
-// that outputs logits. L2E is put into a separated package to
+// that outputs logits. LTE is put into a separated package to
 // leverage automatic differentiation.
-type L2E struct {
+type LTE struct {
 	Actions [][]int     // step, particle
 	Rewards [][]float64 // step, particle
 }
 
-func (m *L2E) Observe(x []float64) float64 {
+func (m *LTE) Observe(allogits []float64) float64 {
 	nSteps := len(m.Actions)
 	nParticles := len(m.Actions[0])
-	nActions := len(x) / (nSteps * nParticles)
+	nActions := len(allogits) / (nSteps * nParticles)
 
 	logpy := -float64(nSteps) * math.Log(float64(nParticles))
 	var logits []float64
 	logweights := make([]float64, nParticles)
 	for is := range nSteps {
 		for ip := range nParticles {
-			logits, x = x[:nActions], x[nActions:]
+			logits, allogits = allogits[:nActions], allogits[nActions:]
 			logZ := D.LogSumExp(logits)
 			logprob := logits[m.Actions[is][ip]] - logZ
 			logweights[ip] = m.Rewards[is][ip] - logprob

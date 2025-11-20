@@ -2,7 +2,6 @@ package vsmc
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
-	_ "bitbucket.org/dtolpin/gocai/vsmc/model/ad"
 	"math"
 	"math/rand"
 	"slices"

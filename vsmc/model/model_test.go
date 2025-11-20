@@ -30,7 +30,7 @@ func logpy(
 	return math.Log(py)
 }
 
-func TestL2E(t *testing.T) {
+func TestLTE(t *testing.T) {
 	for _, c := range []struct {
 		logits  [][][]float64
 		actions [][]int
@@ -83,7 +83,7 @@ func TestL2E(t *testing.T) {
 				}
 			}
 			logpyExp := logpy(c.logits, c.actions, c.rewards)
-			logpyGot := (&L2E{c.actions, c.rewards}).Observe(x)
+			logpyGot := (&LTE{c.actions, c.rewards}).Observe(x)
 			if math.Abs(logpyGot-logpyExp) > 1e-6 {
 				t.Errorf("expected %f, got %f", logpyExp, logpyGot)
 			}

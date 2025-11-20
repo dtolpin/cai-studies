@@ -6,16 +6,16 @@ import (
 	"math"
 )
 
-type L2E struct {
+type LTE struct {
 	Actions [][]int
 	Rewards [][]float64
 }
 
-func (m *L2E) Observe(x []float64) float64 {
+func (m *LTE) Observe(allogits []float64) float64 {
 	if ad.Called() {
 		ad.Enter()
 	} else {
-		ad.Setup(x)
+		ad.Setup(allogits)
 	}
 	var nSteps int
 
@@ -25,7 +25,7 @@ func (m *L2E) Observe(x []float64) float64 {
 	nParticles = len(m.Actions[0])
 	var nActions int
 
-	nActions = len(x) / (nSteps * nParticles)
+	nActions = len(allogits) / (nSteps * nParticles)
 	var logpy float64
 	ad.Assignment(&logpy, ad.Arithmetic(ad.OpMul, ad.Arithmetic(ad.OpNeg, ad.Value(float64(nSteps))), ad.Elemental(math.Log, ad.Value(float64(nParticles)))))
 	var logits []float64
@@ -34,7 +34,7 @@ func (m *L2E) Observe(x []float64) float64 {
 	logweights = make([]float64, nParticles)
 	for is := range nSteps {
 		for ip := range nParticles {
-			logits, x = x[:nActions], x[nActions:]
+			logits, allogits = allogits[:nActions], allogits[nActions:]
 			var logZ float64
 			ad.Assignment(&logZ, ad.Call(func(_ []float64) {
 				D.LogSumExp(logits)

@@ -3,6 +3,7 @@ package model
 import (
 	. "bitbucket.org/dtolpin/infergo/dist"
 	"math"
+	"math/rand"
 	"testing"
 )
 
@@ -27,7 +28,7 @@ func logpy(
 	return math.Log(py)
 }
 
-func TestL2E(t *testing.T) {
+func TestLTE(t *testing.T) {
 	for _, c := range []struct {
 		logits  [][][]float64
 		actions [][]int
@@ -53,20 +54,37 @@ func TestL2E(t *testing.T) {
 		nActions := len(c.logits[0][0])
 
 		t.Logf("%d×%d×%d", nSteps, nParticles, nActions)
-		x := make([]float64, nSteps*nParticles*nActions)
-		i := 0
-		for is := range nSteps {
-			for ip := range nParticles {
-				for ia := range nActions {
-					x[i] = c.logits[is][ip][ia]
-					i++
+		for _, random := range []bool{false, true} {
+			if random {
+				t.Log("random")
+				for is := range nSteps {
+					for ip := range nParticles {
+						for ia := range nActions {
+							c.logits[is][ip][ia] = rand.NormFloat64()
+						}
+						c.actions[is][ip] = rand.Intn(nActions)
+						c.rewards[is][ip] = rand.NormFloat64()
+					}
+				}
+			} else {
+				t.Log("given")
+			}
+
+			x := make([]float64, nSteps*nParticles*nActions)
+			i := 0
+			for is := range nSteps {
+				for ip := range nParticles {
+					for ia := range nActions {
+						x[i] = c.logits[is][ip][ia]
+						i++
+					}
 				}
 			}
-		}
-		logpyExp := logpy(c.logits, c.actions, c.rewards)
-		logpyGot := (&L2E{c.actions, c.rewards}).Observe(x)
-		if math.Abs(logpyGot-logpyExp) > 1e-6 {
-			t.Errorf("expected %f, got %f", logpyExp, logpyGot)
+			logpyExp := logpy(c.logits, c.actions, c.rewards)
+			logpyGot := (&LTE{c.actions, c.rewards}).Observe(x)
+			if math.Abs(logpyGot-logpyExp) > 1e-6 {
+				t.Errorf("expected %f, got %f", logpyExp, logpyGot)
+			}
 		}
 	}
 }

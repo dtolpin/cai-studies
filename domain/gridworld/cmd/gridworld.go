@@ -24,7 +24,7 @@ var (
 
 	NPARTICLES = 100
 	NSTEPS     = 20
-	MPARTICLES = -1
+	MPARTICLES = 0
 
 	NLAYERS = 1
 	LRWIDTH = 16
@@ -46,7 +46,7 @@ func init() {
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
-		"number of evaluation particles")
+		"number of evaluation particles (default nparticles)")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
@@ -57,7 +57,7 @@ func init() {
 		"path to instance renditions")
 
 	flag.Parse()
-	if MPARTICLES == -1 {
+	if MPARTICLES == 0 {
 		MPARTICLES = NPARTICLES
 	}
 }

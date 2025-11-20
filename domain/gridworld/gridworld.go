@@ -41,11 +41,11 @@ var (
 	}
 
 	rAction = map[int]float64{
-		Stay:  -1.0,
+		Stay:  -10.0,
 		Right: -0.05,
 		Up:    -0.05,
-		Left:  -0.1,
-		Down:  -0.1,
+		Left:  -1,
+		Down:  -1,
 	}
 )
 

@@ -1,10 +1,7 @@
 package simu
 
 import (
-	"bitbucket.org/dtolpin/gomlp/mlp"
-	"math"
 	"math/rand"
-	"slices"
 )
 
 // MDP is the interface of action Markov decision process simulator.
@@ -24,41 +21,6 @@ type MDP[K comparable] interface {
 // state.
 type Guide interface {
 	Probs(state []float64) (probs []float64)
-}
-
-// MLPGuide is an MLP-based guide, a common choice.
-type MLPGuide struct {
-	m *mlp.MLP
-	Θ []float64
-}
-
-func NewMLPGuide(m *mlp.MLP) *MLPGuide {
-	θ := make([] float64, m.Nθ())
-	m.Init(θ)
-
-	return &MLPGuide{m, θ}
-}
-	
-func (g *MLPGuide) Probs(state []float64) (probs []float64) {
-	xtz := make([]float64, g.m.Nx()+g.m.Nt()+g.m.Nz())
-	x, tz, z := xtz[:g.m.Nx()], xtz[g.m.Nx():], xtz[g.m.Nx()+g.m.Nt():]
-
-	copy(x, state)
-	g.m.Forward(g.Θ, x, tz)
-
-	// logits to probs
-	zMax := slices.Max(z)
-	probs = make([]float64, len(z))
-	Z := 0.0
-	for i := range z {
-		probs[i] = math.Exp(z[i] - zMax)
-		Z += probs[i]
-	}
-	for i := range probs {
-		probs[i] /= Z
-	}
-
-	return probs
 }
 
 // Sample from categorical distribution returned by the guide

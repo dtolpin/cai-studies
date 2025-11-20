@@ -25,11 +25,13 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	logpy := -float64(nSteps) * math.Log(float64(nParticles))
 	var logits []float64
 	logweights := make([]float64, nParticles)
+	probs := make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
 			logits, allogits = allogits[:nActions], allogits[nActions:]
 			logZ := D.LogSumExp(logits)
 			logprob := logits[m.Actions[is][ip]] - logZ
+			D.SoftMax(logits, probs)
 			logweights[ip] = m.Rewards[is][ip] - logprob
 		}
 		logpy += D.LogSumExp(logweights)

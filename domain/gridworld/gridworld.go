@@ -37,17 +37,27 @@ var (
 		Dirt:     -0.5,
 		Wall:     -5.0,
 		Swamp:    -1.0,
-		Goal:     +1.0,
+		Goal:     +2.0,
 	}
 
 	rAction = map[int]float64{
-		Stay:  0.0,
+		Stay:  -1.0,
 		Right: -0.05,
 		Up:    -0.05,
 		Left:  -0.1,
 		Down:  -0.1,
 	}
 )
+
+func init() {
+	scale := 1.0
+	for i := range rCell {
+		rCell[i] *= scale
+	}
+	for i := range rAction {
+		rAction[i] *= scale
+	}
+}
 
 type T struct {
 	Grid  [][]int

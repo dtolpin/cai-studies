@@ -6,6 +6,7 @@ import (
 	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/vsmc"
 	"bitbucket.org/dtolpin/gomlp/mlp"
+	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -68,12 +69,49 @@ func init() {
 	}
 }
 
+// evaluate evaluates the guide, 
+// collecting visits along the way.
+func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
+	visits := make([][]int, len(gw.Grid))
+	for i := range visits {
+		visits[i] = make([]int, len(gw.Grid[i]))
+	}
+	er := 0.0
+	for range MPARTICLES {
+		state := []float64{0, 0}
+		for range NSTEPS {
+			x, y := int(state[0]), int(state[1])
+			visits[x][y] += 1
+			action := simu.Sample(guide.Probs(state))
+			er += gw.Reward(state, action)
+			state = gw.Step(state, action)
+		}
+	}
+	er /= float64(MPARTICLES)
+
+	// Render visit distribution
+	visitsImg := render.Visits(gw.Grid, visits)
+
+	visitsImgFile, err := os.Create(visfname)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer visitsImgFile.Close()
+
+	if err := png.Encode(visitsImgFile, visitsImg); err != nil {
+		log.Fatal(err)
+	}
+
+	return er
+}
+
 func main() {
 	var (
 		name string
 		gw   *gridworld.T
 	)
-	if flag.NArg() == 0 {
+	switch flag.NArg() {
+		case 0:
 		name = "builtin"
 		gw = gridworld.New(3, 6,
 			gridworld.Landscape{
@@ -83,7 +121,7 @@ func main() {
 			},
 			0.8)
 		// Run on built-in gridworld instance.
-	} else {
+		case 1:
 		fname := flag.Arg(0)
 		name = strings.TrimSuffix(filepath.Base(fname), filepath.Ext(fname))
 		gw = &gridworld.T{}
@@ -97,6 +135,9 @@ func main() {
 		if err := decoder.Decode(gw); err != nil {
 			log.Fatalf("failed to decode JSON: %v", err)
 		}
+		default:
+			log.Fatalf("Expected 0 or 1 positional argument, got %v",
+				flag.Args())
 	}
 
 	log.Printf("instance %s: %+v", name, *gw)
@@ -131,8 +172,13 @@ func main() {
 		wids = append(wids, LRWIDTH)
 	}
 	wids = append(wids, gridworld.NActions)
+	log.Printf("wids = %d", wids)
 	model := mlp.New(wids)
-	guide := simu.NewMLPGuide(model)
+	guide := vsmc.NewMLPGuide(model)
+
+	er := evaluate(gw, guide,
+		filepath.Join(IMGPATH, name+"-visits-initial.png"))
+	log.Printf("initial expected reward: %.3f", er)
 
 	// Inference
 
@@ -155,59 +201,27 @@ func main() {
 	e := vsmc.NewEvidence(states, actions, rewards, model)
 
 	rate := RATE
+	opt := &infer.Adam{Rate: RATE}
+	var logpy_ float64
 	for iter := range NITER {
 		for ip := range particles {
 			particles[ip] = start
 		}
-		logpy := vsmc.SMC(gw, guide, particles, NSTEPS,
-			states, actions, rewards)
-		if logpy_  := e.Observe(guide.Θ); math.Abs(logpy - logpy_) > 1E-3 {
+		logpy_ = vsmc.SMC(
+			gw, guide, particles, NSTEPS, states, actions, rewards)
+		var logpy float64
+		if logpy, _ = opt.Step(e, guide.Θ); math.Abs(logpy - logpy_) /
+			math.Abs(logpy + logpy_) > 1E3 {
 			log.Printf("ERROR: logpy/SMC=%.3f != logpy/Evidence=%.3f",
 				logpy, logpy_)
 		}
-		log.Printf("iter %d: logpy %.3f", iter, logpy)
-
-		// TODO: Adam instead of this naive gradient descent
-		δθ := e.Gradient()
-		for i := range guide.Θ {
-			guide.Θ[i] += rate * δθ[i]
+		if (iter + 1) % min(100, NITER / 10) == 0 {
+			log.Printf("iter %d: logpy %.3f (%.3f)", iter, logpy, logpy_)
 		}
-
 		rate *= DECAY
 	}
 
-	// Evaluate the inferred guide
-	// Collect visits along the way
-	visits := make([][]int, len(gw.Grid))
-	for i := range visits {
-		visits[i] = make([]int, len(gw.Grid[i]))
-	}
-	er := 0.0
-	for range MPARTICLES {
-		state := []float64{0, 0}
-		for range NSTEPS {
-			x, y := int(state[0]), int(state[1])
-			visits[x][y] += 1
-			action := simu.Sample(guide.Probs(state))
-			er += gw.Reward(state, action)
-			state = gw.Step(state, action)
-		}
-	}
-	er /= float64(MPARTICLES)
-	log.Printf("visits: %v", visits)
-	log.Printf("expected reward: %.3f", er)
-
-	// Render visit distribution
-	visitsImg := render.Visits(gw.Grid, visits)
-
-	visitsImgFile, err := os.Create(
-		filepath.Join(IMGPATH, name+"-visits.png"))
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer visitsImgFile.Close()
-
-	if err := png.Encode(visitsImgFile, visitsImg); err != nil {
-		log.Fatal(err)
-	}
+	er = evaluate(gw, guide,
+		filepath.Join(IMGPATH, name+"-visits-final.png"))
+	log.Printf("final expected reward: %.3f", er)
 }

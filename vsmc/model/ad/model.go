@@ -32,6 +32,9 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	var logweights []float64
 
 	logweights = make([]float64, nParticles)
+	var probs []float64
+
+	probs = make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
 			logits, allogits = allogits[:nActions], allogits[nActions:]
@@ -41,6 +44,9 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			}, 0))
 			var logprob float64
 			ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
+			ad.Call(func(_ []float64) {
+				D.SoftMax(logits, probs)
+			}, 0)
 			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], &logprob))
 		}
 		ad.Assignment(&logpy, ad.Arithmetic(ad.OpAdd, &logpy, ad.Call(func(_ []float64) {

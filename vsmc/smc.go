@@ -80,7 +80,7 @@ func SMC[K comparable](
 	var xMemMtx sync.Mutex
 
 	// log evidence, for monitoring
-	logpy = 0.0
+	logpy = -float64(nSteps) * math.Log(float64(nParticles))
 
 	// Resampling aids
 	plogws := make([]float64, nParticles)

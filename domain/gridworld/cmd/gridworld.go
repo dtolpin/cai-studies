@@ -4,13 +4,14 @@ import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
 	"bitbucket.org/dtolpin/gocai/simu"
-	_ "bitbucket.org/dtolpin/gocai/vsmc"
+	"bitbucket.org/dtolpin/gocai/vsmc"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"image/png"
 	"log"
+	"math"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -19,7 +20,8 @@ import (
 )
 
 var (
-	NEPOCHS = 100
+	NITER = 100
+	DECAY = 0.0
 	RATE    = 1e-4
 
 	NPARTICLES = 100
@@ -34,13 +36,14 @@ var (
 
 func init() {
 	rand.Seed(time.Now().UnixNano())
+
 	flag.Usage = func() {
 		fmt.Printf("gridworld [OPTIONS] [INSTANCE.json]\n")
 		flag.PrintDefaults()
 	}
 
-	flag.IntVar(&NEPOCHS, "nepochs", NEPOCHS,
-		"number of optimization epochs")
+	flag.IntVar(&NITER, "niter", NITER,
+		"number of optimization iterations (default 1 - 1/niter)")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
@@ -57,6 +60,9 @@ func init() {
 		"path to instance renditions")
 
 	flag.Parse()
+	if DECAY == 0 {
+		DECAY = 1.0 - 1.0/float64(NITER)
+	}
 	if MPARTICLES == 0 {
 		MPARTICLES = NPARTICLES
 	}
@@ -126,9 +132,51 @@ func main() {
 	}
 	wids = append(wids, gridworld.NActions)
 	model := mlp.New(wids)
-	guide := simu.MLPGuide{model}
+	guide := simu.NewMLPGuide(model)
+	print(guide.Nx())
 
-	// TODO: inference
+	// Inference
+
+	// Allocate buffers
+	states := make([][][]float64, NSTEPS)
+	actions := make([][]int, NSTEPS)
+	rewards := make([][]float64, NSTEPS)
+	for is := range NSTEPS {
+		states[is] = make([][]float64, NPARTICLES)
+		actions[is] = make([]int, NPARTICLES)
+		rewards[is] = make([]float64, NPARTICLES)
+		for ip := range NPARTICLES {
+			states[is][ip] = make([]float64, gridworld.StateSize)
+		}
+	}
+
+	particles := make([][]float64, NPARTICLES)
+	start := []float64{0, 0}
+	
+	e := vsmc.NewEvidence(states, actions, rewards, guide)
+
+	rate := RATE
+	for iter := range NITER {
+		for ip := range particles {
+			particles[ip] = start
+		}
+		logpy := vsmc.SMC(gw, guide, particles, NSTEPS,
+			states, actions, rewards)
+		if logpy_  := e.Observe(guide.Θ); math.Abs(logpy - logpy_) > 1E-3 {
+			log.Printf("ERROR: logpy/SMC=%.3f != logpy/Evidence=%.3f",
+				logpy, logpy_)
+		}
+		log.Printf("iter %d: logpy %.3f", iter, logpy)
+
+		// TODO: Adam instead of this naive gradient descent
+		δθ := e.Gradient()
+		log.Printf("∇θ: %.3f", δθ)
+		for i := range guide.Θ {
+			guide.Θ[i] += rate * δθ[i]
+		}
+
+		rate *= DECAY
+	}
 
 	// Evaluate the inferred guide
 	// Collect visits along the way

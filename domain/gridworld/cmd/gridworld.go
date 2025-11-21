@@ -33,6 +33,8 @@ var (
 	LRWIDTH = 16
 
 	IMGPATH = "."
+
+	SAVE = false
 )
 
 func init() {
@@ -59,6 +61,8 @@ func init() {
 		"hidden layer width of policy MLP")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
+	flag.BoolVar(&SAVE, "save", SAVE, 
+				 "save builtin instance in 'builtin.json'")
 
 	flag.Parse()
 	if DECAY == 0 {
@@ -72,15 +76,23 @@ func init() {
 // evaluate evaluates the guide,
 // collecting visits along the way.
 func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
+	for i := range gw.Grid {
+		for j := range gw.Grid[i] {
+			state := gw.LocToState(i, j)
+			log.Printf("(%d, %d) => %.3f", i, j, guide.Probs(state))
+		}
+	}
+
+			
 	visits := make([][]int, len(gw.Grid))
 	for i := range visits {
 		visits[i] = make([]int, len(gw.Grid[i]))
 	}
 	er := 0.0
 	for range MPARTICLES {
-		state := []float64{0, 0}
+		state := gw.S0
 		for range NSTEPS {
-			x, y := int(state[0]), int(state[1])
+			x, y := gw.StateToLoc(state)
 			visits[x][y] += 1
 			action := simu.Sample(guide.Probs(state))
 			er += gw.Reward(state, action)
@@ -112,6 +124,7 @@ func main() {
 	)
 	switch flag.NArg() {
 	case 0:
+		// Run on built-in gridworld instance.
 		name = "builtin"
 		gw = gridworld.New(3, 6,
 			gridworld.Landscape{
@@ -120,7 +133,20 @@ func main() {
 				gridworld.Wall:   {{0, 4}, {1, 4}},
 			},
 			0.8)
-	// Run on built-in gridworld instance.
+
+		if SAVE {
+			fname := name + ".json"
+			file, err := os.Create(fname)
+			if err != nil {
+				log.Fatalf("failed to open '%s': %v", fname, err)
+			}
+			defer file.Close()
+
+			encoder := json.NewEncoder(file)
+			if err := encoder.Encode(gw); err != nil {
+				log.Fatalf("failed to encode %v as JSON: %v", gw, err)
+			}
+		}
 	case 1:
 		fname := flag.Arg(0)
 		name = strings.TrimSuffix(filepath.Base(fname), filepath.Ext(fname))
@@ -196,16 +222,13 @@ func main() {
 	}
 
 	particles := make([][]float64, NPARTICLES)
-	start := []float64{0, 0}
-
 	e := vsmc.NewEvidence(states, actions, rewards, model)
-
-	rate := RATE
-	opt := &infer.Adam{Rate: RATE}
+	// opt := &infer.Momentum{Rate: RATE, Decay: DECAY, Gamma: 0.8}
+	opt := infer.Adam{Rate: RATE}
 	var logpy_ float64
 	for iter := range NITER {
 		for ip := range particles {
-			particles[ip] = start
+			particles[ip] = gw.S0
 		}
 		logpy_ = vsmc.SMC(
 			gw, guide, particles, NSTEPS, states, actions, rewards)
@@ -222,7 +245,7 @@ func main() {
 				"iter %d: logpy %.3f (%.3f) Er: %.3f",
 				iter, logpy, logpy_, er)
 		}
-		rate *= DECAY
+		opt.Rate *= DECAY
 	}
 
 	er = evaluate(gw, guide,

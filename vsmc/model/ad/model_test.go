@@ -30,14 +30,14 @@ func logpy(
 
 func TestLTE(t *testing.T) {
 	for _, c := range []struct {
-		logits	[][][]float64
-		actions	[][]int
-		rewards	[][]float64
+		logits  [][][]float64
+		actions [][]int
+		rewards [][]float64
 	}{
 		{
-			logits:		[][][]float64{{{0, 0, 0}}},
-			actions:	[][]int{{1}},
-			rewards:	[][]float64{{0}},
+			logits:  [][][]float64{{{0, 0, 0}}},
+			actions: [][]int{{1}},
+			rewards: [][]float64{{0}},
 		},
 		{
 			logits: [][][]float64{
@@ -45,8 +45,8 @@ func TestLTE(t *testing.T) {
 				{{-2, 0, -3}, {2, 0, 1}},
 				{{2, 1, 0}, {-1, -2, -1}},
 			},
-			actions:	[][]int{{1, 0}, {2, 0}, {1, 2}},
-			rewards:	[][]float64{{0, -1}, {-2, -2}, {2, 3}},
+			actions: [][]int{{1, 0}, {2, 0}, {1, 2}},
+			rewards: [][]float64{{0, -1}, {-2, -2}, {2, 3}},
 		},
 	} {
 		nSteps := len(c.logits)

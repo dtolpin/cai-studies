@@ -32,7 +32,7 @@ func TestSKey(t *testing.T) {
 	for igw, gw := range createGridWorlds() {
 		for _, c := range []struct {
 			i, j int
-		} {
+		}{
 			{0, 0},
 			{0, 3},
 			{3, 3},

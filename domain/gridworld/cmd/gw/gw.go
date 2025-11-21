@@ -61,8 +61,8 @@ func init() {
 		"hidden layer width of policy MLP")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
-	flag.BoolVar(&SAVE, "save", SAVE, 
-				 "save builtin instance in 'builtin.json'")
+	flag.BoolVar(&SAVE, "save", SAVE,
+		"save builtin instance in 'builtin.json'")
 
 	flag.Parse()
 	if DECAY == 0 {
@@ -83,7 +83,6 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 		}
 	}
 
-			
 	visits := make([][]int, len(gw.Grid))
 	for i := range visits {
 		visits[i] = make([]int, len(gw.Grid[i]))

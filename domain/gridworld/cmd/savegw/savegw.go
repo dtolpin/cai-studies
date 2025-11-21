@@ -21,8 +21,8 @@ func main() {
 
 	gw = gridworld.New(2, 3,
 		gridworld.Landscape{
-			gridworld.Goal:   {{1, 1}},
-			gridworld.Wall:   {{0, 2}},
+			gridworld.Goal: {{1, 1}},
+			gridworld.Wall: {{0, 2}},
 		},
 		0.8)
 

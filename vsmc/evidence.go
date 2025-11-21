@@ -68,11 +68,9 @@ func (e *Evidence) Gradient() []float64 {
 	// model buffers
 	δxt := make([]float64, e.m.Nx()+e.m.Nt())
 	δθ := make([]float64, e.m.Nθ())
-	/*
 	for i := range δθ {
 		δθ[i] -= e.θ[i]
 	}
-	*/
 
 	// logit gradients
 	δallogits := ad.Gradient()

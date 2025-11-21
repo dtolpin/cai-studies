@@ -63,7 +63,7 @@ func init() {
 type T struct {
 	Grid  [][]int
 	PSucc float64
-	S0 []float64
+	S0    []float64
 	Xmin, Xmax, Dx,
 	Ymin, Ymax, Dy float64
 }
@@ -85,10 +85,10 @@ func New(width, height int, landscape Landscape, PSucc float64) *T {
 
 	Dx := 2.0 / float64(width)
 	Dy := 2.0 / float64(height)
-	Xmin := -1.0 + Dx / 2.0
-	Ymin := -1.0 + Dy / 2.0
-	Xmax := Xmin + float64(width - 1) * Dx
-	Ymax := Ymin + float64(height - 1) * Dy
+	Xmin := -1.0 + Dx/2.0
+	Ymin := -1.0 + Dy/2.0
+	Xmax := Xmin + float64(width-1)*Dx
+	Ymax := Ymin + float64(height-1)*Dy
 
 	S0 := []float64{Xmin, Ymin}
 
@@ -107,8 +107,8 @@ func (gw *T) StateToLoc(state []float64) (i, j int) {
 }
 
 func (gw *T) LocToState(i, j int) []float64 {
-	x := gw.Xmin + float64(i) * gw.Dx
-	y := gw.Ymin + float64(j) * gw.Dy
+	x := gw.Xmin + float64(i)*gw.Dx
+	y := gw.Ymin + float64(j)*gw.Dy
 	return []float64{x, y}
 }
 

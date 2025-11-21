@@ -47,7 +47,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			ad.Call(func(_ []float64) {
 				D.SoftMax(logits, probs)
 			}, 0)
-			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], &logprob))
+			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], &logprob), ad.Value(float64(logprob))))
 		}
 		ad.Assignment(&logpy, ad.Arithmetic(ad.OpAdd, &logpy, ad.Call(func(_ []float64) {
 			D.LogSumExp(logweights)

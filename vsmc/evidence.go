@@ -1,8 +1,8 @@
 package vsmc
 
 import (
-	"bitbucket.org/dtolpin/gomlp/mlp"
 	. "bitbucket.org/dtolpin/gocai/vsmc/model/ad"
+	"bitbucket.org/dtolpin/gomlp/mlp"
 	"bitbucket.org/dtolpin/infergo/ad"
 )
 
@@ -10,7 +10,7 @@ type Evidence struct {
 	states  [][][]float64
 	actions [][]int
 	rewards [][]float64
-	m    *mlp.MLP
+	m       *mlp.MLP
 
 	// need initialization
 	xtz []float64
@@ -34,7 +34,7 @@ func NewEvidence(
 		states:  states,
 		actions: actions,
 		rewards: rewards,
-		m: m,
+		m:       m,
 		xtz:     xtz,
 		lte:     lte,
 	}
@@ -44,7 +44,7 @@ func NewEvidence(
 
 // The parameters are of thm.
 func (e *Evidence) Observe(θ []float64) float64 {
-	
+
 	e.θ = θ
 	// model buffers
 	x, xt, tz, z :=
@@ -68,6 +68,9 @@ func (e *Evidence) Gradient() []float64 {
 	// model buffers
 	δxt := make([]float64, e.m.Nx()+e.m.Nt())
 	δθ := make([]float64, e.m.Nθ())
+	for i := range δθ {
+		δθ[i] -= e.θ[i]
+	}
 
 	// logit gradients
 	δallogits := ad.Gradient()

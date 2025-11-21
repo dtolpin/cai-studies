@@ -41,7 +41,7 @@ var (
 	}
 
 	rAction = map[int]float64{
-		Stay:  -10.0,
+		Stay:  -0.0,
 		Right: -0.05,
 		Up:    -0.05,
 		Left:  -1,
@@ -98,6 +98,12 @@ func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 	if gw.PSucc < u {
 		if 0.5 < v {
 			switch action {
+			case Stay:
+				if 0.75 < v {
+					action = Right
+				} else {
+					action = Up
+				}
 			case Right:
 				action = Up
 			case Up:
@@ -109,6 +115,12 @@ func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 			}
 		} else {
 			switch action {
+			case Stay:
+				if 0.25 < v {
+					action = Left
+				} else {
+					action = Down
+				}
 			case Right:
 				action = Down
 			case Up:

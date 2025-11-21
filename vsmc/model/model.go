@@ -32,7 +32,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			logZ := D.LogSumExp(logits)
 			logprob := logits[m.Actions[is][ip]] - logZ
 			D.SoftMax(logits, probs)
-			logweights[ip] = m.Rewards[is][ip] - logprob
+			logweights[ip] = m.Rewards[is][ip] - logprob + float64(logprob)
 		}
 		logpy += D.LogSumExp(logweights)
 	}

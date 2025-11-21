@@ -23,7 +23,7 @@ import (
 var (
 	NITER = 100
 	DECAY = 0.0
-	RATE    = 1e-4
+	RATE  = 1e-4
 
 	NPARTICLES = 100
 	NSTEPS     = 20
@@ -62,14 +62,14 @@ func init() {
 
 	flag.Parse()
 	if DECAY == 0 {
-		DECAY = 1.0 - 1.0/float64(NITER)
+		DECAY = 1.0 - 5.0/float64(NITER)
 	}
 	if MPARTICLES == 0 {
 		MPARTICLES = NPARTICLES
 	}
 }
 
-// evaluate evaluates the guide, 
+// evaluate evaluates the guide,
 // collecting visits along the way.
 func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 	visits := make([][]int, len(gw.Grid))
@@ -111,7 +111,7 @@ func main() {
 		gw   *gridworld.T
 	)
 	switch flag.NArg() {
-		case 0:
+	case 0:
 		name = "builtin"
 		gw = gridworld.New(3, 6,
 			gridworld.Landscape{
@@ -120,8 +120,8 @@ func main() {
 				gridworld.Wall:   {{0, 4}, {1, 4}},
 			},
 			0.8)
-		// Run on built-in gridworld instance.
-		case 1:
+	// Run on built-in gridworld instance.
+	case 1:
 		fname := flag.Arg(0)
 		name = strings.TrimSuffix(filepath.Base(fname), filepath.Ext(fname))
 		gw = &gridworld.T{}
@@ -135,9 +135,9 @@ func main() {
 		if err := decoder.Decode(gw); err != nil {
 			log.Fatalf("failed to decode JSON: %v", err)
 		}
-		default:
-			log.Fatalf("Expected 0 or 1 positional argument, got %v",
-				flag.Args())
+	default:
+		log.Fatalf("Expected 0 or 1 positional argument, got %v",
+			flag.Args())
 	}
 
 	log.Printf("instance %s: %+v", name, *gw)
@@ -197,7 +197,7 @@ func main() {
 
 	particles := make([][]float64, NPARTICLES)
 	start := []float64{0, 0}
-	
+
 	e := vsmc.NewEvidence(states, actions, rewards, model)
 
 	rate := RATE
@@ -210,13 +210,17 @@ func main() {
 		logpy_ = vsmc.SMC(
 			gw, guide, particles, NSTEPS, states, actions, rewards)
 		var logpy float64
-		if logpy, _ = opt.Step(e, guide.Θ); math.Abs(logpy - logpy_) /
-			math.Abs(logpy + logpy_) > 1E3 {
+		if logpy, _ = opt.Step(e, guide.Θ); math.Abs(logpy-logpy_)/
+			math.Abs(logpy+logpy_) > 1e3 {
 			log.Printf("ERROR: logpy/SMC=%.3f != logpy/Evidence=%.3f",
 				logpy, logpy_)
 		}
-		if (iter + 1) % min(100, NITER / 10) == 0 {
-			log.Printf("iter %d: logpy %.3f (%.3f)", iter, logpy, logpy_)
+		if (iter+1)%min(100, NITER/10) == 0 {
+			er := evaluate(gw, guide,
+				filepath.Join(IMGPATH, name+"-visits.png"))
+			log.Printf(
+				"iter %d: logpy %.3f (%.3f) Er: %.3f",
+				iter, logpy, logpy_, er)
 		}
 		rate *= DECAY
 	}

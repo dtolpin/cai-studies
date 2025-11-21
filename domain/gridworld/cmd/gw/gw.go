@@ -21,7 +21,7 @@ import (
 )
 
 var (
-	NITER = 100
+	NITER = 10000
 	DECAY = 0.0
 	RATE  = 1e-4
 
@@ -92,11 +92,11 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 	for range MPARTICLES {
 		state := gw.S0
 		for range NSTEPS {
-			x, y := gw.StateToLoc(state)
-			visits[x][y] += 1
 			action := simu.Sample(guide.Probs(state))
 			er += gw.Reward(state, action)
 			state = gw.Step(state, action)
+			x, y := gw.StateToLoc(state)
+			visits[x][y] += 1
 		}
 	}
 	er /= float64(MPARTICLES)

@@ -9,7 +9,7 @@ fmt:
 	go fmt ./...
 
 build: test
-	go build domain/gridworld/cmd/gridworld.go
+	go build ./domain/gridworld/cmd/gw/
 
 test: vsmc/model/ad/model.go
 	for package in $(TESTPACKAGES); do $(GO) test ./$$package; done

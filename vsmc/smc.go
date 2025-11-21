@@ -116,7 +116,7 @@ func SMC[K comparable](
 				// Compute particle weight.
 				reward := mdp.Reward(state, action)
 				rewards[is][ip] = reward
-				plogws[ip] = reward - logprob + logprob
+				plogws[ip] = reward - logprob
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the

@@ -6,12 +6,13 @@ import (
 	"math"
 )
 
-// LTE performs the second, 'reduce', step of evidence
-// estimation. The parameters are logits of actions at each step
-// for each particle.  The gradient of the model is intended to
-// be plugged into backprop of MLP (bitbucket.org/dtolpin/gomlp)
-// that outputs logits. LTE is put into a separated package to
-// leverage automatic differentiation.
+// LTE (logits to evidence) performs the second, 'reduce', step
+// of evidence estimation. The parameters are logits of actions
+// at each step for each particle.  The gradient of the model is
+// intended to be plugged into backprop of MLP
+// (bitbucket.org/dtolpin/gomlp) that outputs logits. LTE is put
+// into a separated package to leverage automatic
+// differentiation.
 type LTE struct {
 	Actions [][]int     // step, particle
 	Rewards [][]float64 // step, particle

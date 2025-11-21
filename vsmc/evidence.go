@@ -7,10 +7,8 @@ import (
 )
 
 type Evidence struct {
-	states  [][][]float64
-	actions [][]int
-	rewards [][]float64
-	m       *mlp.MLP
+	states [][][]float64
+	m      *mlp.MLP
 
 	// need initialization
 	xtz []float64
@@ -31,16 +29,12 @@ func NewEvidence(
 	lte := LTE{actions, rewards}
 
 	return &Evidence{
-		states:  states,
-		actions: actions,
-		rewards: rewards,
-		m:       m,
-		xtz:     xtz,
-		lte:     lte,
+		states: states,
+		m:      m,
+		xtz:    xtz,
+		lte:    lte,
 	}
 }
-
-// TODO: parallelize Observe and Gradient
 
 // The parameters are of thm.
 func (e *Evidence) Observe(θ []float64) float64 {

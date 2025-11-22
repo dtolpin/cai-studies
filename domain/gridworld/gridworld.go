@@ -33,29 +33,29 @@ const (
 var (
 	rCell = map[int]float64{
 		Pavement: 0,
-		Meadow:   -1,
-		Dirt:     -2,
-		Wall:     -20,
-		Swamp:    -5,
-		Goal:     10,
+		Meadow:   -0.1,
+		Dirt:     -0.2,
+		Wall:     -2,
+		Swamp:    -0.5,
+		Goal:     1,
 	}
 
 	rAction = map[int]float64{
 		Right: -0,
 		Up:    -0,
-		Left:  -1,
-		Down:  -1,
+		Left:  -0.1,
+		Down:  -0.1,
 	}
 )
 
+// for experimenting with reward scale
+const rewardScale = 1.0
 func init() {
-	// for experimenting with reward scale
-	scale := 0.1
 	for i := range rCell {
-		rCell[i] *= scale
+		rCell[i] *= rewardScale
 	}
 	for i := range rAction {
-		rAction[i] *= scale
+		rAction[i] *= rewardScale
 	}
 }
 

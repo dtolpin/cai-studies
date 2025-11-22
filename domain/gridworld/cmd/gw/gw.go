@@ -21,17 +21,18 @@ import (
 )
 
 var (
-	NITER    = 10000
-	NPLATEAU = 1000
-	RATE     = 1e-4
+	NITER    = 50000
+	NPLATEAU = 10000
+	WARMUP   = 100
+	RATE     = 1e-5
 	DECAY    = 0.0
 
-	NPARTICLES = 10
-	NSTEPS     = 20
-	MPARTICLES = 1000
+	NPARTICLES = 5
+	NSTEPS     = 30
+	MPARTICLES = 10000
 
 	NLAYERS = 1
-	LRWIDTH = 16
+	LRWIDTH = 32
 
 	IMGPATH = "."
 
@@ -50,6 +51,8 @@ func init() {
 		"number of optimization iterations (default 1 - 1/niter)")
 	flag.IntVar(&NPLATEAU, "nplateau", NPLATEAU,
 		"plateau size")
+	flag.IntVar(&WARMUP, "warmup", WARMUP,
+		"plateau warmup")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
 	flag.Float64Var(&DECAY, "decay", DECAY,
@@ -255,7 +258,7 @@ func main() {
 				iter, plateau, Elogpy, er)
 		}
 
-		if Elogpy > ElogpyBest {
+		if Elogpy > ElogpyBest || iter < WARMUP {
 			ElogpyBest = Elogpy
 			copy(θBest, guide.Θ)
 			plateau = 0

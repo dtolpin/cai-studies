@@ -34,7 +34,7 @@ var (
 	rCell = map[int]float64{
 		Pavement: 0.0,
 		Meadow:   -0.2,
-		Dirt:     -0.5,
+		Dirt:     -0.0,
 		Wall:     -20.0,
 		Swamp:    -1.0,
 		Goal:     +10.0,

@@ -23,10 +23,11 @@ func main() {
 		gridworld.Landscape{
 			gridworld.Goal:   {{4, 4}},
 			gridworld.Meadow: {{1, 1}, {2, 2}, {3, 3}},
-			gridworld.Swamp:  {{4, 0}},
-			gridworld.Wall:   {{2, 3}, {2, 4}, {3, 3}},
+			gridworld.Swamp:  {{0, 4}},
+			gridworld.Dirt:   {{1, 0}, {2, 0}, {2, 1}, {3, 0}, {3, 1}, {3, 2}, {4, 0}, {4, 1}, {4, 2}, {4, 3}},
+			gridworld.Wall:   {{2, 3}, {2, 4}},
 		},
-		0.8)
+		1)
 
 	file, err := os.Create(fname)
 	if err != nil {

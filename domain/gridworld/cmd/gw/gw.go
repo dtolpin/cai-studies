@@ -21,9 +21,10 @@ import (
 )
 
 var (
-	NITER = 10000
-	RATE  = 1e-4
-	DECAY = 0.0
+	NITER    = 10000
+	NPLATEAU = 1000
+	RATE     = 1e-4
+	DECAY    = 0.0
 
 	NPARTICLES = 10
 	NSTEPS     = 20
@@ -47,6 +48,8 @@ func init() {
 
 	flag.IntVar(&NITER, "niter", NITER,
 		"number of optimization iterations (default 1 - 1/niter)")
+	flag.IntVar(&NPLATEAU, "nplateau", NPLATEAU,
+		"plateau size")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
 	flag.Float64Var(&DECAY, "decay", DECAY,
@@ -211,27 +214,36 @@ func main() {
 	}
 
 	particles := make([][]float64, NPARTICLES)
-	e := vsmc.NewEvidence(states, actions, rewards, guide)
+	e := vsmc.NewMLPEvd(states, actions, rewards, guide)
 	opt := infer.Adam{Rate: RATE}
+
+	// progress report
 	var (
 		gamma  = 1 - 1/max(2, float64(min(100, NITER/10)))
 		Elogpy float64
-		logpy_ float64
 	)
+
+	// plateau cursor
+	θBest := make([]float64, len(guide.Θ))
+	copy(θBest, guide.Θ)
+	ElogpyBest := 0.0
+	plateau := 0
 	for iter := range NITER {
 		for ip := range particles {
 			particles[ip] = gw.S0
 		}
-		logpy_ = vsmc.SMC(
+		logpy_ := vsmc.SMC(
 			gw, guide, particles, NSTEPS, states, actions, rewards)
-		var logpy float64
-		if logpy, _ = opt.Step(e, guide.Θ); math.Abs(logpy-logpy_)/
-			math.Abs(logpy+logpy_) > 1e-2 {
-			log.Printf("ERROR: logpy/Evidence=%.3f != logpy/SMC=%.3f",
+		logpy, _ := opt.Step(e, guide.Θ)
+
+		if math.Abs(logpy-logpy_)/math.Abs(logpy+logpy_) > 1e-3 {
+			log.Printf("ERROR: logpy/Evd=%.3f != logpy/SMC=%.3f",
 				logpy, logpy_)
 		}
+
 		if iter == 0 {
 			Elogpy = logpy
+			ElogpyBest = logpy
 		} else {
 			Elogpy = gamma*Elogpy + (1-gamma)*logpy
 		}
@@ -239,9 +251,22 @@ func main() {
 			er := evaluate(gw, guide,
 				filepath.Join(IMGPATH, name+"-visits.png"))
 			log.Printf(
-				"iter %d: E(logpy): %.3f Er: %.3f",
-				iter, Elogpy, er)
+				"iter %d: plateau %d: E(logpy): %.3f Er: %.3f",
+				iter, plateau, Elogpy, er)
 		}
+
+		if Elogpy > ElogpyBest {
+			ElogpyBest = Elogpy
+			copy(θBest, guide.Θ)
+			plateau = 0
+		} else {
+			plateau++
+			if plateau == NPLATEAU {
+				copy(guide.Θ, θBest)
+				break
+			}
+		}
+
 		opt.Rate *= DECAY
 	}
 

@@ -13,7 +13,9 @@ type MLPGuide struct {
 	θ_ []float64
 }
 
+// Wraps an MLPGuide around an MLP
 func NewMLPGuide(m *mlp.MLP) *MLPGuide {
+	// We want to start optimization from a neutral guide.
 	θ := make([]float64, m.Nθ())
 	m.Init(θ)
 	θ_ := make([]float64, m.Nθ())

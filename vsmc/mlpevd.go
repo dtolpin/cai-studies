@@ -5,7 +5,8 @@ import (
 	"bitbucket.org/dtolpin/infergo/ad"
 )
 
-type Evidence struct {
+// MLPEvd with MLPGuide
+type MLPEvd struct {
 	states [][][]float64
 	guide  *MLPGuide
 
@@ -18,16 +19,16 @@ type Evidence struct {
 	allxt, allogits []float64
 }
 
-func NewEvidence(
+func NewMLPEvd(
 	states [][][]float64,
 	actions [][]int,
 	rewards [][]float64,
-	guide *MLPGuide) *Evidence {
+	guide *MLPGuide) *MLPEvd {
 
 	xtz := make([]float64, guide.Nx()+guide.Nt()+guide.Nz())
 	lte := LTE{actions, rewards}
 
-	return &Evidence{
+	return &MLPEvd{
 		states: states,
 		guide:  guide,
 		xtz:    xtz,
@@ -36,7 +37,7 @@ func NewEvidence(
 }
 
 // The parameters are of thm.
-func (e *Evidence) Observe(θ []float64) float64 {
+func (e *MLPEvd) Observe(θ []float64) float64 {
 
 	e.θ = θ
 	// model buffers
@@ -54,7 +55,7 @@ func (e *Evidence) Observe(θ []float64) float64 {
 	return e.lte.Observe(allogits)
 }
 
-func (e *Evidence) Gradient() []float64 {
+func (e *MLPEvd) Gradient() []float64 {
 	// model buffers
 	δxt := make([]float64, e.guide.Nx()+e.guide.Nt())
 	δθ := make([]float64, e.guide.Nθ())

@@ -22,8 +22,7 @@ const (
 
 // Actions
 const (
-	Stay = iota
-	Right
+	Right = iota
 	Up
 	Left
 	Down
@@ -33,24 +32,24 @@ const (
 // Rewards
 var (
 	rCell = map[int]float64{
-		Pavement: +0.0,
-		Meadow:   -0.1,
+		Pavement: 0.0,
+		Meadow:   -0.2,
 		Dirt:     -0.5,
-		Wall:     -5.0,
+		Wall:     -20.0,
 		Swamp:    -1.0,
 		Goal:     +10.0,
 	}
 
 	rAction = map[int]float64{
-		Stay:  -0.01,
-		Right: -0.05,
-		Up:    -0.05,
-		Left:  -0.5,
-		Down:  -0.5,
+		Right: -0.1,
+		Up:    -0.1,
+		Left:  -0.1,
+		Down:  -0.1,
 	}
 )
 
 func init() {
+	// for experimenting with reward scale
 	scale := 1.0
 	for i := range rCell {
 		rCell[i] *= scale
@@ -125,15 +124,13 @@ func (gw *T) Step(state []float64, action int) []float64 {
 // Unit-testable
 func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 	x, y := state[0], state[1]
+	if i, j := gw.StateToLoc(state); gw.Grid[i][j] == Goal {
+		return []float64{x, y}
+	}
+
 	if gw.PSucc < u {
 		if 0.5 < v {
 			switch action {
-			case Stay:
-				if 0.75 < v {
-					action = Right
-				} else {
-					action = Up
-				}
 			case Right:
 				action = Up
 			case Up:
@@ -145,12 +142,6 @@ func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 			}
 		} else {
 			switch action {
-			case Stay:
-				if 0.25 < v {
-					action = Left
-				} else {
-					action = Down
-				}
 			case Right:
 				action = Down
 			case Up:
@@ -163,7 +154,6 @@ func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 		}
 	}
 	switch action {
-	case Stay:
 	case Right:
 		x += gw.Dx
 	case Up:
@@ -184,6 +174,14 @@ func (gw *T) SKey(state []float64) int {
 	i, j := gw.StateToLoc(state)
 	k := i*len(gw.Grid[0]) + j
 	return k
+}
+
+func (gw *T) NActions() int {
+	return NActions
+}
+
+func (gw *T) StateSize() int {
+	return StateSize
 }
 
 // Ensure that T implements simu.MDP

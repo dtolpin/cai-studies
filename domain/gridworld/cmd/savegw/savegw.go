@@ -9,23 +9,25 @@ import (
 
 func main() {
 	var (
-		name string
-		gw   *gridworld.T
+		fname string
+		gw    *gridworld.T
 	)
 	switch len(os.Args) {
 	case 1:
-		name = "instance"
+		fname = "instance.json"
 	case 2:
-		name = os.Args[1]
+		fname = os.Args[1]
 	}
 
-	gw = gridworld.New(2, 1,
+	gw = gridworld.New(5, 5,
 		gridworld.Landscape{
-			gridworld.Goal: {{1, 0}},
+			gridworld.Goal:   {{4, 4}},
+			gridworld.Meadow: {{1, 1}, {2, 2}, {3, 3}},
+			gridworld.Swamp:  {{4, 0}},
+			gridworld.Wall:   {{2, 3}, {2, 4}, {3, 3}},
 		},
-		1.0)
+		0.8)
 
-	fname := name + ".json"
 	file, err := os.Create(fname)
 	if err != nil {
 		log.Fatalf("failed to open '%s': %v", fname, err)

@@ -23,7 +23,8 @@ func logpy(
 		w := 0.0
 		for ip := range nParticles {
 			D.SoftMax(logits[is][ip], p)
-			w += math.Exp(rewards[is][ip]) / p[actions[is][ip]]
+			w += math.Exp(rewards[is][ip]) *
+				(1 / float64(nActions)) / p[actions[is][ip]]
 		}
 		py *= w / float64(nParticles)
 	}

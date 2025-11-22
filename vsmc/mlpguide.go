@@ -9,28 +9,46 @@ import (
 // MLPGuide is an MLP-based guide.
 type MLPGuide struct {
 	*mlp.MLP
-	Θ []float64
+	Θ  []float64
+	θ_ []float64
 }
 
 func NewMLPGuide(m *mlp.MLP) *MLPGuide {
 	θ := make([]float64, m.Nθ())
 	m.Init(θ)
+	θ_ := make([]float64, m.Nθ())
+	copy(θ_, θ)
 
-	return &MLPGuide{m, θ}
+	return &MLPGuide{m, θ, θ_}
+}
+
+func (g *MLPGuide) Logits(
+	state []float64,
+	xtz []float64,
+) (logits []float64) {
+	x, tz, z := xtz[:g.Nx()], xtz[g.Nx():], xtz[g.Nx()+g.Nt():]
+	logits = make([]float64, g.Nz())
+
+	copy(x, state)
+	g.Forward(g.Θ, x, tz)
+	copy(logits, z)
+	g.Forward(g.θ_, x, tz)
+	for i := range logits {
+		logits[i] -= z[i]
+	}
+
+	return logits
 }
 
 func (g *MLPGuide) Probs(state []float64) (probs []float64) {
 	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
-	x, tz, z := xtz[:g.Nx()], xtz[g.Nx():], xtz[g.Nx()+g.Nt():]
+	logits := g.Logits(state, xtz)
 
-	copy(x, state)
-	g.Forward(g.Θ, x, tz)
-
-	zMax := slices.Max(z)
-	probs = make([]float64, len(z))
+	lMax := slices.Max(logits)
+	probs = make([]float64, g.Nz())
 	Z := 0.0
-	for i := range z {
-		probs[i] = math.Exp(z[i] - zMax)
+	for i := range logits {
+		probs[i] = math.Exp(logits[i] - lMax)
 		Z += probs[i]
 	}
 	for i := range probs {

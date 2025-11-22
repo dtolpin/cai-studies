@@ -14,6 +14,9 @@ type MDP[K comparable] interface {
 	Step(state []float64, action int) (state_ []float64)
 	// SKey returns action bijective key for the state
 	SKey(state []float64) K
+
+	StateSize() int
+	NActions() int
 }
 
 // Guide is the policy guide. Given the state, the guide returns

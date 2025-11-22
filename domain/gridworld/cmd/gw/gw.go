@@ -25,16 +25,16 @@ var (
 	RATE  = 1e-4
 	DECAY = 0.0
 
-	NPARTICLES = 100
+	NPARTICLES = 10
 	NSTEPS     = 20
-	MPARTICLES = 0
+	MPARTICLES = 1000
 
 	NLAYERS = 1
 	LRWIDTH = 16
 
 	IMGPATH = "."
 
-	SAVE = false
+	SHOWGUIDE = false
 )
 
 func init() {
@@ -54,7 +54,7 @@ func init() {
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
-		"number of evaluation particles (default nparticles)")
+		"number of evaluation particles")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
@@ -63,8 +63,8 @@ func init() {
 		"hidden layer width of policy MLP")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
-	flag.BoolVar(&SAVE, "save", SAVE,
-		"save builtin instance in 'builtin.json'")
+	flag.BoolVar(&SHOWGUIDE, "showguide", SHOWGUIDE,
+		"display action probabilities for each state")
 
 	flag.Parse()
 	if DECAY == 0 {
@@ -81,7 +81,9 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 	for i := range gw.Grid {
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
-			log.Printf("(%d, %d): %.3f => %.3f", i, j, state, guide.Probs(state))
+			if SHOWGUIDE {
+				log.Printf("(%d, %d): %.3f => %.3f", i, j, state, guide.Probs(state))
+			}
 		}
 	}
 
@@ -134,20 +136,6 @@ func main() {
 				gridworld.Wall:   {{0, 4}, {1, 4}},
 			},
 			0.8)
-
-		if SAVE {
-			fname := name + ".json"
-			file, err := os.Create(fname)
-			if err != nil {
-				log.Fatalf("failed to open '%s': %v", fname, err)
-			}
-			defer file.Close()
-
-			encoder := json.NewEncoder(file)
-			if err := encoder.Encode(gw); err != nil {
-				log.Fatalf("failed to encode %v as JSON: %v", gw, err)
-			}
-		}
 	case 1:
 		fname := flag.Arg(0)
 		name = strings.TrimSuffix(filepath.Base(fname), filepath.Ext(fname))
@@ -223,9 +211,13 @@ func main() {
 	}
 
 	particles := make([][]float64, NPARTICLES)
-	e := vsmc.NewEvidence(states, actions, rewards, model)
+	e := vsmc.NewEvidence(states, actions, rewards, guide)
 	opt := infer.Adam{Rate: RATE}
-	var logpy_ float64
+	var (
+		gamma  = 1 - 1/max(2, float64(min(100, NITER/10)))
+		Elogpy float64
+		logpy_ float64
+	)
 	for iter := range NITER {
 		for ip := range particles {
 			particles[ip] = gw.S0
@@ -234,16 +226,21 @@ func main() {
 			gw, guide, particles, NSTEPS, states, actions, rewards)
 		var logpy float64
 		if logpy, _ = opt.Step(e, guide.Θ); math.Abs(logpy-logpy_)/
-			math.Abs(logpy+logpy_) > 1e3 {
-			log.Printf("ERROR: logpy/SMC=%.3f != logpy/Evidence=%.3f",
+			math.Abs(logpy+logpy_) > 1e-2 {
+			log.Printf("ERROR: logpy/Evidence=%.3f != logpy/SMC=%.3f",
 				logpy, logpy_)
+		}
+		if iter == 0 {
+			Elogpy = logpy
+		} else {
+			Elogpy = gamma*Elogpy + (1-gamma)*logpy
 		}
 		if (iter+1)%min(100, NITER/10) == 0 {
 			er := evaluate(gw, guide,
 				filepath.Join(IMGPATH, name+"-visits.png"))
 			log.Printf(
-				"iter %d: logpy %.3f (%.3f) Er: %.3f",
-				iter, logpy, logpy_, er)
+				"iter %d: E(logpy): %.3f Er: %.3f",
+				iter, Elogpy, er)
 		}
 		opt.Rate *= DECAY
 	}

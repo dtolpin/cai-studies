@@ -14,17 +14,16 @@ func main() {
 	)
 	switch len(os.Args) {
 	case 1:
-		name = "instance.json"
+		name = "instance"
 	case 2:
 		name = os.Args[1]
 	}
 
-	gw = gridworld.New(2, 3,
+	gw = gridworld.New(2, 1,
 		gridworld.Landscape{
-			gridworld.Goal: {{1, 1}},
-			gridworld.Wall: {{0, 2}},
+			gridworld.Goal: {{1, 0}},
 		},
-		0.8)
+		1.0)
 
 	fname := name + ".json"
 	file, err := os.Create(fname)

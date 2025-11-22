@@ -138,7 +138,7 @@ func SMC[K comparable](
 					xMem[xmkey] = state_
 				}
 				xMemMtx.Unlock()
-				copy(particles[ip], state_)
+				particles[ip] = state_
 				wait <- true
 			}()
 		}

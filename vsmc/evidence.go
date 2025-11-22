@@ -63,7 +63,7 @@ func (e *Evidence) Gradient() []float64 {
 	δxt := make([]float64, e.m.Nx()+e.m.Nt())
 	δθ := make([]float64, e.m.Nθ())
 
-	// Weight regularization
+	// weight regularization
 	for i := range δθ {
 		δθ[i] -= e.θ[i]
 	}

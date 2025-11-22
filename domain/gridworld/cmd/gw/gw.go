@@ -22,8 +22,8 @@ import (
 
 var (
 	NITER = 10000
-	DECAY = 0.0
 	RATE  = 1e-4
+	DECAY = 0.0
 
 	NPARTICLES = 100
 	NSTEPS     = 20
@@ -49,6 +49,8 @@ func init() {
 		"number of optimization iterations (default 1 - 1/niter)")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
+	flag.Float64Var(&DECAY, "decay", DECAY,
+		"learning rate decay")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
@@ -79,7 +81,7 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 	for i := range gw.Grid {
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
-			log.Printf("(%d, %d) => %.3f", i, j, guide.Probs(state))
+			log.Printf("(%d, %d): %.3f => %.3f", i, j, state, guide.Probs(state))
 		}
 	}
 
@@ -222,7 +224,6 @@ func main() {
 
 	particles := make([][]float64, NPARTICLES)
 	e := vsmc.NewEvidence(states, actions, rewards, model)
-	// opt := &infer.Momentum{Rate: RATE, Decay: DECAY, Gamma: 0.8}
 	opt := infer.Adam{Rate: RATE}
 	var logpy_ float64
 	for iter := range NITER {

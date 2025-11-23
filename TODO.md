@@ -1,6 +1,10 @@
 Sat 22 Nov 2025 19:12:21 IST
+To do:
+ * Adaptive resampling, should be simple
 
-Todo:
+Sun 23 Nov 2025 11:30:20 IST
+
+To do:
 * Compare the posterior learned by VSMC to the posterior
   inferred in another way.
 * Implement table-based guide --- each state has its own

@@ -41,35 +41,32 @@ var (
 	}
 
 	rAction = map[int]float64{
-		Right: -0,
-		Up:    -0,
+		Right: -0.1,
+		Up:    -0.2,
 		Left:  -0.1,
-		Down:  -0.1,
+		Down:  -0.0,
 	}
 )
 
-// for experimenting with reward scale
-const rewardScale = 1.0
-func init() {
-	for i := range rCell {
-		rCell[i] *= rewardScale
-	}
-	for i := range rAction {
-		rAction[i] *= rewardScale
-	}
-}
-
 type T struct {
-	Grid  [][]int
-	PSucc float64
-	S0    []float64
+	Grid   [][]int
+	PSucc  float64
+	RScale float64
+
+	// computed by New
+	S0 []float64
 	Xmin, Xmax, Dx,
 	Ymin, Ymax, Dy float64
 }
 
 type Landscape map[int][][2]int // less obscure typing
 
-func New(width, height int, landscape Landscape, PSucc float64) *T {
+func New(
+	width, height int,
+	landscape Landscape,
+	PSucc float64,
+	RScale float64,
+) *T {
 	Grid := make([][]int, width)
 
 	for x := range width {
@@ -94,6 +91,7 @@ func New(width, height int, landscape Landscape, PSucc float64) *T {
 	return &T{
 		Grid,
 		PSucc,
+		RScale,
 		S0,
 		Xmin, Xmax, Dx,
 		Ymin, Ymax, Dy}
@@ -114,7 +112,7 @@ func (gw *T) LocToState(i, j int) []float64 {
 func (gw *T) Reward(state []float64, action int) float64 {
 	i, j := gw.StateToLoc(state)
 	r := rCell[gw.Grid[i][j]] + rAction[action]
-	return r
+	return r * gw.RScale
 }
 
 func (gw *T) Step(state []float64, action int) []float64 {
@@ -124,7 +122,8 @@ func (gw *T) Step(state []float64, action int) []float64 {
 // Unit-testable
 func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 	x, y := state[0], state[1]
-	if i, j := gw.StateToLoc(state); gw.Grid[i][j] == Goal {
+	if i, j := gw.StateToLoc(state); gw.Grid[i][j] == Goal ||
+		gw.Grid[i][j] == Swamp {
 		return []float64{x, y}
 	}
 

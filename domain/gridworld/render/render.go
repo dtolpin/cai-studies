@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	cellSize   = 36
+	cellSize   = 72
 	cellMargin = cellSize / 6
 )
 
@@ -21,10 +21,13 @@ var (
 		gridworld.Swamp:    color.RGBA{54, 84, 68, 255},
 		gridworld.Goal:     color.RGBA{255, 215, 0, 255},
 	}
+
+	gridColor = color.RGBA{0, 0, 0, 255}
+	probColor = color.RGBA{223, 191, 223, 255}
 )
 
 // Grid renders the grid
-func Grid(grid [][]int) image.Image {
+func Grid(grid [][]int) draw.Image {
 	x0, y0, x1, y1 :=
 		0, 0, len(grid)*cellSize, len(grid[0])*cellSize
 	img := image.NewRGBA(image.Rect(x0, y0, x1, y1))
@@ -43,19 +46,19 @@ func Grid(grid [][]int) image.Image {
 	}
 
 	for y := y1 - cellSize; y != y1; y++ {
-		img.Set(x0, y, color.RGBA{0, 0, 0, 255})
-		img.Set(x0+cellSize-1, y, color.RGBA{0, 0, 0, 255})
+		img.Set(x0, y, gridColor)
+		img.Set(x0+cellSize-1, y, gridColor)
 	}
 	for x := x0; x != x0+cellSize; x++ {
-		img.Set(x, y1-cellSize, color.RGBA{0, 0, 0, 255})
-		img.Set(x, y1-1, color.RGBA{0, 0, 0, 255})
+		img.Set(x, y1-cellSize, gridColor)
+		img.Set(x, y1-1, gridColor)
 	}
 
 	return img
 }
 
 // Visits renders visit distribution on top of the grid
-func Visits(grid [][]int, visits [][]int) image.Image {
+func Visits(img draw.Image, visits [][]int) draw.Image {
 	// scale visits within alpha range
 	maxVisits := 0
 	for _, r := range visits {
@@ -71,10 +74,9 @@ func Visits(grid [][]int, visits [][]int) image.Image {
 		}
 	}
 
-	img := Grid(grid).(draw.Image)
 	x := 0
 	for i := range visits {
-		y := (len(grid[0]) - 1) * cellSize
+		y := (len(visits[0]) - 1) * cellSize
 		for j := range visits[i] {
 			r := image.Rect(
 				x+cellMargin, y+cellMargin,
@@ -84,6 +86,47 @@ func Visits(grid [][]int, visits [][]int) image.Image {
 					color.RGBA{0, 0, 0, uint8(visits[i][j])}},
 				image.ZP,
 				draw.Over)
+			y -= cellSize
+		}
+		x += cellSize
+	}
+
+	return img
+}
+
+func Guide(img draw.Image, probs [][][]float64) draw.Image {
+	one := float64(cellSize / 2)
+	x := 0
+	for i := range probs {
+		y := (len(probs[0]) - 1) * cellSize
+		for j := range probs[i] {
+
+			xp0 := x + cellSize/2
+			xp1 := xp0 + int(one*probs[i][j][gridworld.Right])
+			for xp := xp0; xp != xp1; xp++ {
+				img.Set(xp, y+cellSize/2, probColor)
+			}
+
+			yp0 := y + cellSize/2
+			yp1 := yp0 - int(one*probs[i][j][gridworld.Up])
+			for yp := yp0; yp != yp1; yp-- {
+				img.Set(x+cellSize/2, yp, probColor)
+			}
+
+			// Left
+			xp0 = x + cellSize/2
+			xp1 = xp0 - int(one*probs[i][j][gridworld.Left])
+			for xp := xp0; xp != xp1; xp-- {
+				img.Set(xp, y+cellSize/2, probColor)
+			}
+
+			// Up
+			yp0 = y + cellSize/2
+			yp1 = yp0 + int(one*probs[i][j][gridworld.Down])
+			for yp := yp0; yp != yp1; yp++ {
+				img.Set(x+cellSize/2, yp, probColor)
+			}
+
 			y -= cellSize
 		}
 		x += cellSize

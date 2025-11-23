@@ -22,8 +22,8 @@ import (
 
 var (
 	NITER    = 50000
-	NPLATEAU = 10000
-	WARMUP   = 100
+	NPLATEAU = 0
+	NWARMUP  = 100
 	RATE     = 1e-5
 	DECAY    = 0.0
 
@@ -31,12 +31,15 @@ var (
 	NSTEPS     = 30
 	MPARTICLES = 10000
 
-	NLAYERS = 1
+	NLAYERS = 2
 	LRWIDTH = 32
+
+	RSCALE = 1.0
 
 	IMGPATH = "."
 
-	SHOWGUIDE = false
+	SAVEGRID  = false
+	SHOWGUIDE = true
 )
 
 func init() {
@@ -51,7 +54,7 @@ func init() {
 		"number of optimization iterations (default 1 - 1/niter)")
 	flag.IntVar(&NPLATEAU, "nplateau", NPLATEAU,
 		"plateau size")
-	flag.IntVar(&WARMUP, "warmup", WARMUP,
+	flag.IntVar(&NWARMUP, "nwarmup", NWARMUP,
 		"plateau warmup")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
@@ -67,29 +70,33 @@ func init() {
 		"number of hidden layers in policy MLP")
 	flag.IntVar(&LRWIDTH, "lrwidth", LRWIDTH,
 		"hidden layer width of policy MLP")
+	flag.Float64Var(&RSCALE, "rscale", RSCALE,
+		"reward scale")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
+	flag.BoolVar(&SAVEGRID, "savegrid", SAVEGRID,
+		"save grid image")
 	flag.BoolVar(&SHOWGUIDE, "showguide", SHOWGUIDE,
-		"display action probabilities for each state")
+		"show guide on visit maps")
 
 	flag.Parse()
 	if DECAY == 0 {
 		DECAY = 1.0 - 5.0/float64(NITER)
 	}
-	if MPARTICLES == 0 {
-		MPARTICLES = NPARTICLES
+	if NPLATEAU == 0 {
+		NPLATEAU = NITER
 	}
 }
 
 // evaluate evaluates the guide,
 // collecting visits along the way.
 func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
-	for i := range gw.Grid {
+	probs := make([][][]float64, len(gw.Grid))
+	for i := range probs {
+		probs[i] = make([][]float64, len(gw.Grid[i]))
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
-			if SHOWGUIDE {
-				log.Printf("(%d, %d): %.3f => %.3f", i, j, state, guide.Probs(state))
-			}
+			probs[i][j] = guide.Probs(state)
 		}
 	}
 
@@ -109,17 +116,24 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 		}
 	}
 	er /= float64(MPARTICLES)
+	if RSCALE != 0 {
+		er /= RSCALE
+	}
 
 	// Render visit distribution
-	visitsImg := render.Visits(gw.Grid, visits)
+	img := render.Grid(gw.Grid)
+	img = render.Visits(img, visits)
+	if SHOWGUIDE {
+		img = render.Guide(img, probs)
+	}
 
-	visitsImgFile, err := os.Create(visfname)
+	imgFile, err := os.Create(visfname)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer visitsImgFile.Close()
+	defer imgFile.Close()
 
-	if err := png.Encode(visitsImgFile, visitsImg); err != nil {
+	if err := png.Encode(imgFile, img); err != nil {
 		log.Fatal(err)
 	}
 
@@ -141,7 +155,8 @@ func main() {
 				gridworld.Goal:   {{2, 5}},
 				gridworld.Wall:   {{0, 4}, {1, 4}},
 			},
-			0.8)
+			0.8,
+			RSCALE)
 	case 1:
 		fname := flag.Arg(0)
 		name = strings.TrimSuffix(filepath.Base(fname), filepath.Ext(fname))
@@ -156,6 +171,7 @@ func main() {
 		if err := decoder.Decode(gw); err != nil {
 			log.Fatalf("failed to decode JSON: %v", err)
 		}
+		gw.RScale = RSCALE
 	default:
 		log.Fatalf("Expected 0 or 1 positional argument, got %v",
 			flag.Args())
@@ -174,17 +190,19 @@ func main() {
 	}
 
 	// Render domain grid
-	gridImg := render.Grid(gw.Grid)
+	if SAVEGRID {
+		img := render.Grid(gw.Grid)
 
-	gridImgFile, err := os.Create(
-		filepath.Join(IMGPATH, name+"-grid.png"))
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer gridImgFile.Close()
+		imgFile, err := os.Create(
+			filepath.Join(IMGPATH, name+"-grid.png"))
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer imgFile.Close()
 
-	if err := png.Encode(gridImgFile, gridImg); err != nil {
-		log.Fatal(err)
+		if err := png.Encode(imgFile, img); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	var wids []int
@@ -258,7 +276,7 @@ func main() {
 				iter, plateau, Elogpy, er)
 		}
 
-		if Elogpy > ElogpyBest || iter < WARMUP {
+		if Elogpy > ElogpyBest || iter < NWARMUP {
 			ElogpyBest = Elogpy
 			copy(θBest, guide.Θ)
 			plateau = 0

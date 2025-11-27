@@ -1,3 +1,16 @@
+Thu 27 Nov 2025 16:34:48 IST
+Done:
+ * Adaptive resampling, should be simple
+ * Option for minimum ESS
+ * Option for stochastic policies (works worse as expected)
+Todo:
+* Compare the posterior learned by VSMC to the posterior
+  inferred in another way.
+* Implement table-based guide --- each state has its own
+  multinomial distribution represented by a vector of 
+  logits to propose from. This does not generalize but
+  easy to check.
+
 Sat 22 Nov 2025 19:12:21 IST
 To do:
  * Adaptive resampling, should be simple

@@ -127,6 +127,7 @@ func (smc *SMC[K]) Sweep(
 
 	// Resampling aids
 	plogws := make([]float64, nParticles)
+	pwghts := make([]float64, nParticles)
 	pprobs := make([]float64, nParticles)
 	pidxes := make([]int, nParticles)
 	particles_ := make([][]float64, nParticles)
@@ -203,26 +204,26 @@ func (smc *SMC[K]) Sweep(
 			<-wait
 		}
 
-		// Resample particles
+		// Update particle weights
 		maxlogw := slices.Max(plogws)
-		probsum := 0.0
+		wsum := 0.0
 		for ip := range nParticles {
-			pprobs[ip] = math.Exp(plogws[ip] - maxlogw)
-			probsum += pprobs[ip]
+			pwghts[ip] = math.Exp(plogws[ip] - maxlogw)
+			wsum += pwghts[ip]
 		}
+
+		// Resample adaptively
 		prob2sum := 0.0
 		for ip := range nParticles {
-			pprobs[ip] /= probsum
+			pprobs[ip] = pwghts[ip] / wsum
 			prob2sum += pprobs[ip] * pprobs[ip]
 		}
 		ess := 1 / prob2sum / float64(nParticles)
-
-		// Resample adaptively
 		resampled := ess < smc.MinESS || is == smc.nSteps-1
 		trace.resampled[is] = resampled
 		if resampled {
 			// accumulate log evidence along the way
-			logpy += maxlogw + math.Log(probsum) -
+			logpy += maxlogw + math.Log(wsum) -
 				math.Log(float64(nParticles))
 
 			resample(pprobs, pidxes)

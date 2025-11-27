@@ -24,7 +24,8 @@ func main() {
 			gridworld.Goal:   {{2, 5}},
 			gridworld.Wall:   {{0, 4}, {2, 4}},
 		},
-		0.8)
+		0.8,
+		1.0)
 
 	file, err := os.Create(fname)
 	if err != nil {

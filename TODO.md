@@ -4,12 +4,14 @@ Done:
  * Option for minimum ESS
  * Option for stochastic policies (works worse as expected)
 Todo:
+* Stopping --- review what ChatGPT hallucinated about it.
 * Compare the posterior learned by VSMC to the posterior
   inferred in another way.
 * Implement table-based guide --- each state has its own
   multinomial distribution represented by a vector of 
   logits to propose from. This does not generalize but
   easy to check.
+* MAP policy learning.
 
 Sat 22 Nov 2025 19:12:21 IST
 To do:

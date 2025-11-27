@@ -31,7 +31,7 @@ var (
 	NSTEPS     = 30
 	MPARTICLES = 10000
 
-	MINESS  = 1.0
+	MINESS  = 0.5
 	STOCPOL = false
 
 	NLAYERS = 2

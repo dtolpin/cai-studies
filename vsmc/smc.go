@@ -165,8 +165,8 @@ func (smc *SMC[K]) Sweep(
 					} else {
 						action, logprob = alp.action, alp.logprob
 					}
-					trace.actions[is][ip] = action
 				}
+				trace.actions[is][ip] = action
 
 				// Compute particle weight.
 				reward := smc.mdp.Reward(state, action)

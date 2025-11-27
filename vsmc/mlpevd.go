@@ -19,17 +19,13 @@ type MLPEvd struct {
 	allxt, allogits []float64
 }
 
-func NewMLPEvd(
-	states [][][]float64,
-	actions [][]int,
-	rewards [][]float64,
-	guide *MLPGuide) *MLPEvd {
+func NewMLPEvd(trace *Trace, guide *MLPGuide) *MLPEvd {
 
 	xtz := make([]float64, guide.Nx()+guide.Nt()+guide.Nz())
-	lte := LTE{actions, rewards}
+	lte := LTE{trace.actions, trace.rewards, trace.resampled}
 
 	return &MLPEvd{
-		states: states,
+		states: trace.states,
 		guide:  guide,
 		xtz:    xtz,
 		lte:    lte,

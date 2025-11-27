@@ -49,20 +49,66 @@ type pMemVal struct {
 	logprob float64
 }
 
-// SMC runs the simulator guided by the policy guide on a particle
-// set. The log of states, actions, and rewards is recorded and used
-// elsewhere to learn the guide.
-func SMC[K comparable](
-	// input
+type SMC[K comparable] struct { // input
+	mdp    simu.MDP[K]
+	guide  simu.Guide
+	nSteps int
+
+	// Options
+	MinESS  float64 // ESS to resample
+	StocPol bool    //  Stochastic particle policies
+}
+
+func NewSMC[K comparable](
 	mdp simu.MDP[K],
 	guide simu.Guide,
-	particles [][]float64,
 	nSteps int,
+	opts ...func(*SMC[K]),
+) *SMC[K] {
+	smc := &SMC[K]{
+		mdp:     mdp,
+		guide:   guide,
+		nSteps:  nSteps,
+		MinESS:  1.,
+		StocPol: false,
+	}
+	for _, o := range opts {
+		o(smc)
+	}
 
-	// output
-	states [][][]float64,
-	actions [][]int,
-	rewards [][]float64,
+	return smc
+}
+
+type Trace struct {
+	states    [][][]float64
+	actions   [][]int
+	rewards   [][]float64
+	resampled []bool
+}
+
+func (smc *SMC[K]) NewTrace(nParticles int) *Trace {
+	states := make([][][]float64, smc.nSteps)
+	actions := make([][]int, smc.nSteps)
+	rewards := make([][]float64, smc.nSteps)
+	resampled := make([]bool, smc.nSteps)
+	for is := range smc.nSteps {
+		states[is] = make([][]float64, nParticles)
+		actions[is] = make([]int, nParticles)
+		rewards[is] = make([]float64, nParticles)
+		for ip := range nParticles {
+			states[is][ip] = make([]float64, smc.mdp.StateSize())
+		}
+	}
+
+	return &Trace{states, actions, rewards, resampled}
+}
+
+// SMC runs the simulator guided by the policy guide on a particle
+// set. The trace of states, actions, and rewards is recorded and used
+// elsewhere to learn the guide.
+func (smc *SMC[K]) Sweep(
+	particles [][]float64,
+	trace *Trace,
 ) (logpy float64) {
 	nParticles := len(particles)
 
@@ -79,9 +125,6 @@ func SMC[K comparable](
 	// xMem is the only map shared between particles.
 	var xMemMtx sync.Mutex
 
-	// log evidence, for monitoring
-	logpy = -float64(nSteps) * math.Log(float64(nParticles))
-
 	// Resampling aids
 	plogws := make([]float64, nParticles)
 	pprobs := make([]float64, nParticles)
@@ -91,33 +134,45 @@ func SMC[K comparable](
 	// sync channel
 	wait := make(chan bool, nParticles)
 
-	for is := range nSteps {
+	for is := range smc.nSteps {
 		for ip := range nParticles {
 			go func() {
 				state := particles[ip]
-				copy(states[is][ip], state)
-				skey := mdp.SKey(state)
+				copy(trace.states[is][ip], state)
+				skey := smc.mdp.SKey(state)
 
 				var ok bool // memory hit, several times below
 
-				// Choose an action for the current particle. Each
-				// particle's policy is deterministic.
-				var alp pMemVal
-				if alp, ok = pMem[ip][skey]; !ok {
-					aprobs := guide.Probs(state)
-					action := simu.Sample(aprobs)
-					logprob := math.Log(aprobs[action])
-					alp = pMemVal{action, logprob}
-					pMem[ip][skey] = alp
+				// Choose an action for the current particle
+				var (
+					action  int
+					logprob float64
+				)
+				if smc.StocPol {
+					// Sample stochastic policies, as a baseline
+					aprobs := smc.guide.Probs(state)
+					action = simu.Sample(aprobs)
+					logprob = math.Log(aprobs[action])
+				} else {
+					// Each partcile's policy is deterministic
+					var alp pMemVal
+					if alp, ok = pMem[ip][skey]; !ok {
+						aprobs := smc.guide.Probs(state)
+						action = simu.Sample(aprobs)
+						logprob = math.Log(aprobs[action])
+						alp = pMemVal{action, logprob}
+						pMem[ip][skey] = alp
+					} else {
+						action, logprob = alp.action, alp.logprob
+					}
+					trace.actions[is][ip] = action
 				}
-				action, logprob := alp.action, alp.logprob
-				actions[is][ip] = action
 
 				// Compute particle weight.
-				reward := mdp.Reward(state, action)
-				rewards[is][ip] = reward
-				plogws[ip] = reward -
-					math.Log(float64(mdp.NActions())) - logprob
+				reward := smc.mdp.Reward(state, action)
+				trace.rewards[is][ip] = reward
+				plogws[ip] += reward -
+					math.Log(float64(smc.mdp.NActions())) - logprob
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the
@@ -135,7 +190,7 @@ func SMC[K comparable](
 				var state_ []float64
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {
-					state_ = mdp.Step(state, action)
+					state_ = smc.mdp.Step(state, action)
 					xMem[xmkey] = state_
 				}
 				xMemMtx.Unlock()
@@ -155,16 +210,30 @@ func SMC[K comparable](
 			pprobs[ip] = math.Exp(plogws[ip] - maxlogw)
 			probsum += pprobs[ip]
 		}
-		// accumulate log evidence along the way
-		logpy += maxlogw + math.Log(probsum)
+		prob2sum := 0.0
 		for ip := range nParticles {
 			pprobs[ip] /= probsum
+			prob2sum += pprobs[ip] * pprobs[ip]
 		}
-		resample(pprobs, pidxes)
-		for ip := range nParticles {
-			particles_[ip] = particles[pidxes[ip]]
+		ess := 1 / prob2sum / float64(nParticles)
+
+		// Resample adaptively
+		resampled := ess < smc.MinESS || is == smc.nSteps-1
+		trace.resampled[is] = resampled
+		if resampled {
+			// accumulate log evidence along the way
+			logpy += maxlogw + math.Log(probsum) -
+				math.Log(float64(nParticles))
+
+			resample(pprobs, pidxes)
+			for ip := range nParticles {
+				particles_[ip] = particles[pidxes[ip]]
+			}
+			particles_, particles = particles, particles_
+			for ip := range plogws {
+				plogws[ip] = 0.0
+			}
 		}
-		particles_, particles = particles, particles_
 	}
 
 	return logpy

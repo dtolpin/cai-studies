@@ -31,6 +31,9 @@ var (
 	NSTEPS     = 30
 	MPARTICLES = 10000
 
+	MINESS  = 1.0
+	STOCPOL = false
+
 	NLAYERS = 2
 	LRWIDTH = 32
 
@@ -64,6 +67,10 @@ func init() {
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
 		"number of evaluation particles")
+	flag.Float64Var(&MINESS, "miness", MINESS,
+		"ESS to trigger SMC resampling")
+	flag.BoolVar(&STOCPOL, "stocpol", STOCPOL,
+		"sample stochastic policies in SMC")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
@@ -220,22 +227,12 @@ func main() {
 	log.Printf("initial expected reward: %.3f", er)
 
 	// Inference
-
-	// Allocate buffers
-	states := make([][][]float64, NSTEPS)
-	actions := make([][]int, NSTEPS)
-	rewards := make([][]float64, NSTEPS)
-	for is := range NSTEPS {
-		states[is] = make([][]float64, NPARTICLES)
-		actions[is] = make([]int, NPARTICLES)
-		rewards[is] = make([]float64, NPARTICLES)
-		for ip := range NPARTICLES {
-			states[is][ip] = make([]float64, gridworld.StateSize)
-		}
-	}
-
+	smc := vsmc.NewSMC(gw, guide, NSTEPS)
+	smc.MinESS = MINESS
+	smc.StocPol = STOCPOL
+	trace := smc.NewTrace(NPARTICLES)
 	particles := make([][]float64, NPARTICLES)
-	e := vsmc.NewMLPEvd(states, actions, rewards, guide)
+	e := vsmc.NewMLPEvd(trace, guide)
 	opt := infer.Adam{Rate: RATE}
 
 	// progress report
@@ -253,8 +250,7 @@ func main() {
 		for ip := range particles {
 			particles[ip] = gw.S0
 		}
-		logpy_ := vsmc.SMC(
-			gw, guide, particles, NSTEPS, states, actions, rewards)
+		logpy_ := smc.Sweep(particles, trace)
 		logpy, _ := opt.Step(e, guide.Θ)
 
 		if math.Abs(logpy-logpy_)/math.Abs(logpy+logpy_) > 1e-3 {

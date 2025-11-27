@@ -13,34 +13,49 @@ func logpy(
 	logits [][][]float64,
 	actions [][]int,
 	rewards [][]float64,
+	resampled []bool,
 ) float64 {
 	nSteps := len(logits)
 	nParticles := len(logits[0])
 	nActions := len(logits[0][0])
 	py := 1.0
+	w := make([]float64, nParticles)
+	for ip := range nParticles {
+		w[ip] = 1.0
+	}
 	p := make([]float64, nActions)
 	for is := range nSteps {
-		w := 0.0
 		for ip := range nParticles {
 			D.SoftMax(logits[is][ip], p)
-			w += math.Exp(rewards[is][ip]) *
+			w[ip] *= math.Exp(rewards[is][ip]) *
 				(1 / float64(nActions)) / p[actions[is][ip]]
 		}
-		py *= w / float64(nParticles)
+		if resampled[is] {
+			W := 0.0
+			for _, wp := range w {
+				W += wp
+			}
+			py *= W / float64(nParticles)
+			for ip := range nParticles {
+				w[ip] = 1.0
+			}
+		}
 	}
 	return math.Log(py)
 }
 
 func TestLTE(t *testing.T) {
 	for _, c := range []struct {
-		logits  [][][]float64
-		actions [][]int
-		rewards [][]float64
+		logits    [][][]float64
+		actions   [][]int
+		rewards   [][]float64
+		resampled []bool
 	}{
 		{ // 1x1x3
-			logits:  [][][]float64{{{0, 0, 0}}},
-			actions: [][]int{{1}},
-			rewards: [][]float64{{0}},
+			logits:    [][][]float64{{{0, 0, 0}}},
+			actions:   [][]int{{1}},
+			rewards:   [][]float64{{0}},
+			resampled: []bool{true},
 		},
 		{ // 3x2x3
 			logits: [][][]float64{
@@ -48,8 +63,9 @@ func TestLTE(t *testing.T) {
 				{{-2, 0, -3}, {2, 0, 1}},
 				{{2, 1, 0}, {-1, -2, -1}},
 			},
-			actions: [][]int{{1, 0}, {2, 0}, {1, 2}},
-			rewards: [][]float64{{0, -1}, {-2, -2}, {2, 3}},
+			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
+			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
+			resampled: []bool{true, true, true},
 		},
 	} {
 		nSteps := len(c.logits)
@@ -83,8 +99,9 @@ func TestLTE(t *testing.T) {
 					}
 				}
 			}
-			logpyExp := logpy(c.logits, c.actions, c.rewards)
-			logpyGot := (&LTE{c.actions, c.rewards}).Observe(x)
+			logpyExp := logpy(
+				c.logits, c.actions, c.rewards, c.resampled)
+			logpyGot := (&LTE{c.actions, c.rewards, c.resampled}).Observe(x)
 			if math.Abs(logpyGot-logpyExp) > 1e-6 {
 				t.Errorf("expected %f, got %f", logpyExp, logpyGot)
 			}

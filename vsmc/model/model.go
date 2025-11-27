@@ -14,8 +14,9 @@ import (
 // into a separated package to leverage automatic
 // differentiation.
 type LTE struct {
-	Actions [][]int     // step, particle
-	Rewards [][]float64 // step, particle
+	Actions   [][]int     // step, particle
+	Rewards   [][]float64 // step, particle
+	Resampled []bool      // step
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {
@@ -23,7 +24,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	nParticles := len(m.Actions[0])
 	nActions := len(allogits) / (nSteps * nParticles)
 
-	logpy := -float64(nSteps) * math.Log(float64(nParticles))
+	logpy := 0.0
 	var logits []float64
 	logweights := make([]float64, nParticles)
 	for is := range nSteps {
@@ -31,10 +32,16 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			logits, allogits = allogits[:nActions], allogits[nActions:]
 			logZ := D.LogSumExp(logits)
 			logprob := logits[m.Actions[is][ip]] - logZ
-			logweights[ip] = m.Rewards[is][ip] -
+			logweights[ip] += m.Rewards[is][ip] -
 				math.Log(float64(len(logits))) - logprob
 		}
-		logpy += D.LogSumExp(logweights)
+		if m.Resampled[is] {
+			logpy += D.LogSumExp(logweights) -
+				math.Log(float64(nParticles))
+			for ip := range nParticles {
+				logweights[ip] = 0.0
+			}
+		}
 	}
 
 	return logpy

@@ -7,8 +7,9 @@ import (
 )
 
 type LTE struct {
-	Actions [][]int
-	Rewards [][]float64
+	Actions   [][]int
+	Rewards   [][]float64
+	Resampled []bool
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {
@@ -27,7 +28,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 
 	nActions = len(allogits) / (nSteps * nParticles)
 	var logpy float64
-	ad.Assignment(&logpy, ad.Arithmetic(ad.OpMul, ad.Arithmetic(ad.OpNeg, ad.Value(float64(nSteps))), ad.Elemental(math.Log, ad.Value(float64(nParticles)))))
+	ad.Assignment(&logpy, ad.Value(0.0))
 	var logits []float64
 	var logweights []float64
 
@@ -41,11 +42,16 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			}, 0))
 			var logprob float64
 			ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
-			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpSub, ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], ad.Elemental(math.Log, ad.Value(float64(len(logits))))), &logprob))
+			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpSub, ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], ad.Elemental(math.Log, ad.Value(float64(len(logits))))), &logprob)))
 		}
-		ad.Assignment(&logpy, ad.Arithmetic(ad.OpAdd, &logpy, ad.Call(func(_ []float64) {
-			D.LogSumExp(logweights)
-		}, 0)))
+		if m.Resampled[is] {
+			ad.Assignment(&logpy, ad.Arithmetic(ad.OpAdd, &logpy, ad.Arithmetic(ad.OpSub, ad.Call(func(_ []float64) {
+				D.LogSumExp(logweights)
+			}, 0), ad.Elemental(math.Log, ad.Value(float64(nParticles))))))
+			for ip := range nParticles {
+				ad.Assignment(&logweights[ip], ad.Value(0.0))
+			}
+		}
 	}
 
 	return ad.Return(&logpy)

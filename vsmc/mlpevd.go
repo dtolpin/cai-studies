@@ -5,7 +5,7 @@ import (
 	"bitbucket.org/dtolpin/infergo/ad"
 )
 
-// MLPEvd with MLPGuide
+// Evidence with MLPGuide
 type MLPEvd struct {
 	states [][][]float64
 	guide  *MLPGuide
@@ -15,8 +15,7 @@ type MLPEvd struct {
 	lte LTE
 
 	// do not need initialization
-	θ               []float64
-	allxt, allogits []float64
+	θ, allxt []float64
 }
 
 func NewMLPEvd(trace *Trace, guide *MLPGuide) *MLPEvd {
@@ -57,8 +56,10 @@ func (e *MLPEvd) Gradient() []float64 {
 	δθ := make([]float64, e.guide.Nθ())
 
 	// weight regularization N(0, 1)
+	if false {
 	for i := range δθ {
 		δθ[i] -= e.θ[i]
+	}
 	}
 
 	// logit gradients

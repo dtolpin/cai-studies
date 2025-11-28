@@ -113,14 +113,12 @@ func Guide(img draw.Image, probs [][][]float64) draw.Image {
 				img.Set(x+cellSize/2, yp, probColor)
 			}
 
-			// Left
 			xp0 = x + cellSize/2
 			xp1 = xp0 - int(one*probs[i][j][gridworld.Left])
 			for xp := xp0; xp != xp1; xp-- {
 				img.Set(xp, y+cellSize/2, probColor)
 			}
 
-			// Up
 			yp0 = y + cellSize/2
 			yp1 = yp0 + int(one*probs[i][j][gridworld.Down])
 			for yp := yp0; yp != yp1; yp++ {

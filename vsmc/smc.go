@@ -126,13 +126,13 @@ func (smc *SMC[K]) Sweep(
 	var xMemMtx sync.Mutex
 
 	// Resampling aids
-	plogws := make([]float64, nParticles)
-	pwghts := make([]float64, nParticles)
-	pprobs := make([]float64, nParticles)
-	pidxes := make([]int, nParticles)
-	particles_ := make([][]float64, nParticles)
+	plogws := make([]float64, nParticles)       // log weights
+	pwghts := make([]float64, nParticles)       // weights
+	pprobs := make([]float64, nParticles)       // probabilities
+	pidxes := make([]int, nParticles)           // resampled indices
+	particles_ := make([][]float64, nParticles) // resampled particles
 
-	// sync channel
+	// sync channel, particles are advanced stepwise oncurrently
 	wait := make(chan bool, nParticles)
 
 	for is := range smc.nSteps {
@@ -150,12 +150,21 @@ func (smc *SMC[K]) Sweep(
 					logprob float64
 				)
 				if smc.StocPol {
-					// Sample stochastic policies, as a baseline
+					// Sample stochastic policies, as a
+					// baseline. Because the size of the set of
+					// stochastic policies is exponentially
+					// larger than of deterministic policies,
+					// this explores poorly.
 					aprobs := smc.guide.Probs(state)
 					action = simu.Sample(aprobs)
 					logprob = math.Log(aprobs[action])
 				} else {
 					// Each partcile's policy is deterministic
+					// during inference, which is the default
+					// choice. Due to the Markovian property, a
+					// stochastic policy is a combination of
+					// deterministic policies, sampled at
+					// each step, during playback.
 					var alp pMemVal
 					if alp, ok = pMem[ip][skey]; !ok {
 						aprobs := smc.guide.Probs(state)
@@ -187,6 +196,8 @@ func (smc *SMC[K]) Sweep(
 				}
 				xCnt[ip][xckey] = ix + 1
 
+				// Transition memory is the only memory
+				// shared among all particles, hence the mutex.
 				xmkey := xMemKey[K]{skey, action, ix}
 				var state_ []float64
 				xMemMtx.Lock()
@@ -213,12 +224,12 @@ func (smc *SMC[K]) Sweep(
 		}
 
 		// Resample adaptively
-		prob2sum := 0.0
+		p2sum := 0.0
 		for ip := range nParticles {
 			pprobs[ip] = pwghts[ip] / wsum
-			prob2sum += pprobs[ip] * pprobs[ip]
+			p2sum += pprobs[ip] * pprobs[ip]
 		}
-		ess := 1 / prob2sum / float64(nParticles)
+		ess := 1 / p2sum / float64(nParticles)
 		resampled := ess < smc.MinESS || is == smc.nSteps-1
 		trace.resampled[is] = resampled
 		if resampled {

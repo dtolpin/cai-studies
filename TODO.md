@@ -1,3 +1,9 @@
+Fri 28 Nov 2025 10:08:40 IST
+My gradient is wrong because categorical distribution
+is not reparametrizable. Figure out how to do this
+right. Read pyro tutorial and experiment with pyro 
+first.
+
 Thu 27 Nov 2025 16:34:48 IST
 Done:
  * Adaptive resampling, should be simple

@@ -18,11 +18,8 @@ func main() {
 	case 2:
 		fname = os.Args[1]
 	}
-	gw = gridworld.New(3, 6,
+	gw = gridworld.New(1, 1,
 		gridworld.Landscape{
-			gridworld.Meadow: {{1, 1}, {2, 2}, {2, 3}},
-			gridworld.Goal:   {{2, 5}},
-			gridworld.Wall:   {{0, 4}, {2, 4}},
 		},
 		0.8,
 		1.0)

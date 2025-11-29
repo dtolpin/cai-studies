@@ -18,10 +18,11 @@ func main() {
 	case 2:
 		fname = os.Args[1]
 	}
-	gw = gridworld.New(1, 1,
+	gw = gridworld.New(3, 1,
 		gridworld.Landscape{
+			gridworld.Goal: {{0, 0}, {2, 0}},
 		},
-		0.8,
+		1.0,
 		1.0)
 
 	file, err := os.Create(fname)

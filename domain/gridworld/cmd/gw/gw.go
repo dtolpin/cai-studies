@@ -20,6 +20,19 @@ import (
 	"time"
 )
 
+type LocVar struct {
+	i, j int 
+}
+
+func(l *LocVar) Set(s string) error {
+	_, err := fmt.Fscanf(strings.NewReader(s), "%d,%d", &l.i, &l.j)
+	return err
+}
+
+func(l *LocVar) String() string {
+	return fmt.Sprintf("%d,%d", l.i, l.j)
+}
+
 var (
 	NITER    = 50000
 	NPLATEAU = 0
@@ -38,6 +51,8 @@ var (
 	LRWIDTH = 32
 
 	RSCALE = 1.0
+	PSUCC = -1.0
+	L0 = &LocVar{0, 0}
 
 	IMGPATH = "."
 
@@ -79,6 +94,10 @@ func init() {
 		"hidden layer width of policy MLP")
 	flag.Float64Var(&RSCALE, "rscale", RSCALE,
 		"reward scale")
+	flag.Float64Var(&PSUCC, "psucc", PSUCC,
+		"action success probability")
+	flag.Var(L0, "startloc", 
+		fmt.Sprintf("initial location (default %v)", L0))
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
 	flag.BoolVar(&SAVEGRID, "savegrid", SAVEGRID,
@@ -129,7 +148,7 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 
 	// Render visit distribution
 	img := render.Grid(gw.Grid)
-	img = render.Visits(img, visits)
+	img = render.Visits(img, visits, L0.i, L0.j)
 	if SHOWGUIDE {
 		img = render.Guide(img, probs)
 	}
@@ -183,6 +202,11 @@ func main() {
 		log.Fatalf("Expected 0 or 1 positional argument, got %v",
 			flag.Args())
 	}
+
+	if gw.PSucc != -1 {
+		gw.PSucc = PSUCC
+	}
+	gw.S0 = gw.LocToState(L0.i, L0.j)
 
 	log.Printf("instance %s: %+v", name, *gw)
 	for j := range gw.Grid[0] {
@@ -253,7 +277,8 @@ func main() {
 		logpy_ := smc.Sweep(particles, trace)
 		logpy, _ := opt.Step(e, guide.Θ)
 
-		if math.Abs(logpy-logpy_)/math.Abs(logpy+logpy_) > 1e-3 {
+		if false &&
+			math.Abs(logpy-logpy_)/math.Abs(logpy+logpy_) > 1e-3 {
 			log.Printf("ERROR: logpy/Evd=%.3f != logpy/SMC=%.3f",
 				logpy, logpy_)
 		}

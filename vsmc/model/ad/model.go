@@ -1,15 +1,17 @@
 package model
 
 import (
-	"bitbucket.org/dtolpin/infergo/ad"
 	. "bitbucket.org/dtolpin/infergo/dist/ad"
+	"bitbucket.org/dtolpin/infergo/ad"
 	"math"
+	"fmt"
 )
 
 type LTE struct {
-	Actions   [][]int
-	Rewards   [][]float64
-	Resampled []bool
+	Proposed	[][]bool
+	Actions		[][]int
+	Rewards		[][]float64
+	Resampled	[]bool
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {
@@ -27,32 +29,57 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	var nActions int
 
 	nActions = len(allogits) / (nSteps * nParticles)
-	var logpy float64
-	ad.Assignment(&logpy, ad.Value(0.0))
+
 	var logits []float64
+	var logpys []float64
+
+	logpys = make([]float64, nSteps)
+	var logqs []float64
+
+	logqs = make([]float64, nSteps)
 	var logweights []float64
 
 	logweights = make([]float64, nParticles)
 	for is := range nSteps {
 		for ip := range nParticles {
+			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], &m.Rewards[is][ip]))
 			logits, allogits = allogits[:nActions], allogits[nActions:]
-			var logZ float64
-			ad.Assignment(&logZ, ad.Call(func(_ []float64) {
-				D.LogSumExp(logits)
-			}, 0))
-			var logprob float64
-			ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
-			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpSub, ad.Arithmetic(ad.OpSub, &m.Rewards[is][ip], ad.Elemental(math.Log, ad.Value(float64(len(logits))))), &logprob)))
+			if m.Proposed[is][ip] {
+				var logZ float64
+				ad.Assignment(&logZ, ad.Call(func(_ []float64) {
+					D.LogSumExp(logits)
+				}, 0))
+				var logprob float64
+				ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
+				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpSub, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(len(logits))))), &logprob)))
+				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], &logprob))
+			}
 		}
 		if m.Resampled[is] {
-			ad.Assignment(&logpy, ad.Arithmetic(ad.OpAdd, &logpy, ad.Arithmetic(ad.OpSub, ad.Call(func(_ []float64) {
+			ad.Assignment(&logpys[is], ad.Arithmetic(ad.OpSub, ad.Call(func(_ []float64) {
 				D.LogSumExp(logweights)
-			}, 0), ad.Elemental(math.Log, ad.Value(float64(nParticles))))))
+			}, 0), ad.Elemental(math.Log, ad.Value(float64(nParticles)))))
 			for ip := range nParticles {
 				ad.Assignment(&logweights[ip], ad.Value(0.0))
 			}
 		}
 	}
+	var pd float64
+	ad.Assignment(&pd, ad.Value(0.0))
+	var sf float64
+	ad.Assignment(&sf, ad.Value(0.0))
+	var lq float64
+	ad.Assignment(&lq, ad.Value(0.0))
+	for is_ := range nSteps {
+		var is int
 
-	return ad.Return(&logpy)
+		is = nSteps - is_ - 1
+		ad.Assignment(&pd, ad.Arithmetic(ad.OpAdd, &pd, &logpys[is]))
+		ad.Assignment(&lq, ad.Arithmetic(ad.OpAdd, &lq, &logqs[is]))
+		ad.Assignment(&sf, ad.Arithmetic(ad.OpAdd, &sf, ad.Arithmetic(ad.OpMul, &logqs[is], ad.Value(float64(pd)))))
+	}
+
+	fmt.Print()
+
+	return ad.Return(ad.Arithmetic(ad.OpAdd, &sf, &pd))
 }

@@ -45,20 +45,22 @@ func Grid(grid [][]int) draw.Image {
 		x += cellSize
 	}
 
-	for y := y1 - cellSize; y != y1; y++ {
-		img.Set(x0, y, gridColor)
-		img.Set(x0+cellSize-1, y, gridColor)
-	}
-	for x := x0; x != x0+cellSize; x++ {
-		img.Set(x, y1-cellSize, gridColor)
-		img.Set(x, y1-1, gridColor)
-	}
-
 	return img
 }
 
 // Visits renders visit distribution on top of the grid
-func Visits(img draw.Image, visits [][]int) draw.Image {
+func Visits(img draw.Image, visits [][]int, iStart, jStart int) draw.Image {
+	xStart := iStart * cellSize
+	yStart := (len(visits[0]) - jStart) * cellSize
+	for y := yStart - cellSize; y != yStart; y++ {
+		img.Set(xStart, y, gridColor)
+		img.Set(xStart+cellSize-1, y, gridColor)
+	}
+	for x := xStart; x != xStart+cellSize; x++ {
+		img.Set(x, yStart-cellSize, gridColor)
+		img.Set(x, yStart-1, gridColor)
+	}
+
 	// scale visits within alpha range
 	maxVisits := 0
 	for _, r := range visits {

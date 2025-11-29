@@ -43,12 +43,6 @@ type xMemKey[K comparable] struct {
 	_ int
 }
 
-// Memoizer map values
-type pMemVal struct {
-	action  int
-	logprob float64
-}
-
 type SMC[K comparable] struct { // input
 	mdp    simu.MDP[K]
 	guide  simu.Guide
@@ -81,6 +75,7 @@ func NewSMC[K comparable](
 
 type Trace struct {
 	states    [][][]float64
+	proposed  [][]bool
 	actions   [][]int
 	rewards   [][]float64
 	resampled []bool
@@ -88,11 +83,13 @@ type Trace struct {
 
 func (smc *SMC[K]) NewTrace(nParticles int) *Trace {
 	states := make([][][]float64, smc.nSteps)
+	proposed := make([][]bool, smc.nSteps)
 	actions := make([][]int, smc.nSteps)
 	rewards := make([][]float64, smc.nSteps)
 	resampled := make([]bool, smc.nSteps)
 	for is := range smc.nSteps {
 		states[is] = make([][]float64, nParticles)
+		proposed[is] = make([]bool, nParticles)
 		actions[is] = make([]int, nParticles)
 		rewards[is] = make([]float64, nParticles)
 		for ip := range nParticles {
@@ -100,7 +97,7 @@ func (smc *SMC[K]) NewTrace(nParticles int) *Trace {
 		}
 	}
 
-	return &Trace{states, actions, rewards, resampled}
+	return &Trace{states, proposed, actions, rewards, resampled}
 }
 
 // SMC runs the simulator guided by the policy guide on a particle
@@ -113,9 +110,9 @@ func (smc *SMC[K]) Sweep(
 	nParticles := len(particles)
 
 	// Memories
-	pMem := make([]map[K]pMemVal, nParticles) // policy memories
+	pMem := make([]map[K]int, nParticles) // policy memories
 	for ip := range nParticles {
-		pMem[ip] = make(map[K]pMemVal)
+		pMem[ip] = make(map[K]int)
 	}
 	xCnt := make([]map[xCntKey[K]]int, nParticles) // transition counts
 	for ip := range nParticles {
@@ -148,8 +145,10 @@ func (smc *SMC[K]) Sweep(
 				var (
 					action  int
 					logprob float64
+					proposed bool
 				)
 				if smc.StocPol {
+					proposed = true
 					// Sample stochastic policies, as a
 					// baseline. Because the size of the set of
 					// stochastic policies is exponentially
@@ -165,24 +164,27 @@ func (smc *SMC[K]) Sweep(
 					// stochastic policy is a combination of
 					// deterministic policies, sampled at
 					// each step, during playback.
-					var alp pMemVal
-					if alp, ok = pMem[ip][skey]; !ok {
+					if action, ok = pMem[ip][skey]; !ok {
+						proposed = true
 						aprobs := smc.guide.Probs(state)
 						action = simu.Sample(aprobs)
 						logprob = math.Log(aprobs[action])
-						alp = pMemVal{action, logprob}
-						pMem[ip][skey] = alp
+						pMem[ip][skey] = action
 					} else {
-						action, logprob = alp.action, alp.logprob
+						proposed = false
 					}
 				}
 				trace.actions[is][ip] = action
+				trace.proposed[is][ip] = proposed
 
 				// Compute particle weight.
 				reward := smc.mdp.Reward(state, action)
 				trace.rewards[is][ip] = reward
-				plogws[ip] += reward -
-					math.Log(float64(smc.mdp.NActions())) - logprob
+				plogws[ip] += reward
+				if proposed {
+					plogws[ip] += 
+					  - math.Log(float64(smc.mdp.NActions())) - logprob
+				}
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the

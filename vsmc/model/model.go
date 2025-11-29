@@ -4,7 +4,6 @@ package model
 import (
 	. "bitbucket.org/dtolpin/infergo/dist"
 	"math"
-	"fmt"
 )
 
 // LTE (logits to evidence) performs the second, 'reduce', step
@@ -22,8 +21,10 @@ type LTE struct {
 }
 
 // Observe computes the surrogate objective function
-// in the form 
-//   logq(a_t|s_t)nograd(\sum_t^T logpy_t) + \sum_{t=1}^T logpy_t
+// in the form
+//
+//	logq(a_t|s_t)nograd(\sum_t^T logpy_t) + \sum_{t=1}^T logpy_t
+//
 // See https://arxiv.org/abs/1506.05254, Gradient Estimation
 // Using Stochastic Computation Graphs by John Schulman, Nicolas
 // Heess, Theophane Weber, Pieter Abbeel.
@@ -43,8 +44,8 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			if m.Proposed[is][ip] {
 				logZ := D.LogSumExp(logits)
 				logprob := logits[m.Actions[is][ip]] - logZ
-				logweights[ip] += 
-					- math.Log(float64(len(logits))) - logprob
+				logweights[ip] +=
+					-math.Log(float64(len(logits))) - logprob
 				logqs[is] += logprob
 			}
 		}
@@ -57,17 +58,13 @@ func (m *LTE) Observe(allogits []float64) float64 {
 		}
 	}
 
-	pd := 0.0    // path derivative
-	sf := 0.0    // score function
-	lq := 0.0
+	pd := 0.0 // path derivative
+	sf := 0.0 // score function
 	for is_ := range nSteps {
 		is := nSteps - is_ - 1
 		pd += logpys[is]
-		lq += logqs[is]
 		sf += logqs[is] * float64(pd) // no gradient
 	}
-
-	fmt.Print() // f("lq=%.3f sf=%.3f pd=%.3f\n", lq, sf, pd)
 
 	return sf + pd
 }

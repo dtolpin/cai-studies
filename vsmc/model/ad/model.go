@@ -1,17 +1,16 @@
 package model
 
 import (
-	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"bitbucket.org/dtolpin/infergo/ad"
+	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"math"
-	"fmt"
 )
 
 type LTE struct {
-	Proposed	[][]bool
-	Actions		[][]int
-	Rewards		[][]float64
-	Resampled	[]bool
+	Proposed  [][]bool
+	Actions   [][]int
+	Rewards   [][]float64
+	Resampled []bool
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {
@@ -68,18 +67,13 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	ad.Assignment(&pd, ad.Value(0.0))
 	var sf float64
 	ad.Assignment(&sf, ad.Value(0.0))
-	var lq float64
-	ad.Assignment(&lq, ad.Value(0.0))
 	for is_ := range nSteps {
 		var is int
 
 		is = nSteps - is_ - 1
 		ad.Assignment(&pd, ad.Arithmetic(ad.OpAdd, &pd, &logpys[is]))
-		ad.Assignment(&lq, ad.Arithmetic(ad.OpAdd, &lq, &logqs[is]))
 		ad.Assignment(&sf, ad.Arithmetic(ad.OpAdd, &sf, ad.Arithmetic(ad.OpMul, &logqs[is], ad.Value(float64(pd)))))
 	}
-
-	fmt.Print()
 
 	return ad.Return(ad.Arithmetic(ad.OpAdd, &sf, &pd))
 }

@@ -58,9 +58,9 @@ func (e *MLPEvd) Gradient() []float64 {
 
 	// weight regularization N(0, 1)
 	if false {
-	for i := range δθ {
-		δθ[i] -= e.θ[i]
-	}
+		for i := range δθ {
+			δθ[i] -= e.θ[i]
+		}
 	}
 
 	// logit gradients

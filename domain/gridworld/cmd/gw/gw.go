@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"image/png"
 	"log"
-	"math"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -21,15 +20,15 @@ import (
 )
 
 type LocVar struct {
-	i, j int 
+	i, j int
 }
 
-func(l *LocVar) Set(s string) error {
+func (l *LocVar) Set(s string) error {
 	_, err := fmt.Fscanf(strings.NewReader(s), "%d,%d", &l.i, &l.j)
 	return err
 }
 
-func(l *LocVar) String() string {
+func (l *LocVar) String() string {
 	return fmt.Sprintf("%d,%d", l.i, l.j)
 }
 
@@ -51,8 +50,8 @@ var (
 	LRWIDTH = 32
 
 	RSCALE = 1.0
-	PSUCC = -1.0
-	L0 = &LocVar{0, 0}
+	PSUCC  = 0.0
+	L0     = &LocVar{0, 0}
 
 	IMGPATH = "."
 
@@ -95,8 +94,8 @@ func init() {
 	flag.Float64Var(&RSCALE, "rscale", RSCALE,
 		"reward scale")
 	flag.Float64Var(&PSUCC, "psucc", PSUCC,
-		"action success probability")
-	flag.Var(L0, "startloc", 
+		fmt.Sprintf("action success probability (default %.3f - take from instance)", PSUCC))
+	flag.Var(L0, "startloc",
 		fmt.Sprintf("initial location (default %v)", L0))
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
@@ -139,6 +138,7 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 			state = gw.Step(state, action)
 			x, y := gw.StateToLoc(state)
 			visits[x][y] += 1
+
 		}
 	}
 	er /= float64(MPARTICLES)
@@ -203,7 +203,7 @@ func main() {
 			flag.Args())
 	}
 
-	if gw.PSucc != -1 {
+	if PSUCC != 0.0 {
 		gw.PSucc = PSUCC
 	}
 	gw.S0 = gw.LocToState(L0.i, L0.j)
@@ -274,14 +274,8 @@ func main() {
 		for ip := range particles {
 			particles[ip] = gw.S0
 		}
-		logpy_ := smc.Sweep(particles, trace)
+		smc.Sweep(particles, trace)
 		logpy, _ := opt.Step(e, guide.Θ)
-
-		if false &&
-			math.Abs(logpy-logpy_)/math.Abs(logpy+logpy_) > 1e-3 {
-			log.Printf("ERROR: logpy/Evd=%.3f != logpy/SMC=%.3f",
-				logpy, logpy_)
-		}
 
 		if iter == 0 {
 			Elogpy = logpy

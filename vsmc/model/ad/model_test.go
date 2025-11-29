@@ -17,46 +17,64 @@ func logpy(
 	nSteps := len(logits)
 	nParticles := len(logits[0])
 	nActions := len(logits[0][0])
-	py := 1.0
+	pys := make([]float64, nSteps)
+	qs := make([]float64, nSteps)
 	w := make([]float64, nParticles)
+	for is := range nSteps {
+		pys[is] = 1.0
+		qs[is] = 1.0
+	}
 	for ip := range nParticles {
 		w[ip] = 1.0
 	}
 	p := make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
-			D.SoftMax(logits[is][ip], p)
-			w[ip] *= math.Exp(rewards[is][ip]) *
-				(1 / float64(nActions)) / p[actions[is][ip]]
+			w[ip] *= math.Exp(rewards[is][ip])
+			if proposed[is][ip] {
+				D.SoftMax(logits[is][ip], p)
+				w[ip] *= (1 / float64(nActions)) / p[actions[is][ip]]
+				qs[is] *= p[actions[is][ip]]
+			}
 		}
 		if resampled[is] {
 			W := 0.0
 			for _, wp := range w {
 				W += wp
 			}
-			py *= W / float64(nParticles)
+			pys[is] = W / float64(nParticles)
 			for ip := range nParticles {
 				w[ip] = 1.0
 			}
 		}
+
 	}
-	return math.Log(py)
+
+	pd := 0.0
+	sf := 0.0
+	for is_ := range nSteps {
+		is := nSteps - is_ - 1
+		pd += math.Log(pys[is])
+		sf += math.Log(qs[is]) * pd
+	}
+
+	return sf + pd
 }
 
 func TestLTE(t *testing.T) {
 	for _, c := range []struct {
-		logits		[][][]float64
-		proposed	[][]bool
-		actions		[][]int
-		rewards		[][]float64
-		resampled	[]bool
+		logits    [][][]float64
+		proposed  [][]bool
+		actions   [][]int
+		rewards   [][]float64
+		resampled []bool
 	}{
 		{
-			logits:		[][][]float64{{{0, 0, 0}}},
-			proposed:	[][]bool{{true}},
-			actions:	[][]int{{1}},
-			rewards:	[][]float64{{0}},
-			resampled:	[]bool{true},
+			logits:    [][][]float64{{{0, 0, 0}}},
+			proposed:  [][]bool{{true}},
+			actions:   [][]int{{1}},
+			rewards:   [][]float64{{0}},
+			resampled: []bool{true},
 		},
 		{
 			logits: [][][]float64{
@@ -64,10 +82,10 @@ func TestLTE(t *testing.T) {
 				{{-2, 0, -3}, {2, 0, 1}},
 				{{2, 1, 0}, {-1, -2, -1}},
 			},
-			proposed:	[][]bool{{true, true}, {true, true}, {true, true}},
-			actions:	[][]int{{1, 0}, {2, 0}, {1, 2}},
-			rewards:	[][]float64{{0, -1}, {-2, -2}, {2, 3}},
-			resampled:	[]bool{true, true, true},
+			proposed:  [][]bool{{true, true}, {true, true}, {true, true}},
+			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
+			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
+			resampled: []bool{true, true, true},
 		},
 	} {
 		nSteps := len(c.logits)

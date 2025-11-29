@@ -19,30 +19,48 @@ func logpy(
 	nSteps := len(logits)
 	nParticles := len(logits[0])
 	nActions := len(logits[0][0])
-	py := 1.0
+	pys := make([]float64, nSteps)
+	qs := make([]float64, nSteps)
 	w := make([]float64, nParticles)
+	for is := range nSteps {
+		pys[is] = 1.0
+		qs[is] = 1.0
+	}
 	for ip := range nParticles {
 		w[ip] = 1.0
 	}
 	p := make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
-			D.SoftMax(logits[is][ip], p)
-			w[ip] *= math.Exp(rewards[is][ip]) *
-				(1 / float64(nActions)) / p[actions[is][ip]]
+			w[ip] *= math.Exp(rewards[is][ip])
+			if proposed[is][ip] {
+				D.SoftMax(logits[is][ip], p)
+				w[ip] *= (1 / float64(nActions)) / p[actions[is][ip]]
+				qs[is] *= p[actions[is][ip]]
+			}
 		}
 		if resampled[is] {
 			W := 0.0
 			for _, wp := range w {
 				W += wp
 			}
-			py *= W / float64(nParticles)
+			pys[is] = W / float64(nParticles)
 			for ip := range nParticles {
 				w[ip] = 1.0
 			}
 		}
+
 	}
-	return math.Log(py)
+
+	pd := 0.0 // path derivative
+	sf := 0.0 // score function
+	for is_ := range nSteps {
+		is := nSteps - is_ - 1
+		pd += math.Log(pys[is])
+		sf += math.Log(qs[is]) * pd
+	}
+
+	return sf + pd
 }
 
 func TestLTE(t *testing.T) {

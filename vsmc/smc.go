@@ -103,10 +103,7 @@ func (smc *SMC[K]) NewTrace(nParticles int) *Trace {
 // SMC runs the simulator guided by the policy guide on a particle
 // set. The trace of states, actions, and rewards is recorded and used
 // elsewhere to learn the guide.
-func (smc *SMC[K]) Sweep(
-	particles [][]float64,
-	trace *Trace,
-) (logpy float64) {
+func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 	nParticles := len(particles)
 
 	// Memories
@@ -143,8 +140,8 @@ func (smc *SMC[K]) Sweep(
 
 				// Choose an action for the current particle
 				var (
-					action  int
-					logprob float64
+					action   int
+					logprob  float64
 					proposed bool
 				)
 				if smc.StocPol {
@@ -182,8 +179,8 @@ func (smc *SMC[K]) Sweep(
 				trace.rewards[is][ip] = reward
 				plogws[ip] += reward
 				if proposed {
-					plogws[ip] += 
-					  - math.Log(float64(smc.mdp.NActions())) - logprob
+					plogws[ip] +=
+						-math.Log(float64(smc.mdp.NActions())) - logprob
 				}
 
 				// Transition to the next state with the same
@@ -235,10 +232,6 @@ func (smc *SMC[K]) Sweep(
 		resampled := ess < smc.MinESS || is == smc.nSteps-1
 		trace.resampled[is] = resampled
 		if resampled {
-			// accumulate log evidence along the way
-			logpy += maxlogw + math.Log(wsum) -
-				math.Log(float64(nParticles))
-
 			resample(pprobs, pidxes)
 			for ip := range nParticles {
 				particles_[ip] = particles[pidxes[ip]]
@@ -249,6 +242,4 @@ func (smc *SMC[K]) Sweep(
 			}
 		}
 	}
-
-	return logpy
 }

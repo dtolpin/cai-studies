@@ -18,7 +18,7 @@ func main() {
 	case 2:
 		fname = os.Args[1]
 	}
-	gw = gridworld.New(2, 1,
+	gw = gridworld.New(3, 1,
 		gridworld.Landscape{
 			gridworld.Goal: {{1, 0}},
 		},

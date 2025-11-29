@@ -1,3 +1,12 @@
+Sun 30 Nov 2025 00:28:12 IST
+DONE:
+* Right surrogate objective
+
+TODO:
+* THE GRADIENTS DO NOT BACKPROPAGATE PROPERLY, probably in mlpevd or in gomlp.
+* Policy learning
+* Rewards depend on next state
+
 Fri 28 Nov 2025 10:08:40 IST
 My gradient is wrong because categorical distribution
 is not reparametrizable. Figure out how to do this

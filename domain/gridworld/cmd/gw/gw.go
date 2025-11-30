@@ -111,6 +111,10 @@ func init() {
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
 	}
+
+	flag.VisitAll(func(f *flag.Flag) {
+		fmt.Printf("-%s=%v (%v)\n", f.Name, f.Value, f.DefValue)
+	})
 }
 
 // evaluate evaluates the guide,
@@ -236,6 +240,7 @@ func main() {
 		}
 	}
 
+	// Guide
 	var wids []int
 	wids = append(wids, gridworld.StateSize)
 	for range NLAYERS {

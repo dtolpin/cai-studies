@@ -32,15 +32,15 @@ func resampleU(ps []float64, indices []int, u float64) {
 
 // (s, a) -> transition index (per particle)
 type xCntKey[K comparable] struct {
-	_ K
-	_ int
+	s K
+	a int
 }
 
 // (s, a, ix) -> s' (for all particles)
 type xMemKey[K comparable] struct {
-	_ K
-	_ int
-	_ int
+	s K
+	a int
+	i int
 }
 
 type SMC[K comparable] struct { // input

@@ -66,13 +66,15 @@ func (e *MLPEvd) Gradient() []float64 {
 	// logit gradients
 	δallogits := ad.Gradient()
 
+	lenXt := e.guide.Nx() + e.guide.Nt()
+	lenZ := e.guide.Nz()
 	for is := range e.states {
 		for range e.states[is] {
-			xt := e.allxt[:e.guide.Nx()+e.guide.Nt()]
-			e.allxt = e.allxt[len(xt):]
+			xt := e.allxt[:lenXt]
+			e.allxt = e.allxt[lenXt:]
 
-			δz := δallogits[:e.guide.Nz()]
-			δallogits = δallogits[len(δz):]
+			δz := δallogits[:lenZ]
+			δallogits = δallogits[lenZ:]
 
 			e.guide.Backward(e.θ, xt, δz, δxt, δθ)
 		}

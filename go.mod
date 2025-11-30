@@ -2,7 +2,10 @@ module bitbucket.org/dtolpin/gocai
 
 go 1.25
 
-require bitbucket.org/dtolpin/infergo v1.2.4
+require (
+	bitbucket.org/dtolpin/gomlp v0.2.0
+	bitbucket.org/dtolpin/infergo v1.2.4
+)
 
 require (
 	golang.org/x/mod v0.21.0 // indirect

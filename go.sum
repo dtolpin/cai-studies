@@ -1,5 +1,7 @@
-bitbucket.org/dtolpin/infergo v1.2.3 h1:YHv3dW8IZgMxpFuGhxzeaJ7eFDd4cbdble6b8inqY4M=
-bitbucket.org/dtolpin/infergo v1.2.3/go.mod h1:x3ddnSbamhP63I22XotawW/x7kX17jg4AABBVemBNYw=
+bitbucket.org/dtolpin/gomlp v0.2.0 h1:WxcJ/BNxLnehrfMMuOgf8svnY7yNRrPYT5PfVAK2XNM=
+bitbucket.org/dtolpin/gomlp v0.2.0/go.mod h1:QZk8WZ+480q08UfzGh7PDxpNzPF770Jl/vo+dA27ex8=
+bitbucket.org/dtolpin/infergo v1.2.4 h1:F6JsNsto/4GfuoiBHvdC6k6DgbuNW31VIKsj/R6QlRY=
+bitbucket.org/dtolpin/infergo v1.2.4/go.mod h1:x3ddnSbamhP63I22XotawW/x7kX17jg4AABBVemBNYw=
 golang.org/x/mod v0.21.0 h1:vvrHzRwRfVKSiLrG+d4FMl/Qi4ukBCE6kZlTUkDYRT0=
 golang.org/x/mod v0.21.0/go.mod h1:6SkKJ3Xj0I0BrPOZoBy3bdMptDDU9oJrpohJ3eWZ1fY=
 golang.org/x/sync v0.8.0 h1:3NFvSEYkUoMifnESzZl15y791HH1qU2xm6eCJU5ZPXQ=

@@ -4,6 +4,8 @@ DONE:
 
 TODO:
 * Breathe deeply
+* Reconsider learning the prior and proposal together by
+  stopping the gradient through the prior in the model
 
 Sun 30 Nov 2025 00:28:12 IST
 DONE:

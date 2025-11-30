@@ -186,8 +186,8 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 						// Keep the uniform prior
 						priorLogprob =
 							-math.Log(float64(smc.mdp.NActions()))
-						plogws[ip] += priorLogprob - logprob
 					}
+					plogws[ip] += priorLogprob - logprob
 				}
 
 				// Transition to the next state with the same

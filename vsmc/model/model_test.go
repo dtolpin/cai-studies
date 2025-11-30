@@ -70,6 +70,7 @@ func TestLTE(t *testing.T) {
 		actions   [][]int
 		rewards   [][]float64
 		resampled []bool
+		MAP       bool
 	}{
 		{ // 1x1x3
 			logits:    [][][]float64{{{0, 0, 0}}},
@@ -77,6 +78,7 @@ func TestLTE(t *testing.T) {
 			actions:   [][]int{{1}},
 			rewards:   [][]float64{{0}},
 			resampled: []bool{true},
+			MAP:       false,
 		},
 		{ // 3x2x3
 			logits: [][][]float64{
@@ -88,6 +90,7 @@ func TestLTE(t *testing.T) {
 			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
 			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
 			resampled: []bool{true, true, true},
+			MAP:       false,
 		},
 	} {
 		nSteps := len(c.logits)
@@ -123,7 +126,13 @@ func TestLTE(t *testing.T) {
 			}
 			logpyExp := logpy(
 				c.logits, c.proposed, c.actions, c.rewards, c.resampled)
-			logpyGot := (&LTE{c.proposed, c.actions, c.rewards, c.resampled}).Observe(x)
+			logpyGot := (&LTE{
+				c.proposed,
+				c.actions,
+				c.rewards,
+				c.resampled,
+				c.MAP,
+			}).Observe(x)
 			if math.Abs(logpyGot-logpyExp) > 1e-6 {
 				t.Errorf("expected %f, got %f", logpyExp, logpyGot)
 			}

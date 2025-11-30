@@ -18,6 +18,9 @@ type LTE struct {
 	Actions   [][]int     // step, particle
 	Rewards   [][]float64 // step, particle
 	Resampled []bool      // step
+	MAP       bool        // when true, looks for the maximum
+	//                       a posteriori policy by aligning
+	//                       the prior with the proposal
 }
 
 // Observe computes the surrogate objective function
@@ -44,8 +47,15 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			if m.Proposed[is][ip] {
 				logZ := D.LogSumExp(logits)
 				logprob := logits[m.Actions[is][ip]] - logZ
-				logweights[ip] +=
-					-math.Log(float64(len(logits))) - logprob
+				var priorLogprob float64
+				if m.MAP {
+					// Align the prior with the proposal
+					priorLogprob = float64(logprob)
+				} else {
+					// Keep the uniform prior
+					priorLogprob = -math.Log(float64(len(logits)))
+				}
+				logweights[ip] += priorLogprob - logprob
 				logqs[is] += logprob
 			}
 		}

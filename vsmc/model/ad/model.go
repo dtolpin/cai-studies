@@ -1,16 +1,17 @@
 package model
 
 import (
-	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"bitbucket.org/dtolpin/infergo/ad"
+	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"math"
 )
 
 type LTE struct {
-	Proposed	[][]bool
-	Actions		[][]int
-	Rewards		[][]float64
-	Resampled	[]bool
+	Proposed  [][]bool
+	Actions   [][]int
+	Rewards   [][]float64
+	Resampled []bool
+	MAP       bool
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {
@@ -50,7 +51,13 @@ func (m *LTE) Observe(allogits []float64) float64 {
 				}, 0))
 				var logprob float64
 				ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
-				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpSub, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(len(logits))))), &logprob)))
+				var priorLogprob float64
+				if m.MAP {
+					ad.Assignment(&priorLogprob, ad.Value(float64(logprob)))
+				} else {
+					ad.Assignment(&priorLogprob, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(len(logits))))))
+				}
+				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpSub, &priorLogprob, &logprob)))
 				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], &logprob))
 			}
 		}

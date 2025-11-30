@@ -47,27 +47,26 @@ type SMC[K comparable] struct { // input
 	mdp    simu.MDP[K]
 	guide  simu.Guide
 	nSteps int
-
+	MAP    bool // When true, aligns the prior with the
+	//             proposal
 	// Options
 	MinESS  float64 // ESS to resample
-	StocPol bool    //  Stochastic particle policies
+	StocPol bool    // Stochastic particle policies
 }
 
 func NewSMC[K comparable](
 	mdp simu.MDP[K],
 	guide simu.Guide,
 	nSteps int,
-	opts ...func(*SMC[K]),
+	MAP bool,
 ) *SMC[K] {
 	smc := &SMC[K]{
 		mdp:     mdp,
 		guide:   guide,
 		nSteps:  nSteps,
+		MAP:     MAP,
 		MinESS:  1.,
 		StocPol: false,
-	}
-	for _, o := range opts {
-		o(smc)
 	}
 
 	return smc
@@ -179,8 +178,16 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 				trace.rewards[is][ip] = reward
 				plogws[ip] += reward
 				if proposed {
-					plogws[ip] +=
-						-math.Log(float64(smc.mdp.NActions())) - logprob
+					var priorLogprob float64
+					if smc.MAP {
+						// Align the prior with proposal
+						priorLogprob = logprob
+					} else {
+						// Keep the uniform prior
+						priorLogprob =
+							-math.Log(float64(smc.mdp.NActions()))
+						plogws[ip] += priorLogprob - logprob
+					}
 				}
 
 				// Transition to the next state with the same

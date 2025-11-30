@@ -63,18 +63,20 @@ func logpy(
 
 func TestLTE(t *testing.T) {
 	for _, c := range []struct {
-		logits		[][][]float64
-		proposed	[][]bool
-		actions		[][]int
-		rewards		[][]float64
-		resampled	[]bool
+		logits    [][][]float64
+		proposed  [][]bool
+		actions   [][]int
+		rewards   [][]float64
+		resampled []bool
+		MAP       bool
 	}{
 		{
-			logits:		[][][]float64{{{0, 0, 0}}},
-			proposed:	[][]bool{{true}},
-			actions:	[][]int{{1}},
-			rewards:	[][]float64{{0}},
-			resampled:	[]bool{true},
+			logits:    [][][]float64{{{0, 0, 0}}},
+			proposed:  [][]bool{{true}},
+			actions:   [][]int{{1}},
+			rewards:   [][]float64{{0}},
+			resampled: []bool{true},
+			MAP:       false,
 		},
 		{
 			logits: [][][]float64{
@@ -82,10 +84,11 @@ func TestLTE(t *testing.T) {
 				{{-2, 0, -3}, {2, 0, 1}},
 				{{2, 1, 0}, {-1, -2, -1}},
 			},
-			proposed:	[][]bool{{true, true}, {true, true}, {true, true}},
-			actions:	[][]int{{1, 0}, {2, 0}, {1, 2}},
-			rewards:	[][]float64{{0, -1}, {-2, -2}, {2, 3}},
-			resampled:	[]bool{true, true, true},
+			proposed:  [][]bool{{true, true}, {true, true}, {true, true}},
+			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
+			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
+			resampled: []bool{true, true, true},
+			MAP:       false,
 		},
 	} {
 		nSteps := len(c.logits)
@@ -121,7 +124,13 @@ func TestLTE(t *testing.T) {
 			}
 			logpyExp := logpy(
 				c.logits, c.proposed, c.actions, c.rewards, c.resampled)
-			logpyGot := (&LTE{c.proposed, c.actions, c.rewards, c.resampled}).Observe(x)
+			logpyGot := (&LTE{
+				c.proposed,
+				c.actions,
+				c.rewards,
+				c.resampled,
+				c.MAP,
+			}).Observe(x)
 			if math.Abs(logpyGot-logpyExp) > 1e-6 {
 				t.Errorf("expected %f, got %f", logpyExp, logpyGot)
 			}

@@ -18,9 +18,7 @@ type LTE struct {
 	Actions   [][]int     // step, particle
 	Rewards   [][]float64 // step, particle
 	Resampled []bool      // step
-	MAP       bool        // when true, looks for the maximum
-	//                       a posteriori policy by aligning
-	//                       the prior with the proposal
+	Temp      float64     // annealing temperature (between 0 and 1)
 }
 
 // Observe computes the surrogate objective function
@@ -35,6 +33,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	nSteps := len(m.Actions)
 	nParticles := len(m.Actions[0])
 	nActions := len(allogits) / (nSteps * nParticles)
+	priorLogprob := -math.Log(float64(nActions))
 
 	var logits []float64
 	logpys := make([]float64, nSteps)
@@ -47,15 +46,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 			if m.Proposed[is][ip] {
 				logZ := D.LogSumExp(logits)
 				logprob := logits[m.Actions[is][ip]] - logZ
-				var priorLogprob float64
-				if m.MAP {
-					// Align the prior with the proposal
-					priorLogprob = float64(logprob)
-				} else {
-					// Keep the uniform prior
-					priorLogprob = -math.Log(float64(len(logits)))
-				}
-				logweights[ip] += priorLogprob - logprob
+				logweights[ip] += m.Temp * (priorLogprob - logprob)
 				logqs[is] += logprob
 			}
 		}

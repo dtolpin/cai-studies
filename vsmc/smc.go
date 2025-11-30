@@ -47,8 +47,8 @@ type SMC[K comparable] struct { // input
 	mdp    simu.MDP[K]
 	guide  simu.Guide
 	nSteps int
-	MAP    bool // When true, aligns the prior with the
-	//             proposal
+	Temp   float64 // annealing temperature (between 0 and 1)
+
 	// Options
 	MinESS  float64 // ESS to resample
 	StocPol bool    // Stochastic particle policies
@@ -58,13 +58,13 @@ func NewSMC[K comparable](
 	mdp simu.MDP[K],
 	guide simu.Guide,
 	nSteps int,
-	MAP bool,
+	Temp float64,
 ) *SMC[K] {
 	smc := &SMC[K]{
 		mdp:     mdp,
 		guide:   guide,
 		nSteps:  nSteps,
-		MAP:     MAP,
+		Temp:    Temp,
 		MinESS:  1.,
 		StocPol: false,
 	}
@@ -104,6 +104,7 @@ func (smc *SMC[K]) NewTrace(nParticles int) *Trace {
 // elsewhere to learn the guide.
 func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 	nParticles := len(particles)
+	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
 
 	// Memories
 	pMem := make([]map[K]int, nParticles) // policy memories
@@ -178,16 +179,7 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 				trace.rewards[is][ip] = reward
 				plogws[ip] += reward
 				if proposed {
-					var priorLogprob float64
-					if smc.MAP {
-						// Align the prior with proposal
-						priorLogprob = logprob
-					} else {
-						// Keep the uniform prior
-						priorLogprob =
-							-math.Log(float64(smc.mdp.NActions()))
-					}
-					plogws[ip] += priorLogprob - logprob
+					plogws[ip] += smc.Temp * (priorLogprob - logprob)
 				}
 
 				// Transition to the next state with the same

@@ -11,7 +11,7 @@ type LTE struct {
 	Actions   [][]int
 	Rewards   [][]float64
 	Resampled []bool
-	MAP       bool
+	Temp      float64
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {
@@ -29,6 +29,8 @@ func (m *LTE) Observe(allogits []float64) float64 {
 	var nActions int
 
 	nActions = len(allogits) / (nSteps * nParticles)
+	var priorLogprob float64
+	ad.Assignment(&priorLogprob, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(nActions)))))
 
 	var logits []float64
 	var logpys []float64
@@ -51,13 +53,7 @@ func (m *LTE) Observe(allogits []float64) float64 {
 				}, 0))
 				var logprob float64
 				ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
-				var priorLogprob float64
-				if m.MAP {
-					ad.Assignment(&priorLogprob, ad.Value(float64(logprob)))
-				} else {
-					ad.Assignment(&priorLogprob, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(len(logits))))))
-				}
-				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpSub, &priorLogprob, &logprob)))
+				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpMul, &m.Temp, (ad.Arithmetic(ad.OpSub, &priorLogprob, &logprob)))))
 				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], &logprob))
 			}
 		}

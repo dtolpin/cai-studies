@@ -43,7 +43,7 @@ var (
 	NSTEPS     = 30
 	MPARTICLES = 10000
 
-	MAP     = false
+	TEMP    = 1.0
 	MINESS  = 0.5
 	STOCPOL = false
 
@@ -82,8 +82,8 @@ func init() {
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
 		"number of evaluation particles")
-	flag.BoolVar(&MAP, "map", MAP,
-		"find the maximum a posteriori policy")
+	flag.Float64Var(&TEMP, "temp", TEMP,
+		"annealing temperature, between 0 and 1")
 	flag.Float64Var(&MINESS, "miness", MINESS,
 		"ESS to trigger SMC resampling")
 	flag.BoolVar(&STOCPOL, "stocpol", STOCPOL,
@@ -259,12 +259,12 @@ func main() {
 	log.Printf("initial expected reward: %.3f", er)
 
 	// Inference
-	smc := vsmc.NewSMC(gw, guide, NSTEPS, MAP)
+	smc := vsmc.NewSMC(gw, guide, NSTEPS, TEMP)
 	smc.MinESS = MINESS
 	smc.StocPol = STOCPOL
 	trace := smc.NewTrace(NPARTICLES)
 	particles := make([][]float64, NPARTICLES)
-	e := vsmc.NewMLPEvd(trace, guide, MAP)
+	e := vsmc.NewMLPEvd(trace, guide, TEMP)
 	opt := infer.Adam{Rate: RATE}
 
 	// progress report

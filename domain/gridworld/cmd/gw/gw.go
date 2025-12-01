@@ -38,15 +38,16 @@ var (
 	NPLATEAU = 0
 	NWARMUP  = 100
 	RATE     = 1e-5
-	DECAY    = 0.0
+	DECAY    = 1.0
 
 	NPARTICLES = 5
 	NSTEPS     = 30
 	MPARTICLES = 10000
 
-	TEMP    = 1.0
-	MINESS  = 0.5
-	STOCPOL = false
+	TEMP      = 1.0
+	ANNEALING = 1.0
+	MINESS    = 0.5
+	STOCPOL   = false
 
 	NLAYERS = 2
 	LRWIDTH = 32
@@ -85,6 +86,8 @@ func init() {
 		"number of evaluation particles")
 	flag.Float64Var(&TEMP, "temp", TEMP,
 		"annealing temperature, between 0 and 1")
+	flag.Float64Var(&ANNEALING, "annealing", ANNEALING,
+		"annealing decay")
 	flag.Float64Var(&MINESS, "miness", MINESS,
 		"ESS to trigger SMC resampling")
 	flag.BoolVar(&STOCPOL, "stocpol", STOCPOL,
@@ -111,6 +114,9 @@ func init() {
 	flag.Parse()
 	if DECAY == 0 {
 		DECAY = 1.0 - 5.0/float64(NITER)
+	}
+	if ANNEALING == 0 {
+		ANNEALING = 1.0 - 5.0/float64(NITER)
 	}
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
@@ -253,29 +259,39 @@ func main() {
 	}
 	wids = append(wids, gridworld.NActions)
 	log.Printf("wids = %d", wids)
-	model := mlp.New(wids)
-	guide := vsmc.NewMLPGuide(model)
+	guide := vsmc.NewMLPGuide(mlp.New(wids))
 
 	er := evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-visits-initial.png"))
 	log.Printf("initial expected reward: %.3f", er)
 
 	// Inference
+
+	// SMC
 	smc := vsmc.NewSMC(gw, guide, NSTEPS)
 	smc.MinESS = MINESS
 	smc.StocPol = STOCPOL
-	trace := trace.New(NSTEPS, NPARTICLES, gw.StateSize())
 	particles := make([][]float64, NPARTICLES)
+	trace := trace.New(NSTEPS, NPARTICLES, gw.StateSize())
+
+	// Variational model
+	//
+	// The evidence model e wraps the trace and the guide, smc
+	// writes to the trace, and e reads from it.
 	e := vsmc.NewMLPEvd(trace, guide)
+
 	opt := infer.Adam{Rate: RATE}
 
-	// progress report
+	// Progress report
 	var (
 		gamma  = 1 - 1/max(2, float64(min(100, NITER/10)))
 		Elogpy float64
 	)
 
-	// plateau cursor
+	// Annealing
+	temp := TEMP
+
+	// Plateau cursor
 	θBest := make([]float64, len(guide.Θ))
 	copy(θBest, guide.Θ)
 	ElogpyBest := 0.0
@@ -284,7 +300,9 @@ func main() {
 		for ip := range particles {
 			particles[ip] = gw.S0
 		}
-		smc.Sweep(particles, TEMP, trace)
+		// We can run smc with an annealing schedule,
+		// in principle.
+		smc.Sweep(particles, temp, trace)
 		logpy, _ := opt.Step(e, guide.Θ)
 
 		if iter == 0 {
@@ -308,13 +326,15 @@ func main() {
 		} else {
 			plateau++
 			if plateau == NPLATEAU {
-				copy(guide.Θ, θBest)
 				break
 			}
 		}
 
 		opt.Rate *= DECAY
+		temp *= ANNEALING
 	}
+	// Recall the best parameter vector encountered
+	copy(guide.Θ, θBest)
 
 	er = evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-visits-final.png"))

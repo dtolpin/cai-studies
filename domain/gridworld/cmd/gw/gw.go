@@ -302,8 +302,8 @@ func main() {
 		}
 		// We can run smc with an annealing schedule,
 		// in principle.
-		smc.Sweep(particles, temp, trace)
-		logpy, _ := opt.Step(e, guide.Θ)
+		logpy := smc.Sweep(particles, temp, trace)
+		opt.Step(e, guide.Θ)
 
 		if iter == 0 {
 			Elogpy = logpy

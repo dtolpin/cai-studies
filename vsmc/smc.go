@@ -77,7 +77,7 @@ func (smc *SMC[K]) Sweep(
 	particles [][]float64,
 	temp float64,
 	trace *trace.T,
-) {
+) (logpy float64) {
 	trace.Temp = temp
 	nParticles := len(particles)
 	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
@@ -207,6 +207,10 @@ func (smc *SMC[K]) Sweep(
 		resampled := ess < smc.MinESS || is == smc.nSteps-1
 		trace.Resampled[is] = resampled
 		if resampled {
+			// accumulate log evidence along the way
+			logpy += maxlogw + math.Log(wsum) - 
+				math.Log(float64(nParticles))
+
 			resample(pprobs, pidxes)
 			for ip := range nParticles {
 				particles_[ip] = particles[pidxes[ip]]
@@ -217,4 +221,6 @@ func (smc *SMC[K]) Sweep(
 			}
 		}
 	}
+
+	return logpy
 }

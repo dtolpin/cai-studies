@@ -15,10 +15,13 @@ type MLPGuide struct {
 
 // Wraps an MLPGuide around an MLP
 func NewMLPGuide(m *mlp.MLP) *MLPGuide {
-	// We want to start optimization from a neutral guide.
 	θ := make([]float64, m.Nθ())
 	m.Init(θ)
-	θ_ := make([]float64, m.Nθ())
+	// We want to start optimization from a uniform guide.  For this,
+	// we keep a copy of the initial parameters, and subtract the
+	// output with the initial parameters from the output with the
+	// current parameters in Logits().
+	θ_ := make([]float64, len(θ))
 	copy(θ_, θ)
 
 	return &MLPGuide{m, θ, θ_}
@@ -34,6 +37,9 @@ func (g *MLPGuide) Logits(
 	copy(x, state)
 	g.Forward(g.Θ, x, tz)
 	copy(logits, z)
+	// Subtract the output with the initial parameters
+	// from the current output to learn logits relative
+	// to the uniform guide.
 	g.Forward(g.θ_, x, tz)
 	for i := range logits {
 		logits[i] -= z[i]

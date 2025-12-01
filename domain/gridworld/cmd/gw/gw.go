@@ -5,6 +5,7 @@ import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
 	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/vsmc"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"
@@ -260,12 +261,12 @@ func main() {
 	log.Printf("initial expected reward: %.3f", er)
 
 	// Inference
-	smc := vsmc.NewSMC(gw, guide, NSTEPS, TEMP)
+	smc := vsmc.NewSMC(gw, guide, NSTEPS)
 	smc.MinESS = MINESS
 	smc.StocPol = STOCPOL
-	trace := smc.NewTrace(NPARTICLES)
+	trace := trace.New(NSTEPS, NPARTICLES, gw.StateSize())
 	particles := make([][]float64, NPARTICLES)
-	e := vsmc.NewMLPEvd(trace, guide, TEMP)
+	e := vsmc.NewMLPEvd(trace, guide)
 	opt := infer.Adam{Rate: RATE}
 
 	// progress report
@@ -283,7 +284,7 @@ func main() {
 		for ip := range particles {
 			particles[ip] = gw.S0
 		}
-		smc.Sweep(particles, trace)
+		smc.Sweep(particles, TEMP, trace)
 		logpy, _ := opt.Step(e, guide.Θ)
 
 		if iter == 0 {

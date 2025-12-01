@@ -2,58 +2,42 @@ package vsmc
 
 import (
 	. "bitbucket.org/dtolpin/gocai/vsmc/model/ad"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/infergo/ad"
 )
 
 // Evidence with MLPGuide
 type MLPEvd struct {
-	states [][][]float64
-	guide  *MLPGuide
+	trace *trace.T
+	guide *MLPGuide
 
-	// need initialization
-	xtz []float64
-	lte LTE
-
-	// do not need initialization
-	θ, allxt []float64
+	xtz      []float64 // needs initialization
+	θ, allxt []float64 // do not need initialization
 }
 
-func NewMLPEvd(trace *Trace, guide *MLPGuide, temp float64) *MLPEvd {
-
-	xtz := make([]float64, guide.Nx()+guide.Nt()+guide.Nz())
-	lte := LTE{
-		trace.proposed,
-		trace.actions,
-		trace.rewards,
-		trace.resampled,
-		temp,
-	}
-
+func NewMLPEvd(trace *trace.T, guide *MLPGuide) *MLPEvd {
 	return &MLPEvd{
-		states: trace.states,
-		guide:  guide,
-		xtz:    xtz,
-		lte:    lte,
+		trace: trace,
+		guide: guide,
+		xtz:   make([]float64, guide.Nx()+guide.Nt()+guide.Nz()),
 	}
 }
 
 // The parameters are of thm.
 func (e *MLPEvd) Observe(θ []float64) float64 {
-
 	e.θ = θ
-	// model buffers
 	xt := e.xtz[:e.guide.Nx()+e.guide.Nt()]
 
 	var allogits []float64
-	for is := range e.states {
-		for ip := range e.states[is] {
-			logits := e.guide.Logits(e.states[is][ip], e.xtz)
+	for is := range e.trace.States {
+		for ip := range e.trace.States[is] {
+			logits := e.guide.Logits(e.trace.States[is][ip], e.xtz)
 			allogits = append(allogits, logits...)
 			e.allxt = append(e.allxt, xt...)
 		}
 	}
 
-	return e.lte.Observe(allogits)
+	return ((*LtE)(e.trace)).Observe(allogits)
 }
 
 func (e *MLPEvd) Gradient() []float64 {
@@ -73,8 +57,8 @@ func (e *MLPEvd) Gradient() []float64 {
 
 	lenXt := e.guide.Nx() + e.guide.Nt()
 	lenZ := e.guide.Nz()
-	for is := range e.states {
-		for range e.states[is] {
+	for is := range e.trace.States {
+		for range e.trace.States[is] {
 			xt := e.allxt[:lenXt]
 			e.allxt = e.allxt[lenXt:]
 

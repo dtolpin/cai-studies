@@ -63,7 +63,7 @@ func logpy(
 	return sf + pd
 }
 
-func TestLTE(t *testing.T) {
+func TestLtE(t *testing.T) {
 	for _, c := range []struct {
 		logits    [][][]float64
 		proposed  [][]bool
@@ -126,7 +126,8 @@ func TestLTE(t *testing.T) {
 			}
 			logpyExp := logpy(
 				c.logits, c.proposed, c.actions, c.rewards, c.resampled)
-			logpyGot := (&LTE{
+			logpyGot := (&LtE{
+				nil,
 				c.proposed,
 				c.actions,
 				c.rewards,

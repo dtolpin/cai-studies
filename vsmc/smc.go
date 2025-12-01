@@ -2,6 +2,7 @@ package vsmc
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"math"
 	"math/rand"
 	"slices"
@@ -47,7 +48,6 @@ type SMC[K comparable] struct { // input
 	mdp    simu.MDP[K]
 	guide  simu.Guide
 	nSteps int
-	Temp   float64 // annealing temperature (between 0 and 1)
 
 	// Options
 	MinESS  float64 // ESS to resample
@@ -58,13 +58,11 @@ func NewSMC[K comparable](
 	mdp simu.MDP[K],
 	guide simu.Guide,
 	nSteps int,
-	Temp float64,
 ) *SMC[K] {
 	smc := &SMC[K]{
 		mdp:     mdp,
 		guide:   guide,
 		nSteps:  nSteps,
-		Temp:    Temp,
 		MinESS:  1.,
 		StocPol: false,
 	}
@@ -72,37 +70,15 @@ func NewSMC[K comparable](
 	return smc
 }
 
-type Trace struct {
-	states    [][][]float64
-	proposed  [][]bool
-	actions   [][]int
-	rewards   [][]float64
-	resampled []bool
-}
-
-func (smc *SMC[K]) NewTrace(nParticles int) *Trace {
-	states := make([][][]float64, smc.nSteps)
-	proposed := make([][]bool, smc.nSteps)
-	actions := make([][]int, smc.nSteps)
-	rewards := make([][]float64, smc.nSteps)
-	resampled := make([]bool, smc.nSteps)
-	for is := range smc.nSteps {
-		states[is] = make([][]float64, nParticles)
-		proposed[is] = make([]bool, nParticles)
-		actions[is] = make([]int, nParticles)
-		rewards[is] = make([]float64, nParticles)
-		for ip := range nParticles {
-			states[is][ip] = make([]float64, smc.mdp.StateSize())
-		}
-	}
-
-	return &Trace{states, proposed, actions, rewards, resampled}
-}
-
 // SMC runs the simulator guided by the policy guide on a particle
 // set. The trace of states, actions, and rewards is recorded and used
 // elsewhere to learn the guide.
-func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
+func (smc *SMC[K]) Sweep(
+	particles [][]float64,
+	temp float64,
+	trace *trace.T,
+) {
+	trace.Temp = temp
 	nParticles := len(particles)
 	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
 
@@ -133,7 +109,7 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 		for ip := range nParticles {
 			go func() {
 				state := particles[ip]
-				copy(trace.states[is][ip], state)
+				copy(trace.States[is][ip], state)
 				skey := smc.mdp.SKey(state)
 
 				var ok bool // memory hit, several times below
@@ -171,8 +147,8 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 						proposed = false
 					}
 				}
-				trace.actions[is][ip] = action
-				trace.proposed[is][ip] = proposed
+				trace.Actions[is][ip] = action
+				trace.Proposed[is][ip] = proposed
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the
@@ -199,10 +175,10 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 
 				// Compute particle weight.
 				reward := smc.mdp.Reward(state, action, state_)
-				trace.rewards[is][ip] = reward
+				trace.Rewards[is][ip] = reward
 				plogws[ip] += reward
 				if proposed {
-					plogws[ip] += smc.Temp * (priorLogprob - logprob)
+					plogws[ip] += temp * (priorLogprob - logprob)
 				}
 				particles[ip] = state_
 				wait <- true
@@ -229,7 +205,7 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 		}
 		ess := 1 / p2sum / float64(nParticles)
 		resampled := ess < smc.MinESS || is == smc.nSteps-1
-		trace.resampled[is] = resampled
+		trace.Resampled[is] = resampled
 		if resampled {
 			resample(pprobs, pidxes)
 			for ip := range nParticles {

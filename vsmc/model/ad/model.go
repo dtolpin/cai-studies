@@ -1,20 +1,15 @@
 package model
 
 import (
-	. "bitbucket.org/dtolpin/infergo/dist/ad"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/infergo/ad"
+	. "bitbucket.org/dtolpin/infergo/dist/ad"
 	"math"
 )
 
-type LTE struct {
-	Proposed	[][]bool
-	Actions		[][]int
-	Rewards		[][]float64
-	Resampled	[]bool
-	Temp		float64
-}
+type LtE trace.T
 
-func (m *LTE) Observe(allogits []float64) float64 {
+func (m *LtE) Observe(allogits []float64) float64 {
 	if ad.Called() {
 		ad.Enter()
 	} else {

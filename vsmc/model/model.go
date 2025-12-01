@@ -2,24 +2,19 @@
 package model
 
 import (
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	. "bitbucket.org/dtolpin/infergo/dist"
 	"math"
 )
 
-// LTE (logits to evidence) performs the second, 'reduce', step
+// LtE (logits to evidence) performs the second, 'reduce', step
 // of evidence estimation. The parameters are logits of actions
 // at each step for each particle.  The gradient of the model is
 // intended to be plugged into backprop of MLP
-// (bitbucket.org/dtolpin/gomlp) that outputs logits. LTE is put
+// (bitbucket.org/dtolpin/gomlp) that outputs logits. LtE is put
 // into a separated package to leverage automatic
 // differentiation.
-type LTE struct {
-	Proposed  [][]bool
-	Actions   [][]int     // step, particle
-	Rewards   [][]float64 // step, particle
-	Resampled []bool      // step
-	Temp      float64     // annealing temperature (between 0 and 1)
-}
+type LtE trace.T // the data is the trace, so LtE is the
 
 // Observe computes the surrogate objective function
 // in the form
@@ -29,7 +24,7 @@ type LTE struct {
 // See https://arxiv.org/abs/1506.05254, Gradient Estimation
 // Using Stochastic Computation Graphs by John Schulman, Nicolas
 // Heess, Theophane Weber, Pieter Abbeel.
-func (m *LTE) Observe(allogits []float64) float64 {
+func (m *LtE) Observe(allogits []float64) float64 {
 	nSteps := len(m.Actions)
 	nParticles := len(m.Actions[0])
 	nActions := len(allogits) / (nSteps * nParticles)

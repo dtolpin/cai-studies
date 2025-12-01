@@ -174,14 +174,6 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 				trace.actions[is][ip] = action
 				trace.proposed[is][ip] = proposed
 
-				// Compute particle weight.
-				reward := smc.mdp.Reward(state, action)
-				trace.rewards[is][ip] = reward
-				plogws[ip] += reward
-				if proposed {
-					plogws[ip] += smc.Temp * (priorLogprob - logprob)
-				}
-
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the
 				// ix'th transition from state through action
@@ -204,6 +196,14 @@ func (smc *SMC[K]) Sweep(particles [][]float64, trace *Trace) {
 					xMem[xmkey] = state_
 				}
 				xMemMtx.Unlock()
+
+				// Compute particle weight.
+				reward := smc.mdp.Reward(state, action, state_)
+				trace.rewards[is][ip] = reward
+				plogws[ip] += reward
+				if proposed {
+					plogws[ip] += smc.Temp * (priorLogprob - logprob)
+				}
 				particles[ip] = state_
 				wait <- true
 			}()

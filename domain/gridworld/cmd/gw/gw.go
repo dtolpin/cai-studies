@@ -141,8 +141,9 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 		state := gw.S0
 		for range NSTEPS {
 			action := simu.Sample(guide.Probs(state))
-			er += gw.Reward(state, action)
-			state = gw.Step(state, action)
+			state_ := gw.Step(state, action)
+			er += gw.Reward(state, action, state_)
+			state = state_
 			x, y := gw.StateToLoc(state)
 			visits[x][y] += 1
 

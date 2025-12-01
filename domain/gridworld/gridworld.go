@@ -109,9 +109,13 @@ func (gw *T) LocToState(i, j int) []float64 {
 	return []float64{x, y}
 }
 
-func (gw *T) Reward(state []float64, action int) float64 {
-	i, j := gw.StateToLoc(state)
-	r := rCell[gw.Grid[i][j]] + rAction[action]
+func (gw *T) Reward(
+	state []float64,
+	action int,
+	state_ []float64,
+) float64 {
+	i_, j_ := gw.StateToLoc(state_)
+	r := rAction[action] + rCell[gw.Grid[i_][j_]]
 	return r * gw.RScale
 }
 

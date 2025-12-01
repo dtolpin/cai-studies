@@ -1,17 +1,17 @@
 package model
 
 import (
-	"bitbucket.org/dtolpin/infergo/ad"
 	. "bitbucket.org/dtolpin/infergo/dist/ad"
+	"bitbucket.org/dtolpin/infergo/ad"
 	"math"
 )
 
 type LTE struct {
-	Proposed  [][]bool
-	Actions   [][]int
-	Rewards   [][]float64
-	Resampled []bool
-	Temp      float64
+	Proposed	[][]bool
+	Actions		[][]int
+	Rewards		[][]float64
+	Resampled	[]bool
+	Temp		float64
 }
 
 func (m *LTE) Observe(allogits []float64) float64 {

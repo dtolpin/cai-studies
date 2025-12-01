@@ -208,7 +208,7 @@ func (smc *SMC[K]) Sweep(
 		trace.Resampled[is] = resampled
 		if resampled {
 			// accumulate log evidence along the way
-			logpy += maxlogw + math.Log(wsum) - 
+			logpy += maxlogw + math.Log(wsum) -
 				math.Log(float64(nParticles))
 
 			resample(pprobs, pidxes)

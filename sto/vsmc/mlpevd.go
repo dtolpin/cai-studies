@@ -1,0 +1,82 @@
+package vsmc
+
+import (
+	. "bitbucket.org/dtolpin/gocai/det/vsmc/model/ad"
+	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
+	"bitbucket.org/dtolpin/infergo/ad"
+)
+
+// Evidence with MLPGuide
+type MLPEvd struct {
+	trace *trace.T
+	guide *MLPGuide
+
+	xtz      []float64 // needs initialization
+	θ, allxt []float64 // do not need initialization
+}
+
+func NewMLPEvd(trace *trace.T, guide *MLPGuide) *MLPEvd {
+	return &MLPEvd{
+		trace: trace,
+		guide: guide,
+		xtz:   make([]float64, guide.Nx()+guide.Nt()+guide.Nz()),
+	}
+}
+
+// The parameters are of thm.
+func (e *MLPEvd) Observe(θ []float64) float64 {
+	e.θ = θ
+	xt := e.xtz[:e.guide.Nx()+e.guide.Nt()]
+
+	var allogits []float64
+	for is := range e.trace.States {
+		for ip := range e.trace.States[is] {
+			logits := e.guide.Logits(e.trace.States[is][ip], e.xtz)
+			allogits = append(allogits, logits...)
+			e.allxt = append(e.allxt, xt...)
+		}
+	}
+
+	return ((*LtE)(e.trace)).Observe(allogits)
+}
+
+func (e *MLPEvd) Gradient() []float64 {
+	// model buffers
+	δxt := make([]float64, e.guide.Nx()+e.guide.Nt())
+	δθ := make([]float64, e.guide.Nθ())
+
+	// weight regularization N(0, 1)
+	if false {
+		for i := range δθ {
+			δθ[i] -= e.θ[i]
+		}
+	}
+
+	// logit gradients
+	δallogits := ad.Gradient()
+
+	lenXt := e.guide.Nx() + e.guide.Nt()
+	lenZ := e.guide.Nz()
+	for is := range e.trace.States {
+		for range e.trace.States[is] {
+			xt := e.allxt[:lenXt]
+			e.allxt = e.allxt[lenXt:]
+
+			δz := δallogits[:lenZ]
+			δallogits = δallogits[lenZ:]
+
+			e.guide.Backward(e.θ, xt, δz, δxt, δθ)
+		}
+	}
+
+	e.θ = nil
+
+	if len(e.allxt) != 0 {
+		panic("len(e.alxt) != 0")
+	}
+	if len(δallogits) != 0 {
+		panic("len(δallogits) != 0")
+	}
+
+	return δθ
+}

@@ -1,3 +1,11 @@
+Tue  2 Dec 2025 23:10:37 IST
+DONE:
+* Annealing by scaling down the difference between logprior and logproposal
+* vsmc moved to det/vsmc
+
+TODO:
+* sto/vsmc
+
 Sun 30 Nov 2025 12:25:41 IST
 DONE:
 * Fixed the SMC sweep (the action->state cache had a bug), gradients are right

@@ -1,8 +1,8 @@
 package vsmc
 
 import (
-	. "bitbucket.org/dtolpin/gocai/vsmc/model/ad"
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	. "bitbucket.org/dtolpin/gocai/det/vsmc/model/ad"
+	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
 	"bitbucket.org/dtolpin/infergo/ad"
 )
 

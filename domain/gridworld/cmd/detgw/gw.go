@@ -4,8 +4,8 @@ import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
 	"bitbucket.org/dtolpin/gocai/simu"
-	"bitbucket.org/dtolpin/gocai/vsmc"
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	"bitbucket.org/dtolpin/gocai/det/vsmc"
+	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"
@@ -47,7 +47,6 @@ var (
 	TEMP      = 1.0
 	ANNEALING = 1.0
 	MINESS    = 0.5
-	STOCPOL   = false
 
 	NLAYERS = 2
 	LRWIDTH = 32
@@ -90,8 +89,6 @@ func init() {
 		"annealing decay")
 	flag.Float64Var(&MINESS, "miness", MINESS,
 		"ESS to trigger SMC resampling")
-	flag.BoolVar(&STOCPOL, "stocpol", STOCPOL,
-		"sample stochastic policies in SMC")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
@@ -270,7 +267,6 @@ func main() {
 	// SMC
 	smc := vsmc.NewSMC(gw, guide, NSTEPS)
 	smc.MinESS = MINESS
-	smc.StocPol = STOCPOL
 	particles := make([][]float64, NPARTICLES)
 	trace := trace.New(NSTEPS, NPARTICLES, gw.StateSize())
 

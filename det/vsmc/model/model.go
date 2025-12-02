@@ -2,7 +2,7 @@
 package model
 
 import (
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
 	. "bitbucket.org/dtolpin/infergo/dist"
 	"math"
 )

@@ -1,9 +1,9 @@
 package model
 
 import (
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
-	"bitbucket.org/dtolpin/infergo/ad"
+	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
 	. "bitbucket.org/dtolpin/infergo/dist/ad"
+	"bitbucket.org/dtolpin/infergo/ad"
 	"math"
 )
 

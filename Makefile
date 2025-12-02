@@ -1,7 +1,7 @@
 all: build
 
-TESTPACKAGES=simu vsmc vsmc/model domain/gridworld domain/gridworld/render
-PACKAGES=$(TESTPACKGES) vsmc/model/ad
+TESTPACKAGES=simu det/vsmc det/vsmc/model domain/gridworld domain/gridworld/render
+PACKAGES=$(TESTPACKGES) det/vsmc/model/ad
 
 GO=go
 
@@ -9,16 +9,16 @@ fmt:
 	go fmt ./...
 
 build: test
-	go build ./domain/gridworld/cmd/gw/
+	go build ./domain/gridworld/cmd/detgw/
 
-test: vsmc/model/ad/model.go
+test: det/vsmc/model/ad/model.go
 	for package in $(TESTPACKAGES); do $(GO) test ./$$package; done
 
-vsmc/model/ad/model.go: vsmc/model/model.go
-	deriv vsmc/model
+det/vsmc/model/ad/model.go: det/vsmc/model/model.go
+	deriv det/vsmc/model
 
 gridworld:
 	go build $<
 
 clean:
-	rm -f vsmc/model/ad/*.go
+	rm -f det/vsmc/model/ad/*.go

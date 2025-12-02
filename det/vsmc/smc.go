@@ -2,7 +2,7 @@ package vsmc
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
 	"math"
 	"math/rand"
 	"slices"
@@ -51,7 +51,6 @@ type SMC[K comparable] struct { // input
 
 	// Options
 	MinESS  float64 // ESS to resample
-	StocPol bool    // Stochastic particle policies
 }
 
 func NewSMC[K comparable](
@@ -64,7 +63,6 @@ func NewSMC[K comparable](
 		guide:   guide,
 		nSteps:  nSteps,
 		MinESS:  1.,
-		StocPol: false,
 	}
 
 	return smc
@@ -102,7 +100,7 @@ func (smc *SMC[K]) Sweep(
 	pidxes := make([]int, nParticles)           // resampled indices
 	particles_ := make([][]float64, nParticles) // resampled particles
 
-	// sync channel, particles are advanced stepwise oncurrently
+	// sync channel, particles are advanced stepwise concurrently
 	wait := make(chan bool, nParticles)
 
 	for is := range smc.nSteps {
@@ -120,32 +118,20 @@ func (smc *SMC[K]) Sweep(
 					logprob  float64
 					proposed bool
 				)
-				if smc.StocPol {
+				// Each particle's policy is deterministic
+				// during inference, which is the default
+				// choice. Due to the Markovian property, a
+				// stochastic policy is a combination of
+				// deterministic policies, sampled at
+				// each step, during playback.
+				if action, ok = pMem[ip][skey]; !ok {
 					proposed = true
-					// Sample stochastic policies, as a
-					// baseline. Because the size of the set of
-					// stochastic policies is exponentially
-					// larger than of deterministic policies,
-					// this explores poorly.
 					aprobs := smc.guide.Probs(state)
 					action = simu.Sample(aprobs)
 					logprob = math.Log(aprobs[action])
+					pMem[ip][skey] = action
 				} else {
-					// Each partcile's policy is deterministic
-					// during inference, which is the default
-					// choice. Due to the Markovian property, a
-					// stochastic policy is a combination of
-					// deterministic policies, sampled at
-					// each step, during playback.
-					if action, ok = pMem[ip][skey]; !ok {
-						proposed = true
-						aprobs := smc.guide.Probs(state)
-						action = simu.Sample(aprobs)
-						logprob = math.Log(aprobs[action])
-						pMem[ip][skey] = action
-					} else {
-						proposed = false
-					}
+					proposed = false
 				}
 				trace.Actions[is][ip] = action
 				trace.Proposed[is][ip] = proposed

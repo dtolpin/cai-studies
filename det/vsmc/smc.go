@@ -107,7 +107,7 @@ func (smc *SMC[K]) Sweep(
 		for ip := range nParticles {
 			go func() {
 				state := particles[ip]
-				copy(trace.States[is][ip], state)
+				trace.States[is][ip] = state
 				skey := smc.mdp.SKey(state)
 
 				var ok bool // memory hit, several times below
@@ -133,15 +133,18 @@ func (smc *SMC[K]) Sweep(
 				} else {
 					proposed = false
 				}
-				trace.Actions[is][ip] = action
 				trace.Proposed[is][ip] = proposed
+				trace.Actions[is][ip] = action
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the
 				// ix'th transition from state through action
 				// must be the same in all particles.
+				var (
+					ix int
+					state_ []float64
+				)
 				xckey := xCntKey[K]{skey, action}
-				var ix int
 				if ix, ok = xCnt[ip][xckey]; !ok {
 					ix = 0
 					xCnt[ip][xckey] = ix
@@ -151,7 +154,6 @@ func (smc *SMC[K]) Sweep(
 				// Transition memory is the only memory
 				// shared among all particles, hence the mutex.
 				xmkey := xMemKey[K]{skey, action, ix}
-				var state_ []float64
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {
 					state_ = smc.mdp.Step(state, action)

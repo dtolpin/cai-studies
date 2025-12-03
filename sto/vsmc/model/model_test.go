@@ -129,6 +129,7 @@ func TestLtE(t *testing.T) {
 			logpyGot := (&LtE{
 				nil,
 				c.proposed,
+				nil,
 				c.actions,
 				c.rewards,
 				c.resampled,

@@ -18,7 +18,7 @@ func TestSample(t *testing.T) {
 		{[]float64{0.3, 0.5, 0.2}, 0.9, 2},
 	} {
 		t.Logf("%+v", c)
-		idx := sampleU(c.ps, c.u)
+		idx := SampleU(c.ps, c.u)
 		if idx != c.idx {
 			t.Errorf("got %d, expected %d", idx, c.idx)
 		}

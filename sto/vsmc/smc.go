@@ -2,7 +2,7 @@ package vsmc
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
-	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
+	"bitbucket.org/dtolpin/gocai/sto/vsmc/trace"
 	"math"
 	"math/rand"
 	"slices"
@@ -30,6 +30,10 @@ func resampleU(ps []float64, indices []int, u float64) {
 }
 
 // Memoizer map keys
+type auMemKey[K comparable] struct {
+	s K
+	i int
+}
 
 // (s, a) -> transition index (per particle)
 type xCntKey[K comparable] struct {
@@ -81,10 +85,20 @@ func (smc *SMC[K]) Sweep(
 	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
 
 	// Memories
-	pMem := make([]map[K]int, nParticles) // policy memories
+	// Actions
+	pMem := make([]map[K][]float64, nParticles) // policy memories
 	for ip := range nParticles {
-		pMem[ip] = make(map[K]int)
+		pMem[ip] = make(map[K][]float64)
 	}
+	auCnt := make([]map[K]int, nParticles) // state visit counts
+	for ip := range nParticles {
+		auCnt[ip] = make(map[K]int)
+	}
+	auMem := // action selection memory
+		make(map[auMemKey[K]]float64, nParticles)
+	var auMemMtx sync.Mutex
+
+	// Transitions
 	xCnt := make([]map[xCntKey[K]]int, nParticles) // transition counts
 	for ip := range nParticles {
 		xCnt[ip] = make(map[xCntKey[K]]int)
@@ -107,51 +121,76 @@ func (smc *SMC[K]) Sweep(
 		for ip := range nParticles {
 			go func() {
 				state := particles[ip]
-				copy(trace.States[is][ip], state)
+				trace.States[is][ip] = state
 				skey := smc.mdp.SKey(state)
 
 				var ok bool // memory hit, several times below
 
-				// Choose an action for the current particle
+				// Action selection 
+
 				var (
 					action   int
 					logprob  float64
 					proposed bool
 				)
-				// Each particle's policy is deterministic
-				// during inference, which is the default
-				// choice. Due to the Markovian property, a
-				// stochastic policy is a combination of
-				// deterministic policies, sampled at
-				// each step, during playback.
-				if action, ok = pMem[ip][skey]; !ok {
+
+				// Each particle's stochastic policy is fixed.
+				// If a particle visits the same state again,
+				// the action probabilities are reused rather
+				// than sampled.
+				var (
+					aprobs []float64
+					is 	   int
+					au	   float64
+				)
+				if aprobs, ok = pMem[ip][skey]; !ok {
 					proposed = true
-					aprobs := smc.guide.Probs(state)
-					action = simu.Sample(aprobs)
-					logprob = math.Log(aprobs[action])
-					pMem[ip][skey] = action
+					aprobs = smc.guide.Probs(state)
+					pMem[ip][skey] = aprobs
 				} else {
 					proposed = false
+
 				}
-				trace.Actions[is][ip] = action
 				trace.Proposed[is][ip] = proposed
+				trace.AProbs[is][ip] = aprobs
+
+				// Action selection with the same stochastic choices
+				// in all particles: the choice on the is'th
+				// visit of the state must depend on the same
+				// random choice in all partciles.
+				if is, ok := auCnt[ip][skey]; !ok {
+					is = 0
+					auCnt[ip][skey] = is
+				}
+				auCnt[ip][skey] = is + 1
+				aukey := auMemKey[K]{skey, is}
+				auMemMtx.Lock()
+				if au, ok = auMem[aukey]; !ok {
+					au = rand.Float64()
+					auMem[aukey] = au
+				}
+				auMemMtx.Unlock()
+				action = simu.SampleU(aprobs, au)
+				logprob = math.Log(aprobs[action])
+
+				trace.Actions[is][ip] = action
 
 				// Transition to the next state with the same
-				// stochastic choices in all particles: the
-				// ix'th transition from state through action
-				// must be the same in all particles.
+				// stochastic choices in all particles: the ix'th
+				// transition from the state through the action must
+				// be the same in all particles.
 				xckey := xCntKey[K]{skey, action}
-				var ix int
+				var (
+					ix int
+					state_ []float64
+				)
 				if ix, ok = xCnt[ip][xckey]; !ok {
 					ix = 0
 					xCnt[ip][xckey] = ix
 				}
 				xCnt[ip][xckey] = ix + 1
-
-				// Transition memory is the only memory
-				// shared among all particles, hence the mutex.
+				// Transition memory is shared among all particles.
 				xmkey := xMemKey[K]{skey, action, ix}
-				var state_ []float64
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {
 					state_ = smc.mdp.Step(state, action)
@@ -162,10 +201,7 @@ func (smc *SMC[K]) Sweep(
 				// Compute particle weight.
 				reward := smc.mdp.Reward(state, action, state_)
 				trace.Rewards[is][ip] = reward
-				plogws[ip] += reward
-				if proposed {
-					plogws[ip] += temp * (priorLogprob - logprob)
-				}
+				plogws[ip] += reward + temp * (priorLogprob - logprob)
 				particles[ip] = state_
 				wait <- true
 			}()

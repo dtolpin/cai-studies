@@ -28,11 +28,11 @@ type Guide interface {
 
 // Sample from categorical distribution returned by the guide
 func Sample(ps []float64) int {
-	return sampleU(ps, rand.Float64())
+	return SampleU(ps, rand.Float64())
 }
 
-// unit-testable
-func sampleU(ps []float64, u float64) int {
+// Unit-testable, memoizable randomness
+func SampleU(ps []float64, u float64) int {
 	cum := 0.0
 	for i, p := range ps {
 		cum += p

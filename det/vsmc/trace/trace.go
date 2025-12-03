@@ -24,9 +24,6 @@ func New(nSteps int, nParticles int, stateSize int) *T {
 		t.Proposed[is] = make([]bool, nParticles)
 		t.Actions[is] = make([]int, nParticles)
 		t.Rewards[is] = make([]float64, nParticles)
-		for ip := range nParticles {
-			t.States[is][ip] = make([]float64, stateSize)
-		}
 	}
 
 	return &t

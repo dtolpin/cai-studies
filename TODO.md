@@ -1,3 +1,7 @@
+Wed  3 Dec 2025 10:59:13 IST
+TODO:
+	* What is the proposal and what is the randomness in sto/vsmc????
+
 Tue  2 Dec 2025 23:10:37 IST
 DONE:
 * Annealing by scaling down the difference between logprior and logproposal

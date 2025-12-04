@@ -42,8 +42,13 @@ func (m *LtE) Observe(allogits []float64) float64 {
 				alpha[ia] = math.Exp(logits[ia])
 			}
 			if m.Proposed[is][ip] {
+				// The variational distribution approximates
+				// the multinomial posterior over stochastic policies
+				// with Dirichlet.
 				logqs[is] += Dir.Logp(alpha, m.AProbs[is][ip])
 			}
+			// Unlike with deterministic policies, actions are always
+			// sampled from SMC proposals.
 			logprob := math.Log(m.AProbs[is][ip][m.Actions[is][ip]])
 			logweights[ip] += m.Temp * (priorLogprob - logprob)
 		}
@@ -56,6 +61,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 		}
 	}
 
+	// Surrogate objective q·nograd(logpy) + logpy
 	pd := 0.0 // path derivative
 	sf := 0.0 // score function
 	for is_ := range nSteps {

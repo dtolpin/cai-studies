@@ -12,9 +12,11 @@ import (
 func logpy(
 	logits [][][]float64,
 	proposed [][]bool,
+	aprobs [][][]float64,
 	actions [][]int,
 	rewards [][]float64,
 	resampled []bool,
+	temp float64,
 ) float64 {
 	nSteps := len(logits)
 	nParticles := len(logits[0])
@@ -32,12 +34,12 @@ func logpy(
 	p := make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
-			w[ip] *= math.Exp(rewards[is][ip])
 			if proposed[is][ip] {
 				D.SoftMax(logits[is][ip], p)
 				w[ip] *= (1 / float64(nActions)) / p[actions[is][ip]]
 				qs[is] *= p[actions[is][ip]]
 			}
+			w[ip] *= math.Exp(rewards[is][ip])
 		}
 		if resampled[is] {
 			W := 0.0
@@ -64,10 +66,11 @@ func logpy(
 }
 
 func TestLtE(t *testing.T) {
-	t.Skip()
+	// t.Skip()
 	for _, c := range []struct {
 		logits    [][][]float64
 		proposed  [][]bool
+		aprobs    [][][]float64
 		actions   [][]int
 		rewards   [][]float64
 		resampled []bool
@@ -76,6 +79,7 @@ func TestLtE(t *testing.T) {
 		{ // 1x1x3
 			logits:    [][][]float64{{{0, 0, 0}}},
 			proposed:  [][]bool{{true}},
+			aprobs:    [][][]float64{{{0.33, 0.33, 0.34}}},
 			actions:   [][]int{{1}},
 			rewards:   [][]float64{{0}},
 			resampled: []bool{true},
@@ -87,7 +91,12 @@ func TestLtE(t *testing.T) {
 				{{-2, 0, -3}, {2, 0, 1}},
 				{{2, 1, 0}, {-1, -2, -1}},
 			},
-			proposed:  [][]bool{{true, true}, {true, true}, {true, true}},
+			proposed: [][]bool{{true, true}, {true, true}, {true, true}},
+			aprobs: [][][]float64{
+				{{0.34, 0.33, 0.33}, {0.5, 0.5, 0.25}},
+				{{0.25, 0.5, 0.5}, {0.8, 0.1, 0.1}},
+				{{0.3, 0.4, 0.3}, {0.1, 0.2, 0.7}},
+			},
 			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
 			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
 			resampled: []bool{true, true, true},
@@ -126,11 +135,17 @@ func TestLtE(t *testing.T) {
 				}
 			}
 			logpyExp := logpy(
-				c.logits, c.proposed, c.actions, c.rewards, c.resampled)
+				c.logits,
+				c.proposed,
+				c.aprobs,
+				c.actions,
+				c.rewards,
+				c.resampled,
+				c.temp)
 			logpyGot := (&LtE{
 				nil,
 				c.proposed,
-				nil,
+				c.aprobs,
 				c.actions,
 				c.rewards,
 				c.resampled,

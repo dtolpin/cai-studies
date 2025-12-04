@@ -42,7 +42,7 @@ func (g *MLPGuide) Logits(
 	// to the uniform guide.
 	g.Forward(g.θ_, x, tz)
 	for i := range logits {
-		logits[i] += math.Log(3) - z[i]
+		logits[i] -= z[i]
 	}
 
 	return logits

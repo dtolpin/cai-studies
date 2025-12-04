@@ -157,7 +157,7 @@ func (smc *SMC[K]) Sweep(
 				// Action selection with the same stochastic choices
 				// in all particles: the choice on the is'th
 				// visit of the state must depend on the same
-				// random choice in all partciles.
+				// random choice in all particles.
 				if is, ok := auCnt[ip][skey]; !ok {
 					is = 0
 					auCnt[ip][skey] = is

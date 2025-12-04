@@ -2,8 +2,8 @@ package vsmc
 
 import (
 	"bitbucket.org/dtolpin/gomlp/mlp"
+	"gonum.org/v1/gonum/stat/distmv"
 	"math"
-	"slices"
 )
 
 // MLPGuide is an MLP-based guide.
@@ -52,16 +52,12 @@ func (g *MLPGuide) Probs(state []float64) (probs []float64) {
 	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
 	logits := g.Logits(state, xtz)
 
-	lMax := slices.Max(logits)
+	alpha := make([]float64, g.Nz())
 	probs = make([]float64, g.Nz())
-	Z := 0.0
 	for i := range logits {
-		probs[i] = math.Exp(logits[i] - lMax)
-		Z += probs[i]
+		alpha[i] = math.Exp(logits[i])
 	}
-	for i := range probs {
-		probs[i] /= Z
-	}
+	distmv.NewDirichlet(alpha, nil).Rand(probs)
 
 	return probs
 }

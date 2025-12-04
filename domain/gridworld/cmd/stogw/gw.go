@@ -13,11 +13,9 @@ import (
 	"fmt"
 	"image/png"
 	"log"
-	"math/rand"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 type LocVar struct {
@@ -62,8 +60,6 @@ var (
 )
 
 func init() {
-	rand.Seed(time.Now().UnixNano())
-
 	flag.Usage = func() {
 		fmt.Printf("gridworld [OPTIONS] [INSTANCE.json]\n")
 		flag.PrintDefaults()

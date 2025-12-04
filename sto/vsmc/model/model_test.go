@@ -34,12 +34,12 @@ func logpy(
 	p := make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
+			w[ip] *= math.Exp(rewards[is][ip])
 			if proposed[is][ip] {
 				D.SoftMax(logits[is][ip], p)
 				w[ip] *= (1 / float64(nActions)) / p[actions[is][ip]]
 				qs[is] *= p[actions[is][ip]]
 			}
-			w[ip] *= math.Exp(rewards[is][ip])
 		}
 		if resampled[is] {
 			W := 0.0

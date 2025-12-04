@@ -16,8 +16,7 @@ import (
 // differentiation.
 type LtE trace.T // the data is the trace, so LtE is the
 
-// Observe computes the surrogate objective function
-// in the form
+// Observe computes the surrogate objective function as
 //
 //	logq(a_t|s_t)nograd(\sum_t^T logpy_t) + \sum_{t=1}^T logpy_t
 //

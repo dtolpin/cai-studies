@@ -1,8 +1,8 @@
 package vsmc
 
 import (
-	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
+	"bitbucket.org/dtolpin/gocai/simu"
 	"math"
 	"math/rand"
 	"slices"
@@ -50,7 +50,7 @@ type SMC[K comparable] struct { // input
 	nSteps int
 
 	// Options
-	MinESS  float64 // ESS to resample
+	MinESS float64 // ESS to resample
 }
 
 func NewSMC[K comparable](
@@ -59,10 +59,10 @@ func NewSMC[K comparable](
 	nSteps int,
 ) *SMC[K] {
 	smc := &SMC[K]{
-		mdp:     mdp,
-		guide:   guide,
-		nSteps:  nSteps,
-		MinESS:  1.,
+		mdp:    mdp,
+		guide:  guide,
+		nSteps: nSteps,
+		MinESS: 1.,
 	}
 
 	return smc
@@ -141,7 +141,7 @@ func (smc *SMC[K]) Sweep(
 				// ix'th transition from state through action
 				// must be the same in all particles.
 				var (
-					ix int
+					ix     int
 					state_ []float64
 				)
 				xckey := xCntKey[K]{skey, action}

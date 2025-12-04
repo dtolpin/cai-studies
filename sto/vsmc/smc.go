@@ -54,7 +54,7 @@ type SMC[K comparable] struct { // input
 	nSteps int
 
 	// Options
-	MinESS  float64 // ESS to resample
+	MinESS float64 // ESS to resample
 }
 
 func NewSMC[K comparable](
@@ -63,10 +63,10 @@ func NewSMC[K comparable](
 	nSteps int,
 ) *SMC[K] {
 	smc := &SMC[K]{
-		mdp:     mdp,
-		guide:   guide,
-		nSteps:  nSteps,
-		MinESS:  1.,
+		mdp:    mdp,
+		guide:  guide,
+		nSteps: nSteps,
+		MinESS: 1.,
 	}
 
 	return smc
@@ -126,7 +126,7 @@ func (smc *SMC[K]) Sweep(
 
 				var ok bool // memory hit, several times below
 
-				// Action selection 
+				// Action selection
 
 				var (
 					action   int
@@ -140,8 +140,8 @@ func (smc *SMC[K]) Sweep(
 				// than sampled.
 				var (
 					aprobs []float64
-					is 	   int
-					au	   float64
+					iv     int
+					au     float64
 				)
 				if aprobs, ok = pMem[ip][skey]; !ok {
 					proposed = true
@@ -158,12 +158,12 @@ func (smc *SMC[K]) Sweep(
 				// in all particles: the choice on the is'th
 				// visit of the state must depend on the same
 				// random choice in all particles.
-				if is, ok := auCnt[ip][skey]; !ok {
-					is = 0
-					auCnt[ip][skey] = is
+				if iv, ok := auCnt[ip][skey]; !ok {
+					iv = 0
+					auCnt[ip][skey] = iv
 				}
-				auCnt[ip][skey] = is + 1
-				aukey := auMemKey[K]{skey, is}
+				auCnt[ip][skey] = iv + 1
+				aukey := auMemKey[K]{skey, iv}
 				auMemMtx.Lock()
 				if au, ok = auMem[aukey]; !ok {
 					au = rand.Float64()
@@ -181,7 +181,7 @@ func (smc *SMC[K]) Sweep(
 				// be the same in all particles.
 				xckey := xCntKey[K]{skey, action}
 				var (
-					ix int
+					ix     int
 					state_ []float64
 				)
 				if ix, ok = xCnt[ip][xckey]; !ok {
@@ -201,7 +201,7 @@ func (smc *SMC[K]) Sweep(
 				// Compute particle weight.
 				reward := smc.mdp.Reward(state, action, state_)
 				trace.Rewards[is][ip] = reward
-				plogws[ip] += reward + temp * (priorLogprob - logprob)
+				plogws[ip] += reward + temp*(priorLogprob-logprob)
 				particles[ip] = state_
 				wait <- true
 			}()

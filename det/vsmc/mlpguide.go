@@ -55,9 +55,9 @@ func (g *MLPGuide) Probs(state []float64) (probs []float64) {
 	lMax := slices.Max(logits)
 	probs = make([]float64, g.Nz())
 	Z := 0.0
-	for i := range logits {
-		probs[i] = math.Exp(logits[i] - lMax)
-		Z += probs[i]
+	for ia := range logits {
+		probs[ia] = math.Exp(logits[ia] - lMax)
+		Z += probs[ia]
 	}
 	for i := range probs {
 		probs[i] /= Z

@@ -7,6 +7,7 @@ import (
 	"bitbucket.org/dtolpin/gocai/sto/vsmc"
 	"bitbucket.org/dtolpin/gocai/sto/vsmc/trace"
 	"bitbucket.org/dtolpin/gomlp/mlp"
+	. "bitbucket.org/dtolpin/infergo/dist"
 	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"
 	"flag"
@@ -122,13 +123,16 @@ func init() {
 
 // evaluate evaluates the guide,
 // collecting visits along the way.
-func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
+func evaluate(gw *gridworld.T, guide *vsmc.MLPGuide, visfname string) float64 {
 	probs := make([][][]float64, len(gw.Grid))
+	xtz := make([]float64, guide.Nx()+guide.Nt()+guide.Nz())
 	for i := range probs {
 		probs[i] = make([][]float64, len(gw.Grid[i]))
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
-			probs[i][j] = guide.Probs(state)
+			logits := guide.Logits(state, xtz)
+			probs[i][j] = make([]float64, len(logits))
+			D.SoftMax(logits, probs[i][j])
 		}
 	}
 

@@ -42,7 +42,7 @@ func (g *MLPGuide) Logits(
 	// to the uniform guide.
 	g.Forward(g.θ_, x, tz)
 	for i := range logits {
-		logits[i] -= z[i]
+		logits[i] += math.Log(3) - z[i]
 	}
 
 	return logits
@@ -54,8 +54,8 @@ func (g *MLPGuide) Probs(state []float64) (probs []float64) {
 
 	alpha := make([]float64, g.Nz())
 	probs = make([]float64, g.Nz())
-	for i := range logits {
-		alpha[i] = math.Exp(logits[i])
+	for ia := range logits {
+		alpha[ia] = math.Exp(logits[ia])
 	}
 	distmv.NewDirichlet(alpha, nil).Rand(probs)
 

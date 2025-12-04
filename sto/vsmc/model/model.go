@@ -16,8 +16,7 @@ import (
 // differentiation.
 type LtE trace.T // the data is the trace, so LtE is the
 
-// Observe computes the surrogate objective function
-// in the form
+// Observe computes the surrogate objective function as
 //
 //	logq(a_t|s_t)nograd(\sum_t^T logpy_t) + \sum_{t=1}^T logpy_t
 //
@@ -31,6 +30,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 	priorLogprob := -math.Log(float64(nActions))
 
 	var logits []float64
+	alpha := make([]float64, nActions)
 	logpys := make([]float64, nSteps)
 	logqs := make([]float64, nSteps)
 	logweights := make([]float64, nParticles)
@@ -38,12 +38,14 @@ func (m *LtE) Observe(allogits []float64) float64 {
 		for ip := range nParticles {
 			logweights[ip] += m.Rewards[is][ip]
 			logits, allogits = allogits[:nActions], allogits[nActions:]
-			if m.Proposed[is][ip] {
-				logZ := D.LogSumExp(logits)
-				logprob := logits[m.Actions[is][ip]] - logZ
-				logweights[ip] += m.Temp * (priorLogprob - logprob)
-				logqs[is] += logprob
+			for ia := range logits {
+				alpha[ia] = math.Exp(logits[ia])
 			}
+			if m.Proposed[is][ip] {
+				logqs[is] += Dir.Logp(alpha, m.AProbs[is][ip])
+			}
+			logprob := math.Log(m.AProbs[is][ip][m.Actions[is][ip]])
+			logweights[ip] += m.Temp * (priorLogprob - logprob)
 		}
 		if m.Resampled[is] {
 			logpys[is] = D.LogSumExp(logweights) -

@@ -1,3 +1,10 @@
+Thu  4 Dec 2025 13:33:30 IST
+DONE:
+	* stochastic VSMC appears to work well enough for publication.
+
+TODO:
+    * unit test for VSMC
+
 Wed  3 Dec 2025 10:59:13 IST
 TODO:
 	* What is the proposal and what is the randomness in sto/vsmc????

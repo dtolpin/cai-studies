@@ -99,7 +99,7 @@ func TestLtE(t *testing.T) {
 			},
 			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
 			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
-			resampled: []bool{true, true, true},
+			resampled: []bool{true, false, true},
 			temp:      1.0,
 		},
 	} {

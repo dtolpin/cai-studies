@@ -38,13 +38,13 @@ func (m *LtE) Observe(allogits []float64) float64 {
 		for ip := range nParticles {
 			logweights[ip] += m.Rewards[is][ip]
 			logits, allogits = allogits[:nActions], allogits[nActions:]
-			for ia := range logits {
-				alpha[ia] = math.Exp(logits[ia])
-			}
 			if m.Proposed[is][ip] {
 				// The variational distribution approximates
 				// the multinomial posterior over stochastic policies
 				// with Dirichlet.
+				for ia := range logits {
+					alpha[ia] = math.Exp(logits[ia])
+				}
 				logqs[is] += Dir.Logp(alpha, m.AProbs[is][ip])
 			}
 			// Unlike with deterministic policies, actions are always

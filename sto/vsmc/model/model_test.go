@@ -1,7 +1,7 @@
 package model
 
 import (
-	. "bitbucket.org/dtolpin/infergo/dist"
+	"gonum.org/v1/gonum/stat/distmv"
 	"math"
 	"math/rand"
 	"testing"
@@ -31,15 +31,19 @@ func logpy(
 	for ip := range nParticles {
 		w[ip] = 1.0
 	}
-	p := make([]float64, nActions)
+	alpha := make([]float64, nActions)
 	for is := range nSteps {
 		for ip := range nParticles {
 			w[ip] *= math.Exp(rewards[is][ip])
 			if proposed[is][ip] {
-				D.SoftMax(logits[is][ip], p)
-				w[ip] *= (1 / float64(nActions)) / p[actions[is][ip]]
-				qs[is] *= p[actions[is][ip]]
+				for ia := range logits[is][ip] {
+					alpha[ia] = math.Exp(logits[is][ip][ia])
+				}
+				qs[is] *= distmv.NewDirichlet(alpha, nil).Prob(
+					aprobs[is][ip])
 			}
+			w[ip] *= (1 / float64(nActions)) /
+				aprobs[is][ip][actions[is][ip]]
 		}
 		if resampled[is] {
 			W := 0.0
@@ -66,7 +70,6 @@ func logpy(
 }
 
 func TestLtE(t *testing.T) {
-	// t.Skip()
 	for _, c := range []struct {
 		logits    [][][]float64
 		proposed  [][]bool

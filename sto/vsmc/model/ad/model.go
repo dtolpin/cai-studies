@@ -2,8 +2,8 @@ package model
 
 import (
 	"bitbucket.org/dtolpin/gocai/sto/vsmc/trace"
-	"bitbucket.org/dtolpin/infergo/ad"
 	. "bitbucket.org/dtolpin/infergo/dist/ad"
+	"bitbucket.org/dtolpin/infergo/ad"
 	"math"
 )
 
@@ -44,10 +44,11 @@ func (m *LtE) Observe(allogits []float64) float64 {
 		for ip := range nParticles {
 			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], &m.Rewards[is][ip]))
 			logits, allogits = allogits[:nActions], allogits[nActions:]
-			for ia := range logits {
-				ad.Assignment(&alpha[ia], ad.Elemental(math.Exp, &logits[ia]))
-			}
 			if m.Proposed[is][ip] {
+
+				for ia := range logits {
+					ad.Assignment(&alpha[ia], ad.Elemental(math.Exp, &logits[ia]))
+				}
 				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], ad.Call(func(_ []float64) {
 					Dir.Logp(alpha, m.AProbs[is][ip])
 				}, 0)))

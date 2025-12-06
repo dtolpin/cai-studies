@@ -1,9 +1,16 @@
+Sat  6 Dec 2025 20:31:00 IST
+DONE
+	* unist test for stochastic VSMC
+
+TODO:
+	* Handcoded RDDL domain - academic advising?
+
 Thu  4 Dec 2025 13:33:30 IST
 DONE:
 	* stochastic VSMC appears to work well enough for publication.
 
 TODO:
-    * unit test for VSMC
+    * unit test for stochastic VSMC
 
 Wed  3 Dec 2025 10:59:13 IST
 TODO:

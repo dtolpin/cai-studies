@@ -53,11 +53,9 @@ func (g *MLPGuide) Probs(state []float64) (probs []float64) {
 	logits := g.Logits(state, xtz)
 
 	alpha := make([]float64, g.Nz())
-	probs = make([]float64, g.Nz())
 	for ia := range logits {
 		alpha[ia] = math.Exp(logits[ia])
 	}
-	distmv.NewDirichlet(alpha, nil).Rand(probs)
 
-	return probs
+	return distmv.NewDirichlet(alpha, nil).Rand(nil)
 }

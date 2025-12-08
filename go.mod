@@ -3,7 +3,7 @@ module bitbucket.org/dtolpin/gocai
 go 1.25
 
 require (
-	bitbucket.org/dtolpin/gomlp v0.2.0
+	bitbucket.org/dtolpin/gomlp v1.0.0
 	bitbucket.org/dtolpin/infergo v1.2.4
 	gonum.org/v1/gonum v0.16.0
 )

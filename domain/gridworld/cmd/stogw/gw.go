@@ -124,12 +124,10 @@ func init() {
 // evaluate evaluates the guide,
 // collecting visits along the way.
 func evaluate(gw *gridworld.T, guide *vsmc.MLPGuide, visfname string) float64 {
-	// For visualization of the policy, we compute the probs
-	// as normalized concentrations. The certainty is information
-	// is lost but hard to visualize anyway.
-	probs := make([][][]float64, len(gw.Grid))
-	for i := range probs {
-		probs[i] = make([][]float64, len(gw.Grid[i]))
+	// normalize all concentration vectors so that we can visualize
+	// uncertainty
+	Z := 0.0
+	for i := range gw.Grid {
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
 			alphas := guide.Alphas(state)
@@ -137,9 +135,21 @@ func evaluate(gw *gridworld.T, guide *vsmc.MLPGuide, visfname string) float64 {
 			for k := range alphas {
 				asum += alphas[k]
 			}
+			if Z < asum {
+				Z = asum
+			}
+		}
+	}
+
+	probs := make([][][]float64, len(gw.Grid))
+	for i := range gw.Grid {
+		probs[i] = make([][]float64, len(gw.Grid[i]))
+		for j := range gw.Grid[i] {
+			state := gw.LocToState(i, j)
+			alphas := guide.Alphas(state)
 			probs[i][j] = make([]float64, len(alphas))
 			for k := range probs[i][j] {
-				probs[i][j][k] = alphas[k] / asum
+				probs[i][j][k] = alphas[k] / Z
 			}
 		}
 	}

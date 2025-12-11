@@ -63,7 +63,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 		}
 	}
 
-	// Surrogate objective q·nograd(logpy) + logpy
+	// Surrogate objective logq·nograd(logpy) + logpy
 	pd := 0.0 // path derivative
 	sf := 0.0 // score function
 	for is_ := range nSteps {

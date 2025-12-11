@@ -14,7 +14,7 @@ func sample(ps []float64) int {
 	return sampleU(ps, rand.Float64())
 }
 
-// Unit-testable, memoizable randomness
+// Unit-testable
 func sampleU(ps []float64, u float64) int {
 	cum := 0.0
 	for i, p := range ps {
@@ -174,8 +174,8 @@ func (smc *SMC[K]) Sweep(
 				}
 				xCnt[ip][xckey] = cx + 1
 
-				// Transition memory is the only memory
-				// shared among all particles, hence the mutex.
+				// Transition memory is shared among all particles,
+				// hence the mutex.
 				xmkey := xMemKey[K]{skey, action, cx}
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {

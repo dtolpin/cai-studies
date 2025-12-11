@@ -154,8 +154,7 @@ func evaluate(gw *gridworld.T, guide *vsmc.MLPGuide, visfname string) float64 {
 		for range NSTEPS {
 			alphas := guide.Alphas(state)
 			aprobs := distmv.NewDirichlet(alphas, nil).Rand(nil)
-			sample := distuv.NewCategorical(aprobs, nil).Rand()
-			action := int(sample)
+			action := int(distuv.NewCategorical(aprobs, nil).Rand())
 			state_ := gw.Step(state, action)
 			er += gw.Reward(state, action, state_)
 			state = state_

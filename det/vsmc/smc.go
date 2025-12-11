@@ -37,11 +37,11 @@ type xCntKey[K comparable] struct {
 	a int
 }
 
-// (s, a, ix) -> s' (for all particles)
+// (s, a, cx) -> s' (for all particles)
 type xMemKey[K comparable] struct {
-	s K
-	a int
-	i int
+	s  K
+	a  int
+	cx int
 }
 
 type SMC[K comparable] struct { // input
@@ -138,22 +138,22 @@ func (smc *SMC[K]) Sweep(
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the
-				// ix'th transition from state through action
+				// cx'th transition from state through action
 				// must be the same in all particles.
 				var (
-					ix     int
+					cx     int
 					state_ []float64
 				)
 				xckey := xCntKey[K]{skey, action}
-				if ix, ok = xCnt[ip][xckey]; !ok {
-					ix = 0
-					xCnt[ip][xckey] = ix
+				if cx, ok = xCnt[ip][xckey]; !ok {
+					cx = 0
+					xCnt[ip][xckey] = cx
 				}
-				xCnt[ip][xckey] = ix + 1
+				xCnt[ip][xckey] = cx + 1
 
 				// Transition memory is the only memory
 				// shared among all particles, hence the mutex.
-				xmkey := xMemKey[K]{skey, action, ix}
+				xmkey := xMemKey[K]{skey, action, cx}
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {
 					state_ = smc.mdp.Step(state, action)

@@ -31,8 +31,8 @@ func resampleU(ps []float64, indices []int, u float64) {
 
 // Memoizer map keys
 type auMemKey[K comparable] struct {
-	s K
-	i int
+	s  K
+	cs int
 }
 
 // (s, a) -> transition index (per particle)
@@ -41,11 +41,11 @@ type xCntKey[K comparable] struct {
 	a int
 }
 
-// (s, a, ix) -> s' (for all particles)
+// (s, a, cx) -> s' (for all particles)
 type xMemKey[K comparable] struct {
-	s K
-	a int
-	i int
+	s  K
+	a  int
+	cx int
 }
 
 type SMC[K comparable] struct { // input
@@ -140,7 +140,7 @@ func (smc *SMC[K]) Sweep(
 				// than sampled.
 				var (
 					aprobs []float64
-					iv     int
+					cs     int
 					au     float64
 				)
 				if aprobs, ok = pMem[ip][skey]; !ok {
@@ -158,12 +158,12 @@ func (smc *SMC[K]) Sweep(
 				// in all particles: the choice on the is'th
 				// visit of the state must depend on the same
 				// random choice in all particles.
-				if iv, ok := auCnt[ip][skey]; !ok {
-					iv = 0
-					auCnt[ip][skey] = iv
+				if cs, ok := auCnt[ip][skey]; !ok {
+					cs = 0
+					auCnt[ip][skey] = cs
 				}
-				auCnt[ip][skey] = iv + 1
-				aukey := auMemKey[K]{skey, iv}
+				auCnt[ip][skey] = cs + 1
+				aukey := auMemKey[K]{skey, cs}
 				auMemMtx.Lock()
 				if au, ok = auMem[aukey]; !ok {
 					au = rand.Float64()
@@ -176,21 +176,21 @@ func (smc *SMC[K]) Sweep(
 				trace.Actions[is][ip] = action
 
 				// Transition to the next state with the same
-				// stochastic choices in all particles: the ix'th
+				// stochastic choices in all particles: the cx'th
 				// transition from the state through the action must
 				// be the same in all particles.
 				xckey := xCntKey[K]{skey, action}
 				var (
-					ix     int
+					cx     int
 					state_ []float64
 				)
-				if ix, ok = xCnt[ip][xckey]; !ok {
-					ix = 0
-					xCnt[ip][xckey] = ix
+				if cx, ok = xCnt[ip][xckey]; !ok {
+					cx = 0
+					xCnt[ip][xckey] = cx
 				}
-				xCnt[ip][xckey] = ix + 1
+				xCnt[ip][xckey] = cx + 1
 				// Transition memory is shared among all particles.
-				xmkey := xMemKey[K]{skey, action, ix}
+				xmkey := xMemKey[K]{skey, action, cx}
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {
 					state_ = smc.mdp.Step(state, action)

@@ -104,7 +104,6 @@ func (smc *SMC[K]) Sweep(
 		xCnt[ip] = make(map[xCntKey[K]]int)
 	}
 	xMem := make(map[xMemKey[K]][]float64) // transition memory
-	// xMem is the only map shared between particles.
 	var xMemMtx sync.Mutex
 
 	// Resampling aids

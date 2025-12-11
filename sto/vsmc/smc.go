@@ -50,7 +50,7 @@ func resampleU(ps []float64, indices []int, u float64) {
 
 // Guide is the policy guide
 type Guide interface {
-	// Alphas returns concentrations of Dirichlet
+	// Alphas returns concentrations of Dirichlet proposal
 	Alphas(state []float64) (alphas []float64)
 }
 

@@ -9,6 +9,24 @@ import (
 	"sync"
 )
 
+// Categorical sampling (for actions)
+func sample(ps []float64) int {
+	return sampleU(ps, rand.Float64())
+}
+
+// Unit-testable, memoizable randomness
+func sampleU(ps []float64, u float64) int {
+	cum := 0.0
+	for i, p := range ps {
+		cum += p
+		if u < cum {
+			return i
+		}
+	}
+
+	return len(ps) - 1 // rounding error or bug
+}
+
 // Systematic resampling (for particles)
 func resample(ps []float64, indices []int) {
 	resampleU(ps, indices, rand.Float64())
@@ -29,6 +47,13 @@ func resampleU(ps []float64, indices []int, u float64) {
 	}
 }
 
+// Guide is the policy guide. Given the state, the guide returns
+// action probability vector to sample an action at the given
+// state.
+type Guide interface {
+	Probs(state []float64) (probs []float64)
+}
+
 // Memoizer map keys
 
 // (s, a) -> transition index (per particle)
@@ -46,7 +71,7 @@ type xMemKey[K comparable] struct {
 
 type SMC[K comparable] struct { // input
 	mdp    simu.MDP[K]
-	guide  simu.Guide
+	guide  Guide
 	nSteps int
 
 	// Options
@@ -55,7 +80,7 @@ type SMC[K comparable] struct { // input
 
 func NewSMC[K comparable](
 	mdp simu.MDP[K],
-	guide simu.Guide,
+	guide Guide,
 	nSteps int,
 ) *SMC[K] {
 	smc := &SMC[K]{
@@ -119,15 +144,13 @@ func (smc *SMC[K]) Sweep(
 					proposed bool
 				)
 				// Each particle's policy is deterministic
-				// during inference, which is the default
-				// choice. Due to the Markovian property, a
-				// stochastic policy is a combination of
-				// deterministic policies, sampled at
-				// each step, during playback.
+				// during inference. If a particle visits
+				// the same state again, the same action is
+				// taken.
 				if action, ok = pMem[ip][skey]; !ok {
 					proposed = true
 					aprobs := smc.guide.Probs(state)
-					action = simu.Sample(aprobs)
+					action = sample(aprobs)
 					logprob = math.Log(aprobs[action])
 					pMem[ip][skey] = action
 				} else {

@@ -13,7 +13,6 @@ func logpy(
 	logits [][][]float64,
 	proposed [][]bool,
 	aprobs [][][]float64,
-	actions [][]int,
 	rewards [][]float64,
 	resampled []bool,
 	temp float64,
@@ -21,6 +20,12 @@ func logpy(
 	nSteps := len(logits)
 	nParticles := len(logits[0])
 	nActions := len(logits[0][0])
+
+	uAlpha := make([]float64, nActions)
+	for i := range uAlpha {
+		uAlpha[i] = 1.0
+	}
+
 	pys := make([]float64, nSteps)
 	qs := make([]float64, nSteps)
 	w := make([]float64, nParticles)
@@ -39,11 +44,11 @@ func logpy(
 				for ia := range logits[is][ip] {
 					alpha[ia] = math.Exp(logits[is][ip][ia])
 				}
-				qs[is] *= distmv.NewDirichlet(alpha, nil).Prob(
-					aprobs[is][ip])
+				ud := distmv.NewDirichlet(uAlpha, nil)
+				d := distmv.NewDirichlet(alpha, nil)
+				w[ip] *= ud.Prob(aprobs[is][ip]) / d.Prob(aprobs[is][ip])
+				qs[is] *= d.Prob(aprobs[is][ip])
 			}
-			w[ip] *= (1 / float64(nActions)) /
-				aprobs[is][ip][actions[is][ip]]
 		}
 		if resampled[is] {
 			W := 0.0
@@ -74,7 +79,6 @@ func TestLtE(t *testing.T) {
 		logits    [][][]float64
 		proposed  [][]bool
 		aprobs    [][][]float64
-		actions   [][]int
 		rewards   [][]float64
 		resampled []bool
 		temp      float64
@@ -83,7 +87,6 @@ func TestLtE(t *testing.T) {
 			logits:    [][][]float64{{{0, 0, 0}}},
 			proposed:  [][]bool{{true}},
 			aprobs:    [][][]float64{{{0.33, 0.33, 0.34}}},
-			actions:   [][]int{{1}},
 			rewards:   [][]float64{{0}},
 			resampled: []bool{true},
 			temp:      1.0,
@@ -100,7 +103,6 @@ func TestLtE(t *testing.T) {
 				{{0.25, 0.5, 0.5}, {0.8, 0.1, 0.1}},
 				{{0.3, 0.4, 0.3}, {0.1, 0.2, 0.7}},
 			},
-			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
 			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
 			resampled: []bool{true, false, true},
 			temp:      1.0,
@@ -119,7 +121,6 @@ func TestLtE(t *testing.T) {
 						for ia := range nActions {
 							c.logits[is][ip][ia] = rand.NormFloat64()
 						}
-						c.actions[is][ip] = rand.Intn(nActions)
 						c.rewards[is][ip] = rand.NormFloat64()
 					}
 				}
@@ -141,7 +142,6 @@ func TestLtE(t *testing.T) {
 				c.logits,
 				c.proposed,
 				c.aprobs,
-				c.actions,
 				c.rewards,
 				c.resampled,
 				c.temp)
@@ -149,7 +149,6 @@ func TestLtE(t *testing.T) {
 				nil,
 				c.proposed,
 				c.aprobs,
-				c.actions,
 				c.rewards,
 				c.resampled,
 				c.temp,

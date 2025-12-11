@@ -2,7 +2,6 @@ package vsmc
 
 import (
 	"bitbucket.org/dtolpin/gomlp/mlp"
-	"gonum.org/v1/gonum/stat/distmv"
 	"math"
 )
 
@@ -20,14 +19,27 @@ func NewMLPGuide(m *mlp.MLP) *MLPGuide {
 	// We want to start optimization from a uniform guide.  For this,
 	// we keep a copy of the initial parameters, and subtract the
 	// output with the initial parameters from the output with the
-	// current parameters in Logits().
+	// current parameters in logits().
 	θ_ := make([]float64, len(θ))
 	copy(θ_, θ)
 
 	return &MLPGuide{m, θ, θ_}
 }
 
-func (g *MLPGuide) Logits(
+func (g *MLPGuide) Alphas(
+	state []float64,
+) (alphas []float64) {
+	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
+	logits := g.logits(state, xtz)
+	alphas = make([]float64, len(logits))
+	for i := range logits {
+		alphas[i] = math.Exp(logits[i])
+	}
+
+	return alphas
+}
+
+func (g *MLPGuide) logits(
 	state []float64,
 	xtz []float64,
 ) (logits []float64) {
@@ -46,16 +58,4 @@ func (g *MLPGuide) Logits(
 	}
 
 	return logits
-}
-
-func (g *MLPGuide) Probs(state []float64) (probs []float64) {
-	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
-	logits := g.Logits(state, xtz)
-
-	alpha := make([]float64, g.Nz())
-	for ia := range logits {
-		alpha[ia] = math.Exp(logits[ia])
-	}
-
-	return distmv.NewDirichlet(alpha, nil).Rand(nil)
 }

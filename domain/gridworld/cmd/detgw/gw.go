@@ -5,12 +5,12 @@ import (
 	"bitbucket.org/dtolpin/gocai/det/vsmc/trace"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
-	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"gonum.org/v1/gonum/stat/distuv"
 	"image/png"
 	"log"
 	"os"
@@ -122,7 +122,7 @@ func init() {
 
 // evaluate evaluates the guide,
 // collecting visits along the way.
-func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
+func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 	probs := make([][][]float64, len(gw.Grid))
 	for i := range probs {
 		probs[i] = make([][]float64, len(gw.Grid[i]))
@@ -140,7 +140,8 @@ func evaluate(gw *gridworld.T, guide simu.Guide, visfname string) float64 {
 	for range MPARTICLES {
 		state := gw.S0
 		for range NSTEPS {
-			action := simu.Sample(guide.Probs(state))
+			aprobs := guide.Probs(state)
+			action := int(distuv.NewCategorical(aprobs, nil).Rand())
 			state_ := gw.Step(state, action)
 			er += gw.Reward(state, action, state_)
 			state = state_

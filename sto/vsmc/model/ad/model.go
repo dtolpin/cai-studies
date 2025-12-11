@@ -17,15 +17,19 @@ func (m *LtE) Observe(allogits []float64) float64 {
 	}
 	var nSteps int
 
-	nSteps = len(m.Actions)
+	nSteps = len(m.AProbs)
 	var nParticles int
 
-	nParticles = len(m.Actions[0])
+	nParticles = len(m.AProbs[0])
 	var nActions int
 
 	nActions = len(allogits) / (nSteps * nParticles)
-	var priorLogprob float64
-	ad.Assignment(&priorLogprob, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(nActions)))))
+	var uAlpha []float64
+
+	uAlpha = make([]float64, nActions)
+	for i := range uAlpha {
+		ad.Assignment(&uAlpha[i], ad.Value(1.0))
+	}
 
 	var logits []float64
 	var alpha []float64
@@ -49,13 +53,17 @@ func (m *LtE) Observe(allogits []float64) float64 {
 				for ia := range logits {
 					ad.Assignment(&alpha[ia], ad.Elemental(math.Exp, &logits[ia]))
 				}
-				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], ad.Call(func(_ []float64) {
+				var priorLogprob float64
+				ad.Assignment(&priorLogprob, ad.Call(func(_ []float64) {
+					Dir.Logp(uAlpha, m.AProbs[is][ip])
+				}, 0))
+				var logprob float64
+				ad.Assignment(&logprob, ad.Call(func(_ []float64) {
 					Dir.Logp(alpha, m.AProbs[is][ip])
-				}, 0)))
+				}, 0))
+				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], &logprob))
+				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpMul, &m.Temp, (ad.Arithmetic(ad.OpSub, &priorLogprob, &logprob)))))
 			}
-			var logprob float64
-			ad.Assignment(&logprob, ad.Elemental(math.Log, &m.AProbs[is][ip][m.Actions[is][ip]]))
-			ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpMul, &m.Temp, (ad.Arithmetic(ad.OpSub, &priorLogprob, &logprob)))))
 		}
 		if m.Resampled[is] {
 			ad.Assignment(&logpys[is], ad.Arithmetic(ad.OpSub, ad.Call(func(_ []float64) {

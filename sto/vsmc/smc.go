@@ -3,11 +3,30 @@ package vsmc
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/sto/vsmc/trace"
+	"gonum.org/v1/gonum/stat/distmv"
 	"math"
 	"math/rand"
 	"slices"
 	"sync"
 )
+
+// Categorical sampling (for actions)
+func sample(ps []float64) int {
+	return sampleU(ps, rand.Float64())
+}
+
+// Unit-testable, memoizable randomness
+func sampleU(ps []float64, u float64) int {
+	cum := 0.0
+	for i, p := range ps {
+		cum += p
+		if u < cum {
+			return i
+		}
+	}
+
+	return len(ps) - 1 // rounding error or bug
+}
 
 // Systematic resampling (for particles)
 func resample(ps []float64, indices []int) {
@@ -27,6 +46,12 @@ func resampleU(ps []float64, indices []int, u float64) {
 			cum += ps[i]
 		}
 	}
+}
+
+// Guide is the policy guide
+type Guide interface {
+	// Alphas returns concentrations of Dirichlet
+	Alphas(state []float64) (alphas []float64)
 }
 
 // Memoizer map keys
@@ -50,7 +75,7 @@ type xMemKey[K comparable] struct {
 
 type SMC[K comparable] struct { // input
 	mdp    simu.MDP[K]
-	guide  simu.Guide
+	guide  Guide
 	nSteps int
 
 	// Options
@@ -59,7 +84,7 @@ type SMC[K comparable] struct { // input
 
 func NewSMC[K comparable](
 	mdp simu.MDP[K],
-	guide simu.Guide,
+	guide Guide,
 	nSteps int,
 ) *SMC[K] {
 	smc := &SMC[K]{
@@ -82,10 +107,18 @@ func (smc *SMC[K]) Sweep(
 ) (logpy float64) {
 	trace.Temp = temp
 	nParticles := len(particles)
-	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
+
+	// Probability of drawing a policy from uniform dirichlet
+	// over action probs simplex
+	uAlpha := make([]float64, smc.mdp.NActions())
+	for i := range uAlpha {
+		uAlpha[i] = 1.0
+	}
+	udir := distmv.NewDirichlet(uAlpha, nil)
+	priorLogprob := udir.LogProb(udir.Rand(nil))
 
 	// Memories
-	// Actions
+	// Policies
 	pMem := make([]map[K][]float64, nParticles) // policy memories
 	for ip := range nParticles {
 		pMem[ip] = make(map[K][]float64)
@@ -126,7 +159,6 @@ func (smc *SMC[K]) Sweep(
 				var ok bool // memory hit, several times below
 
 				// Action selection
-
 				var (
 					action   int
 					logprob  float64
@@ -144,11 +176,13 @@ func (smc *SMC[K]) Sweep(
 				)
 				if aprobs, ok = pMem[ip][skey]; !ok {
 					proposed = true
-					aprobs = smc.guide.Probs(state)
+					alphas := smc.guide.Alphas(state)
+					d := distmv.NewDirichlet(alphas, nil)
+					aprobs = d.Rand(nil)
+					logprob = d.LogProb(aprobs)
 					pMem[ip][skey] = aprobs
 				} else {
 					proposed = false
-
 				}
 				trace.Proposed[is][ip] = proposed
 				trace.AProbs[is][ip] = aprobs
@@ -169,10 +203,7 @@ func (smc *SMC[K]) Sweep(
 					auMem[aukey] = au
 				}
 				auMemMtx.Unlock()
-				action = simu.SampleU(aprobs, au)
-				logprob = math.Log(aprobs[action])
-
-				trace.Actions[is][ip] = action
+				action = sampleU(aprobs, au)
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the cx'th
@@ -200,7 +231,10 @@ func (smc *SMC[K]) Sweep(
 				// Compute particle weight.
 				reward := smc.mdp.Reward(state, action, state_)
 				trace.Rewards[is][ip] = reward
-				plogws[ip] += reward + temp*(priorLogprob-logprob)
+				plogws[ip] += reward
+				if proposed {
+					plogws[ip] += temp * (priorLogprob - logprob)
+				}
 				particles[ip] = state_
 				wait <- true
 			}()

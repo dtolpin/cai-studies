@@ -24,10 +24,14 @@ type LtE trace.T // the data is the trace, so LtE is the
 // Using Stochastic Computation Graphs by John Schulman, Nicolas
 // Heess, Theophane Weber, Pieter Abbeel.
 func (m *LtE) Observe(allogits []float64) float64 {
-	nSteps := len(m.Actions)
-	nParticles := len(m.Actions[0])
+	nSteps := len(m.AProbs)
+	nParticles := len(m.AProbs[0])
 	nActions := len(allogits) / (nSteps * nParticles)
-	priorLogprob := -math.Log(float64(nActions))
+
+	uAlpha := make([]float64, nActions)
+	for i := range uAlpha {
+		uAlpha[i] = 1.0
+	}
 
 	var logits []float64
 	alpha := make([]float64, nActions)
@@ -45,12 +49,11 @@ func (m *LtE) Observe(allogits []float64) float64 {
 				for ia := range logits {
 					alpha[ia] = math.Exp(logits[ia])
 				}
-				logqs[is] += Dir.Logp(alpha, m.AProbs[is][ip])
+				priorLogprob := Dir.Logp(uAlpha, m.AProbs[is][ip])
+				logprob := Dir.Logp(alpha, m.AProbs[is][ip])
+				logqs[is] += logprob
+				logweights[ip] += m.Temp * (priorLogprob - logprob)
 			}
-			// Unlike with deterministic policies, actions are always
-			// sampled from SMC proposals.
-			logprob := math.Log(m.AProbs[is][ip][m.Actions[is][ip]])
-			logweights[ip] += m.Temp * (priorLogprob - logprob)
 		}
 		if m.Resampled[is] {
 			logpys[is] = D.LogSumExp(logweights) -

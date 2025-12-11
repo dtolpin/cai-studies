@@ -3,15 +3,15 @@ package main
 import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
-	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/sto/vsmc"
 	"bitbucket.org/dtolpin/gocai/sto/vsmc/trace"
 	"bitbucket.org/dtolpin/gomlp/mlp"
-	. "bitbucket.org/dtolpin/infergo/dist"
 	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"gonum.org/v1/gonum/stat/distmv"
+	"gonum.org/v1/gonum/stat/distuv"
 	"image/png"
 	"log"
 	"os"
@@ -124,15 +124,23 @@ func init() {
 // evaluate evaluates the guide,
 // collecting visits along the way.
 func evaluate(gw *gridworld.T, guide *vsmc.MLPGuide, visfname string) float64 {
+	// For visualization of the policy, we compute the probs
+	// as normalized concentrations. The certainty is information
+	// is lost but hard to visualize anyway.
 	probs := make([][][]float64, len(gw.Grid))
-	xtz := make([]float64, guide.Nx()+guide.Nt()+guide.Nz())
 	for i := range probs {
 		probs[i] = make([][]float64, len(gw.Grid[i]))
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
-			logits := guide.Logits(state, xtz)
-			probs[i][j] = make([]float64, len(logits))
-			D.SoftMax(logits, probs[i][j])
+			alphas := guide.Alphas(state)
+			asum := 0.0
+			for k := range alphas {
+				asum += alphas[k]
+			}
+			probs[i][j] = make([]float64, len(alphas))
+			for k := range probs[i][j] {
+				probs[i][j][k] = alphas[k] / asum
+			}
 		}
 	}
 
@@ -144,7 +152,10 @@ func evaluate(gw *gridworld.T, guide *vsmc.MLPGuide, visfname string) float64 {
 	for range MPARTICLES {
 		state := gw.S0
 		for range NSTEPS {
-			action := simu.Sample(guide.Probs(state))
+			alphas := guide.Alphas(state)
+			aprobs := distmv.NewDirichlet(alphas, nil).Rand(nil)
+			sample := distuv.NewCategorical(aprobs, nil).Rand()
+			action := int(sample)
 			state_ := gw.Step(state, action)
 			er += gw.Reward(state, action, state_)
 			state = state_

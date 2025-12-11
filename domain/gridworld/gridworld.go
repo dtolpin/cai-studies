@@ -2,6 +2,7 @@ package gridworld
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
+	"fmt"
 	"math"
 	"math/rand"
 )
@@ -166,7 +167,7 @@ func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 	case Down:
 		y -= gw.Dy
 	default:
-		panic("cannot happen")
+		panic(fmt.Sprintf("illegal action %d", action))
 	}
 	x = min(max(x, gw.Xmin), gw.Xmax)
 	y = min(max(y, gw.Ymin), gw.Ymax)

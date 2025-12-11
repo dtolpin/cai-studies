@@ -11,8 +11,8 @@ type MLPEvd struct {
 	trace *trace.T
 	guide *MLPGuide
 
-	xtz      []float64 // needs initialization
-	θ, allxt []float64 // do not need initialization
+	θ, allxt []float64
+	xtz      []float64
 }
 
 func NewMLPEvd(trace *trace.T, guide *MLPGuide) *MLPEvd {
@@ -31,7 +31,7 @@ func (e *MLPEvd) Observe(θ []float64) float64 {
 	var allogits []float64
 	for is := range e.trace.States {
 		for ip := range e.trace.States[is] {
-			logits := e.guide.Logits(e.trace.States[is][ip], e.xtz)
+			logits := e.guide.logits(e.trace.States[is][ip], e.xtz)
 			allogits = append(allogits, logits...)
 			e.allxt = append(e.allxt, xt...)
 		}

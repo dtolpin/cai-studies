@@ -18,7 +18,7 @@ type LtE trace.T // the data is the trace, so LtE is the
 
 // Observe computes the surrogate objective function as
 //
-//	logq(a_t|s_t)nograd(\sum_t^T logpy_t) + \sum_{t=1}^T logpy_t
+//	logq_t·nograd(\sum_t^T logpy_t) + logpy
 //
 // See https://arxiv.org/abs/1506.05254, Gradient Estimation
 // Using Stochastic Computation Graphs by John Schulman, Nicolas
@@ -38,10 +38,9 @@ func (m *LtE) Observe(allogits []float64) float64 {
 			logweights[ip] += m.Rewards[is][ip]
 			logits, allogits = allogits[:nActions], allogits[nActions:]
 			if m.Proposed[is][ip] {
-				// An action is sampled only on the first encounter
-				// of the state per particle; otherwise, the previously
-				// sampled action is reused because the inference is
-				// on deterministic policies.
+				// An action is sampled only on the first
+				// encounter of the state per particle; otherwise, the
+				// previously sampled action is reused.
 				logZ := D.LogSumExp(logits)
 				logprob := logits[m.Actions[is][ip]] - logZ
 				logweights[ip] += m.Temp * (priorLogprob - logprob)
@@ -57,6 +56,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 		}
 	}
 
+	// Surrogate objective q·nograd(logpy) + logpy
 	pd := 0.0 // path derivative
 	sf := 0.0 // score function
 	for is_ := range nSteps {

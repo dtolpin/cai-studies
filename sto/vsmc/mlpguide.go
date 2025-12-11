@@ -26,19 +26,6 @@ func NewMLPGuide(m *mlp.MLP) *MLPGuide {
 	return &MLPGuide{m, θ, θ_}
 }
 
-func (g *MLPGuide) Alphas(
-	state []float64,
-) (alphas []float64) {
-	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
-	logits := g.logits(state, xtz)
-	alphas = make([]float64, len(logits))
-	for i := range logits {
-		alphas[i] = math.Exp(logits[i])
-	}
-
-	return alphas
-}
-
 func (g *MLPGuide) logits(
 	state []float64,
 	xtz []float64,
@@ -58,4 +45,15 @@ func (g *MLPGuide) logits(
 	}
 
 	return logits
+}
+
+func (g *MLPGuide) Alphas(state []float64) (alphas []float64) {
+	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
+	logits := g.logits(state, xtz)
+	alphas = make([]float64, len(logits))
+	for i := range logits {
+		alphas[i] = math.Exp(logits[i])
+	}
+
+	return alphas
 }

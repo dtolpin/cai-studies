@@ -48,9 +48,10 @@ func resampleU(ps []float64, indices []int, u float64) {
 }
 
 // Guide is the policy guide. Given the state, the guide returns
-// action probability vector to sample an action at the given
+// the action probability vector to sample an action at the given
 // state.
 type Guide interface {
+	// Probs returns probabilities of categorical proposal
 	Probs(state []float64) (probs []float64)
 }
 
@@ -69,7 +70,8 @@ type xMemKey[K comparable] struct {
 	cx int
 }
 
-type SMC[K comparable] struct { // input
+// SMC is encapsulation of sequential Monte Carlo sweep
+type SMC[K comparable] struct {
 	mdp    simu.MDP[K]
 	guide  Guide
 	nSteps int
@@ -106,16 +108,18 @@ func (smc *SMC[K]) Sweep(
 	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
 
 	// Memories
+	// Policies
 	pMem := make([]map[K]int, nParticles) // policy memories
 	for ip := range nParticles {
 		pMem[ip] = make(map[K]int)
 	}
+
+	// Transitions
 	xCnt := make([]map[xCntKey[K]]int, nParticles) // transition counts
 	for ip := range nParticles {
 		xCnt[ip] = make(map[xCntKey[K]]int)
 	}
 	xMem := make(map[xMemKey[K]][]float64) // transition memory
-	// xMem is the only map shared between particles.
 	var xMemMtx sync.Mutex
 
 	// Resampling aids
@@ -143,10 +147,9 @@ func (smc *SMC[K]) Sweep(
 					logprob  float64
 					proposed bool
 				)
-				// Each particle's policy is deterministic
-				// during inference. If a particle visits
-				// the same state again, the same action is
-				// taken.
+				// Each particle's policy is deterministic.
+				// If a particle visits the same state again,
+				// the same action is taken.
 				if action, ok = pMem[ip][skey]; !ok {
 					proposed = true
 					aprobs := smc.guide.Probs(state)
@@ -160,9 +163,9 @@ func (smc *SMC[K]) Sweep(
 				trace.Actions[is][ip] = action
 
 				// Transition to the next state with the same
-				// stochastic choices in all particles: the
-				// cx'th transition from state through action
-				// must be the same in all particles.
+				// stochastic choices in all particles: the cx'th
+				// transition from the state through the action must
+				// be the same in all particles.
 				var (
 					cx     int
 					state_ []float64
@@ -174,8 +177,7 @@ func (smc *SMC[K]) Sweep(
 				}
 				xCnt[ip][xckey] = cx + 1
 
-				// Transition memory is shared among all particles,
-				// hence the mutex.
+				// Transition memory is shared among all particles.
 				xmkey := xMemKey[K]{skey, action, cx}
 				xMemMtx.Lock()
 				if state_, ok = xMem[xmkey]; !ok {
@@ -184,7 +186,7 @@ func (smc *SMC[K]) Sweep(
 				}
 				xMemMtx.Unlock()
 
-				// Compute particle weight.
+				// Compute particle weight
 				reward := smc.mdp.Reward(state, action, state_)
 				trace.Rewards[is][ip] = reward
 				plogws[ip] += reward

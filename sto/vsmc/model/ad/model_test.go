@@ -18,6 +18,12 @@ func logpy(
 	nSteps := len(logits)
 	nParticles := len(logits[0])
 	nActions := len(logits[0][0])
+
+	uAlpha := make([]float64, nActions)
+	for i := range uAlpha {
+		uAlpha[i] = 1.0
+	}
+
 	pys := make([]float64, nSteps)
 	qs := make([]float64, nSteps)
 	w := make([]float64, nParticles)
@@ -36,10 +42,11 @@ func logpy(
 				for ia := range logits[is][ip] {
 					alpha[ia] = math.Exp(logits[is][ip][ia])
 				}
-				qs[is] *= distmv.NewDirichlet(alpha, nil).Prob(
-					aprobs[is][ip])
+				ud := distmv.NewDirichlet(uAlpha, nil)
+				d := distmv.NewDirichlet(alpha, nil)
+				w[ip] *= ud.Prob(aprobs[is][ip]) / d.Prob(aprobs[is][ip])
+				qs[is] *= d.Prob(aprobs[is][ip])
 			}
-
 		}
 		if resampled[is] {
 			W := 0.0
@@ -66,7 +73,6 @@ func logpy(
 }
 
 func TestLtE(t *testing.T) {
-	t.Skip()
 	for _, c := range []struct {
 		logits    [][][]float64
 		proposed  [][]bool

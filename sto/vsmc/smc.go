@@ -48,7 +48,9 @@ func resampleU(ps []float64, indices []int, u float64) {
 	}
 }
 
-// Guide is the policy guide
+// Guide is the policy guide. Given the state, the guide returns
+// the Dirichlet concentration vector to sample action probabilities
+// at the given state.
 type Guide interface {
 	// Alphas returns concentrations of Dirichlet proposal
 	Alphas(state []float64) (alphas []float64)
@@ -73,7 +75,8 @@ type xMemKey[K comparable] struct {
 	cx int
 }
 
-type SMC[K comparable] struct { // input
+// SMC is encapsulation of sequential Monte Carlo sweep
+type SMC[K comparable] struct {
 	mdp    simu.MDP[K]
 	guide  Guide
 	nSteps int
@@ -158,22 +161,17 @@ func (smc *SMC[K]) Sweep(
 
 				var ok bool // memory hit, several times below
 
-				// Action selection
+				// Choose an action distribution for the current
+				// particle
 				var (
-					action   int
+					aprobs   []float64
 					logprob  float64
 					proposed bool
 				)
-
 				// Each particle's stochastic policy is fixed.
 				// If a particle visits the same state again,
 				// the action probabilities are reused rather
 				// than sampled.
-				var (
-					aprobs []float64
-					cs     int
-					au     float64
-				)
 				if aprobs, ok = pMem[ip][skey]; !ok {
 					proposed = true
 					alphas := smc.guide.Alphas(state)
@@ -188,14 +186,21 @@ func (smc *SMC[K]) Sweep(
 				trace.AProbs[is][ip] = aprobs
 
 				// Action selection with the same stochastic choices
-				// in all particles: the choice on the is'th
+				// in all particles: the choice on the cs'th
 				// visit of the state must depend on the same
 				// random choice in all particles.
+				var (
+					action int
+					cs     int
+					au     float64
+				)
 				if cs, ok := auCnt[ip][skey]; !ok {
 					cs = 0
 					auCnt[ip][skey] = cs
 				}
 				auCnt[ip][skey] = cs + 1
+
+				// Action randomness is shared among all particles.
 				aukey := auMemKey[K]{skey, cs}
 				auMemMtx.Lock()
 				if au, ok = auMem[aukey]; !ok {
@@ -209,16 +214,17 @@ func (smc *SMC[K]) Sweep(
 				// stochastic choices in all particles: the cx'th
 				// transition from the state through the action must
 				// be the same in all particles.
-				xckey := xCntKey[K]{skey, action}
 				var (
 					cx     int
 					state_ []float64
 				)
+				xckey := xCntKey[K]{skey, action}
 				if cx, ok = xCnt[ip][xckey]; !ok {
 					cx = 0
 					xCnt[ip][xckey] = cx
 				}
 				xCnt[ip][xckey] = cx + 1
+
 				// Transition memory is shared among all particles.
 				xmkey := xMemKey[K]{skey, action, cx}
 				xMemMtx.Lock()
@@ -228,7 +234,7 @@ func (smc *SMC[K]) Sweep(
 				}
 				xMemMtx.Unlock()
 
-				// Compute particle weight.
+				// Compute particle weight
 				reward := smc.mdp.Reward(state, action, state_)
 				trace.Rewards[is][ip] = reward
 				plogws[ip] += reward

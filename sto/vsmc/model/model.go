@@ -18,7 +18,7 @@ type LtE trace.T // the data is the trace, so LtE is the
 
 // Observe computes the surrogate objective function as
 //
-//	logq(a_t|s_t)nograd(\sum_t^T logpy_t) + \sum_{t=1}^T logpy_t
+//	logq_t·nograd(\sum_t^T logpy_t) + logpy
 //
 // See https://arxiv.org/abs/1506.05254, Gradient Estimation
 // Using Stochastic Computation Graphs by John Schulman, Nicolas
@@ -27,7 +27,6 @@ func (m *LtE) Observe(allogits []float64) float64 {
 	nSteps := len(m.AProbs)
 	nParticles := len(m.AProbs[0])
 	nActions := len(allogits) / (nSteps * nParticles)
-
 	uAlpha := make([]float64, nActions)
 	for i := range uAlpha {
 		uAlpha[i] = 1.0
@@ -43,9 +42,9 @@ func (m *LtE) Observe(allogits []float64) float64 {
 			logweights[ip] += m.Rewards[is][ip]
 			logits, allogits = allogits[:nActions], allogits[nActions:]
 			if m.Proposed[is][ip] {
-				// The variational distribution approximates
-				// the multinomial posterior over stochastic policies
-				// with Dirichlet.
+				// An action distribution is sampled only on the first
+				// encounter of the state per particle; otherwise, the
+				// previously sampled distribution is reused.
 				for ia := range logits {
 					alpha[ia] = math.Exp(logits[ia])
 				}

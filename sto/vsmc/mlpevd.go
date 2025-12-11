@@ -11,8 +11,8 @@ type MLPEvd struct {
 	trace *trace.T
 	guide *MLPGuide
 
-	θ, allxt []float64
-	xtz      []float64
+	xtz      []float64 // needs initialization
+	θ, allxt []float64 // do not need initialization
 }
 
 func NewMLPEvd(trace *trace.T, guide *MLPGuide) *MLPEvd {

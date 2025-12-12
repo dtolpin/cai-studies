@@ -58,16 +58,16 @@ type Guide interface {
 // Memoizer map keys
 
 // (s, a) -> transition index (per particle)
-type xCntKey[K comparable] struct {
+type tCntKey[K comparable] struct {
 	s K
 	a int
 }
 
-// (s, a, cx) -> s' (for all particles)
-type xMemKey[K comparable] struct {
+// (s, a, ct) -> s' (for all particles)
+type tMemKey[K comparable] struct {
 	s  K
 	a  int
-	cx int
+	ct int
 }
 
 // SMC is encapsulation of sequential Monte Carlo sweep
@@ -115,12 +115,12 @@ func (smc *SMC[K]) Sweep(
 	}
 
 	// Transitions
-	xCnt := make([]map[xCntKey[K]]int, nParticles) // transition counts
+	tCnt := make([]map[tCntKey[K]]int, nParticles) // transition counts
 	for ip := range nParticles {
-		xCnt[ip] = make(map[xCntKey[K]]int)
+		tCnt[ip] = make(map[tCntKey[K]]int)
 	}
-	xMem := make(map[xMemKey[K]][]float64) // transition memory
-	var xMemMtx sync.Mutex
+	tMem := make(map[tMemKey[K]][]float64) // transition memory
+	var tMemMtx sync.Mutex
 
 	// Resampling aids
 	plogws := make([]float64, nParticles)       // log weights
@@ -163,28 +163,28 @@ func (smc *SMC[K]) Sweep(
 				trace.Actions[is][ip] = action
 
 				// Transition to the next state with the same
-				// stochastic choices in all particles: the cx'th
+				// stochastic choices in all particles: the ct'th
 				// transition from the state through the action must
 				// be the same in all particles.
 				var (
-					cx     int
+					ct     int
 					state_ []float64
 				)
-				xckey := xCntKey[K]{skey, action}
-				if cx, ok = xCnt[ip][xckey]; !ok {
-					cx = 0
-					xCnt[ip][xckey] = cx
+				tckey := tCntKey[K]{skey, action}
+				if ct, ok = tCnt[ip][tckey]; !ok {
+					ct = 0
+					tCnt[ip][tckey] = ct
 				}
-				xCnt[ip][xckey] = cx + 1
+				tCnt[ip][tckey] = ct + 1
 
 				// Transition memory is shared among all particles.
-				xmkey := xMemKey[K]{skey, action, cx}
-				xMemMtx.Lock()
-				if state_, ok = xMem[xmkey]; !ok {
+				tmkey := tMemKey[K]{skey, action, ct}
+				tMemMtx.Lock()
+				if state_, ok = tMem[tmkey]; !ok {
 					state_ = smc.mdp.Step(state, action)
-					xMem[xmkey] = state_
+					tMem[tmkey] = state_
 				}
-				xMemMtx.Unlock()
+				tMemMtx.Unlock()
 
 				// Compute particle weight
 				reward := smc.mdp.Reward(state, action, state_)

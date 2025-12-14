@@ -45,6 +45,7 @@ var (
 	TEMP      = 1.0
 	ANNEALING = 1.0
 	MINESS    = 0.5
+	MIXTURE   = false
 
 	NLAYERS = 2
 	LRWIDTH = 32
@@ -85,6 +86,8 @@ func init() {
 		"annealing decay")
 	flag.Float64Var(&MINESS, "miness", MINESS,
 		"ESS to trigger SMC resampling")
+	flag.BoolVar(&MIXTURE, "mixture", MIXTURE,
+		"posterior over mixtures")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
@@ -264,6 +267,7 @@ func main() {
 	// SMC
 	smc := vsmc.NewSMC(gw, guide, NSTEPS)
 	smc.MinESS = MINESS
+	smc.Mixture = MIXTURE
 	particles := make([][]float64, NPARTICLES)
 	trace := trace.New(NSTEPS, NPARTICLES, gw.StateSize())
 

@@ -82,7 +82,8 @@ type SMC[K comparable] struct {
 	nSteps int
 
 	// Options
-	MinESS float64 // ESS to resample
+	MinESS  float64 // ESS to resample
+	Mixture bool    // posterior over mixtures of policies
 }
 
 func NewSMC[K comparable](
@@ -91,10 +92,11 @@ func NewSMC[K comparable](
 	nSteps int,
 ) *SMC[K] {
 	smc := &SMC[K]{
-		mdp:    mdp,
-		guide:  guide,
-		nSteps: nSteps,
-		MinESS: 1.,
+		mdp:     mdp,
+		guide:   guide,
+		nSteps:  nSteps,
+		MinESS:  1.,
+		Mixture: false,
 	}
 
 	return smc
@@ -171,8 +173,10 @@ func (smc *SMC[K]) Sweep(
 				// Each particle's stochastic policy is fixed.
 				// If a particle visits the same state again,
 				// the action probabilities are reused rather
-				// than sampled.
-				if aprobs, ok = pMem[ip][skey]; !ok {
+				// than sampled. However, if smc.Mixture is true,
+				// the posterior over mixtures of stochastic policies
+				// is inferred.
+				if aprobs, ok = pMem[ip][skey]; !ok || smc.Mixture {
 					proposed = true
 					alphas := smc.guide.Alphas(state)
 					d := distmv.NewDirichlet(alphas, nil)

@@ -1,10 +1,10 @@
 package main
 
 import (
-	"bitbucket.org/dtolpin/gocai/vsmc"
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
+	"bitbucket.org/dtolpin/gocai/vsmc"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/gomlp/mlp"
 	"bitbucket.org/dtolpin/infergo/infer"
 	"encoding/json"

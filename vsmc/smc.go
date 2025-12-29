@@ -1,8 +1,8 @@
 package vsmc
 
 import (
-	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/gocai/simu"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"math"
 	"math/rand"
 	"slices"

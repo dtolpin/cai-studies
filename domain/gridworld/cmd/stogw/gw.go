@@ -36,7 +36,7 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 1e-5
+	RATE     = 1e-4
 	DECAY    = 1.0
 
 	NPARTICLES = 5
@@ -44,6 +44,7 @@ var (
 	MPARTICLES = 10000
 
 	TEMP      = 1.0
+	UALPHA    = 0.0
 	ANNEALING = 1.0
 	MINESS    = 0.5
 	MIXTURE   = false
@@ -83,6 +84,8 @@ func init() {
 		"number of evaluation particles")
 	flag.Float64Var(&TEMP, "temp", TEMP,
 		"annealing temperature, between 0 and 1")
+	flag.Float64Var(&UALPHA, "ualpha", UALPHA,
+		"concentration of Dirichlet prior (default 1/NActions)")
 	flag.Float64Var(&ANNEALING, "annealing", ANNEALING,
 		"annealing decay")
 	flag.Float64Var(&MINESS, "miness", MINESS,
@@ -238,6 +241,9 @@ func main() {
 			flag.Args())
 	}
 
+	if UALPHA == 0.0 {
+		UALPHA = 1 / float64(gw.NActions())
+	}
 	if PSUCC != 0.0 {
 		gw.PSucc = PSUCC
 	}
@@ -322,7 +328,7 @@ func main() {
 		}
 		// We can run smc with an annealing schedule,
 		// in principle.
-		logpy := smc.Sweep(particles, temp, trace)
+		logpy := smc.Sweep(particles, temp, UALPHA, trace)
 		opt.Step(e, guide.Θ)
 
 		if iter == 0 {

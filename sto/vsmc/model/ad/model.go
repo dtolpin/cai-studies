@@ -28,7 +28,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 
 	uAlpha = make([]float64, nActions)
 	for i := range uAlpha {
-		ad.Assignment(&uAlpha[i], ad.Value(1.0))
+		ad.Assignment(&uAlpha[i], &m.UAlpha)
 	}
 
 	var logits []float64

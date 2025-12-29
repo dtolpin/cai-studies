@@ -16,6 +16,7 @@ func logpy(
 	rewards [][]float64,
 	resampled []bool,
 	temp float64,
+	ualpha float64,
 ) float64 {
 	nSteps := len(logits)
 	nParticles := len(logits[0])
@@ -23,7 +24,7 @@ func logpy(
 
 	uAlpha := make([]float64, nActions)
 	for i := range uAlpha {
-		uAlpha[i] = 1.0
+		uAlpha[i] = ualpha
 	}
 
 	pys := make([]float64, nSteps)
@@ -82,6 +83,7 @@ func TestLtE(t *testing.T) {
 		rewards   [][]float64
 		resampled []bool
 		temp      float64
+		ualpha    float64
 	}{
 		{ // 1x1x3
 			logits:    [][][]float64{{{0, 0, 0}}},
@@ -90,6 +92,7 @@ func TestLtE(t *testing.T) {
 			rewards:   [][]float64{{0}},
 			resampled: []bool{true},
 			temp:      1.0,
+			ualpha:    0.3,
 		},
 		{ // 3x2x3
 			logits: [][][]float64{
@@ -106,6 +109,7 @@ func TestLtE(t *testing.T) {
 			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
 			resampled: []bool{true, false, true},
 			temp:      1.0,
+			ualpha:    0.1,
 		},
 	} {
 		nSteps := len(c.logits)
@@ -144,7 +148,8 @@ func TestLtE(t *testing.T) {
 				c.aprobs,
 				c.rewards,
 				c.resampled,
-				c.temp)
+				c.temp,
+				c.ualpha)
 			logpyGot := (&LtE{
 				nil,
 				c.proposed,
@@ -152,6 +157,7 @@ func TestLtE(t *testing.T) {
 				c.rewards,
 				c.resampled,
 				c.temp,
+				c.ualpha,
 			}).Observe(x)
 			if math.Abs(logpyGot-logpyExp) > 1e-6 {
 				t.Errorf("expected %f, got %f", logpyExp, logpyGot)

@@ -8,6 +8,7 @@ type T struct {
 	Rewards   [][]float64
 	Resampled []bool
 	Temp      float64
+	UAlpha    float64
 }
 
 // NewTrace creates a Trace instance and allocates memory

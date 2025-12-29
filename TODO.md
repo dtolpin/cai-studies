@@ -1,3 +1,7 @@
+Sun 21 Dec 2025 01:47:31 IST
+TODO:
+	* Partial mixture
+
 Sat  6 Dec 2025 20:31:00 IST
 DONE
 	* unist test for stochastic VSMC

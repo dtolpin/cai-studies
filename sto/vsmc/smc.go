@@ -108,16 +108,18 @@ func NewSMC[K comparable](
 func (smc *SMC[K]) Sweep(
 	particles [][]float64,
 	temp float64,
+	ualpha float64,
 	trace *trace.T,
 ) (logpy float64) {
 	trace.Temp = temp
+	trace.UAlpha = ualpha
 	nParticles := len(particles)
 
 	// Probability of drawing a policy from uniform dirichlet
 	// over action probs simplex
 	uAlpha := make([]float64, smc.mdp.NActions())
 	for i := range uAlpha {
-		uAlpha[i] = 1.0
+		uAlpha[i] = ualpha
 	}
 	udir := distmv.NewDirichlet(uAlpha, nil)
 	priorLogprob := udir.LogProb(udir.Rand(nil))

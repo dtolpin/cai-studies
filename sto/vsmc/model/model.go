@@ -29,7 +29,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 	nActions := len(allogits) / (nSteps * nParticles)
 	uAlpha := make([]float64, nActions)
 	for i := range uAlpha {
-		uAlpha[i] = 1.0
+		uAlpha[i] = m.UAlpha
 	}
 
 	var logits []float64

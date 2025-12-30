@@ -39,8 +39,8 @@ var (
 	RATE     = 1e-4
 	DECAY    = 1.0
 
-	NPARTICLES = 5
-	NSTEPS     = 30
+	NPARTICLES = 10
+	NSTEPS     = 20
 	MPARTICLES = 10000
 
 	TEMP      = 1.0
@@ -49,12 +49,12 @@ var (
 	MINESS    = 0.5
 	MIXTURE   = false
 
-	NLAYERS = 2
+	NLAYERS = 3
 	LRWIDTH = 32
 
 	RSCALE = 1.0
 	PSUCC  = 0.0
-	L0     = &LocVar{0, 0}
+	L0     = &LocVar{-1, -1}
 
 	IMGPATH = "."
 
@@ -102,8 +102,7 @@ func init() {
 		"reward scale")
 	flag.Float64Var(&PSUCC, "psucc", PSUCC,
 		fmt.Sprintf("action success probability (default %.3f - take from instance)", PSUCC))
-	flag.Var(L0, "startloc",
-		fmt.Sprintf("initial location (default %v)", L0))
+	flag.Var(L0, "startloc", "initial location")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
 	flag.BoolVar(&SAVEGRID, "savegrid", SAVEGRID,
@@ -241,13 +240,17 @@ func main() {
 			flag.Args())
 	}
 
+	if L0.i == -1 && L0.j == -1 {
+		L0.i, L0.j = gw.StateToLoc(gw.S0)
+	} else {
+		gw.S0 = gw.LocToState(L0.i, L0.j)
+	}
 	if UALPHA == 0.0 {
 		UALPHA = 1 / float64(gw.NActions())
 	}
 	if PSUCC != 0.0 {
 		gw.PSucc = PSUCC
 	}
-	gw.S0 = gw.LocToState(L0.i, L0.j)
 
 	log.Printf("instance %s: %+v", name, *gw)
 	for j := range gw.Grid[0] {

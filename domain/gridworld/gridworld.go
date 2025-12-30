@@ -35,17 +35,17 @@ var (
 	rCell = map[int]float64{
 		Pavement: 0,
 		Meadow:   -0.1,
-		Dirt:     -0.2,
-		Wall:     -2,
+		Dirt:     -0.25,
+		Wall:     -1,
 		Swamp:    -0.5,
 		Goal:     1,
 	}
 
 	rAction = map[int]float64{
-		Right: -0.1,
-		Up:    -0.2,
-		Left:  -0.1,
-		Down:  -0.0,
+		Right: 0.05,
+		Up:    0.05,
+		Left:  0.0,
+		Down:  0.0,
 	}
 )
 

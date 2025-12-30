@@ -47,8 +47,8 @@ var (
 	MINESS    = 0.5
 	MIXTURE   = false
 
-	NLAYERS = 3
-	LRWIDTH = 32
+	NLAYERS = 6
+	LRWIDTH = 16
 
 	RSCALE = 1.0
 	PSUCC  = 0.0
@@ -145,6 +145,8 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 		for i := range pvisits {
 			pvisits[i] = make([]int, len(gw.Grid[i]))
 		}
+		i, j := gw.StateToLoc(state)
+		pvisits[i][j] = 1
 		for range NSTEPS {
 			aprobs := guide.Probs(state)
 			action := int(distuv.NewCategorical(aprobs, nil).Rand())

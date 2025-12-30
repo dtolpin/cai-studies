@@ -141,15 +141,23 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 	er := 0.0
 	for range MPARTICLES {
 		state := gw.S0
+		pvisits := make([][]int, len(gw.Grid))
+		for i := range pvisits {
+			pvisits[i] = make([]int, len(gw.Grid[i]))
+		}
 		for range NSTEPS {
 			aprobs := guide.Probs(state)
 			action := int(distuv.NewCategorical(aprobs, nil).Rand())
 			state_ := gw.Step(state, action)
 			er += gw.Reward(state, action, state_)
 			state = state_
-			x, y := gw.StateToLoc(state)
-			visits[x][y] += 1
-
+			i, j := gw.StateToLoc(state)
+			pvisits[i][j] = 1
+		}
+		for i := range visits {
+			for j := range visits[i] {
+				visits[i][j] += pvisits[i][j]
+			}
 		}
 	}
 	er /= float64(MPARTICLES)

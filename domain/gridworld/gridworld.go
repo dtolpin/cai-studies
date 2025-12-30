@@ -35,17 +35,17 @@ var (
 	rCell = map[int]float64{
 		Pavement: 0,
 		Meadow:   -0.1,
-		Dirt:     -0.25,
+		Dirt:     -0.0,
 		Wall:     -1,
-		Swamp:    -0.5,
-		Goal:     1,
+		Swamp:    -0.4,
+		Goal:     5,
 	}
 
 	rAction = map[int]float64{
-		Right: 0.05,
-		Up:    0.05,
-		Left:  0.0,
-		Down:  0.0,
+		Right: -0.1,
+		Up:    -0.1,
+		Left:  -0.1,
+		Down:  -0.1,
 	}
 )
 
@@ -115,6 +115,10 @@ func (gw *T) Reward(
 	action int,
 	state_ []float64,
 ) float64 {
+	if i, j := gw.StateToLoc(state); gw.Grid[i][j] == Goal {
+		// the goal reward is collected once
+		return 0
+	}
 	i_, j_ := gw.StateToLoc(state_)
 	r := rAction[action] + rCell[gw.Grid[i_][j_]]
 	return r * gw.RScale
@@ -129,6 +133,7 @@ func (gw *T) stepU(state []float64, action int, u, v float64) []float64 {
 	x, y := state[0], state[1]
 	if i, j := gw.StateToLoc(state); gw.Grid[i][j] == Goal ||
 		gw.Grid[i][j] == Swamp {
+		// goal and swamp are absorbing
 		return []float64{x, y}
 	}
 

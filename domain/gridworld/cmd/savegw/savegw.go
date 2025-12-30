@@ -20,7 +20,7 @@ func main() {
 	}
 	gw = gridworld.New(2, 1,
 		gridworld.Landscape{
-			gridworld.Goal:  {{1, 0}},
+			gridworld.Goal: {{1, 0}},
 		},
 		1,
 		1)

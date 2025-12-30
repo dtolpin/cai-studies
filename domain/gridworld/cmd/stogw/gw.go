@@ -64,7 +64,7 @@ var (
 
 func init() {
 	flag.Usage = func() {
-		fmt.Printf("gridworld [OPTIONS] [INSTANCE.json]\n")
+		fmt.Printf("stogw [OPTIONS] [INSTANCE.json]\n")
 		flag.PrintDefaults()
 	}
 

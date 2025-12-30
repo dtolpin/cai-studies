@@ -34,18 +34,18 @@ const (
 var (
 	rCell = map[int]float64{
 		Pavement: 0,
-		Meadow:   -0.1,
-		Dirt:     -0.0,
-		Wall:     -1,
-		Swamp:    -0.4,
+		Meadow:   -1,
+		Dirt:     -2,
+		Wall:     -3,
+		Swamp:    -1,
 		Goal:     5,
 	}
 
 	rAction = map[int]float64{
-		Right: -0.1,
-		Up:    -0.1,
-		Left:  -0.1,
-		Down:  -0.1,
+		Right: -1,
+		Up:    -1,
+		Left:  -1,
+		Down:  -1,
 	}
 )
 

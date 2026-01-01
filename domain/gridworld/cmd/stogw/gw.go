@@ -37,10 +37,10 @@ var (
 	NPLATEAU = 0
 	NWARMUP  = 100
 	RATE     = 1e-4
-	DECAY    = 1.0
+	DECAY    = 0.0
 
-	NPARTICLES = 10
 	NSTEPS     = 20
+	NPARTICLES = 0
 	MPARTICLES = 10000
 
 	TEMP      = 1.0
@@ -49,7 +49,7 @@ var (
 	MINESS    = 0.5
 	MIXTURE   = false
 
-	NLAYERS = 6
+	NLAYERS = 3
 	LRWIDTH = 16
 
 	RSCALE = 1.0
@@ -112,13 +112,16 @@ func init() {
 
 	flag.Parse()
 	if DECAY == 0 {
-		DECAY = 1.0 - 5.0/float64(NITER)
-	}
-	if ANNEALING == 0 {
-		ANNEALING = 1.0 - 5.0/float64(NITER)
+		DECAY = 1.0 - 2.0/float64(NITER)
 	}
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
+	}
+	if NPARTICLES == 0 {
+		NPARTICLES = NSTEPS
+	}
+	if ANNEALING == 0 {
+		ANNEALING = 1.0 - 2.0/float64(NITER)
 	}
 
 	flag.VisitAll(func(f *flag.Flag) {

@@ -11,6 +11,9 @@ import (
 	"flag"
 	"fmt"
 	"gonum.org/v1/gonum/stat/distuv"
+	"gonum.org/v1/plot"
+	"gonum.org/v1/plot/plotter"
+	"gonum.org/v1/plot/vg"
 	"image/png"
 	"log"
 	"os"
@@ -41,13 +44,14 @@ var (
 	NSTEPS     = 20
 	NPARTICLES = 0
 	MPARTICLES = 10000
+	MBINS      = 0
 
 	TEMP      = 1.0
 	ANNEALING = 1.0
 	MINESS    = 0.5
 	MIXTURE   = false
 
-	NLAYERS = 3
+	NLAYERS = 6
 	LRWIDTH = 16
 
 	RSCALE = 1.0
@@ -80,6 +84,8 @@ func init() {
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
 		"number of evaluation particles")
+	flag.IntVar(&MBINS, "mbins", MBINS,
+		"number of bins in the reward histogram")
 	flag.Float64Var(&TEMP, "temp", TEMP,
 		"annealing temperature, between 0 and 1")
 	flag.Float64Var(&ANNEALING, "annealing", ANNEALING,
@@ -108,7 +114,7 @@ func init() {
 
 	flag.Parse()
 	if DECAY == 0 {
-		DECAY = 1.0 - 2.0/float64(NITER)
+		DECAY = 1.0 - 3.0/float64(NITER)
 	}
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
@@ -116,8 +122,11 @@ func init() {
 	if NPARTICLES == 0 {
 		NPARTICLES = NSTEPS
 	}
+	if MBINS == 0 {
+		MBINS = MPARTICLES / 1000
+	}
 	if ANNEALING == 0 {
-		ANNEALING = 1.0 - 2.0/float64(NITER)
+		ANNEALING = 1.0 - 3.0/float64(NITER)
 	}
 
 	flag.VisitAll(func(f *flag.Flag) {
@@ -127,7 +136,7 @@ func init() {
 
 // evaluate evaluates the guide,
 // collecting visits along the way.
-func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
+func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 	probs := make([][][]float64, len(gw.Grid))
 	for i := range probs {
 		probs[i] = make([][]float64, len(gw.Grid[i]))
@@ -142,6 +151,7 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 		visits[i] = make([]int, len(gw.Grid[i]))
 	}
 	er := 0.0
+	rs := []float64{}
 	for range MPARTICLES {
 		state := gw.S0
 		pvisits := make([][]int, len(gw.Grid))
@@ -150,13 +160,14 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 		}
 		i, j := gw.StateToLoc(state)
 		pvisits[i][j] = 1
+		r := 0.0
 		for range NSTEPS {
 			// Should be aprobs := guide.Probs(state), but this way is
 			// much faster
 			aprobs := probs[i][j]
 			action := int(distuv.NewCategorical(aprobs, nil).Rand())
 			state_ := gw.Step(state, action)
-			er += gw.Reward(state, action, state_)
+			r += gw.Reward(state, action, state_)
 			state = state_
 			i, j := gw.StateToLoc(state)
 			pvisits[i][j] = 1
@@ -166,6 +177,9 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 				visits[i][j] += pvisits[i][j]
 			}
 		}
+		er += r
+		rs = append(rs, r)
+
 	}
 	er /= float64(MPARTICLES)
 	if RSCALE != 0 {
@@ -179,13 +193,42 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, visfname string) float64 {
 		img = render.Guide(img, probs)
 	}
 
-	imgFile, err := os.Create(visfname)
+	imgFile, err := os.Create(fname + "-visits.png")
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer imgFile.Close()
 
 	if err := png.Encode(imgFile, img); err != nil {
+		log.Fatal(err)
+	}
+
+	// Render reward histogram
+	p := plot.New()
+	p.X.Label.Text = "reward"
+	p.Y.Label.Text = "density"
+
+	hist, err := plotter.NewHist(plotter.Values(rs), MBINS)
+	if err != nil {
+		log.Fatal(err)
+	}
+	hist.Normalize(1.0)
+	p.Add(hist)
+
+	if err := p.Save(
+		6*vg.Inch, 4*vg.Inch, fname+"-rewards.png"); err != nil {
+		log.Fatal(err)
+	}
+
+	// Also save rewards in JSON
+	rsFile, err := os.Create(fname + "-rewards.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rsFile.Close()
+
+	rsEncoder := json.NewEncoder(rsFile)
+	if err := rsEncoder.Encode(rs); err != nil {
 		log.Fatal(err)
 	}
 
@@ -278,7 +321,7 @@ func main() {
 	guide := vsmc.NewMLPGuide(mlp.New(wids))
 
 	er := evaluate(gw, guide,
-		filepath.Join(IMGPATH, name+"-visits-initial.png"))
+		filepath.Join(IMGPATH, name+"-initial"))
 	log.Printf("initial expected reward: %.3f", er)
 
 	// Inference
@@ -329,7 +372,7 @@ func main() {
 		}
 		if (iter+1)%min(100, NITER/10) == 0 {
 			er := evaluate(gw, guide,
-				filepath.Join(IMGPATH, name+"-visits.png"))
+				filepath.Join(IMGPATH, name))
 			log.Printf(
 				"iter %d: plateau %d: E(logpy): %.3f Er: %.3f",
 				iter, plateau, Elogpy, er)
@@ -353,6 +396,6 @@ func main() {
 	copy(guide.Θ, θBest)
 
 	er = evaluate(gw, guide,
-		filepath.Join(IMGPATH, name+"-visits-final.png"))
+		filepath.Join(IMGPATH, name+"-final"))
 	log.Printf("final expected reward: %.3f", er)
 }

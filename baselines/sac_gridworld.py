@@ -15,6 +15,9 @@ import tyro
 from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 
+# Register Grid World environments
+import register_gridworld
+
 
 @dataclass
 class Args:
@@ -130,25 +133,6 @@ def linear_schedule(start_e: float, end_e: float, duration: int, t: int):
 
 
 if __name__ == "__main__":
-    import gymnasium as gym
-    from gridworld_gym import GridWorldEnv
-
-    gym.register(
-        id='GridWorld-v0',
-        entry_point='gridworld_gym:GridWorldEnv',
-        kwargs={
-            'width': 4,
-            'height': 4,
-            'landscape': {
-                3: [[1, 1], [2, 1], [1, 2], [2, 2]],  # Walls
-                5: [[3, 3]]  # Goal
-            },
-            'p_succ': 0.9,
-            'r_scale': 1.0,
-            'max_episode_steps': 20
-        }
-    )
-
     import stable_baselines3 as sb3
 
     if sb3.__version__ < "2.0":
@@ -243,9 +227,10 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
         # TRY NOT TO MODIFY: save data to reply buffer; handle `final_observation`
         real_next_obs = next_obs.copy()
-        for idx, trunc in enumerate(truncations):
-            if trunc:
-                real_next_obs[idx] = infos["final_observation"][idx]
+        if "final_observation" in infos:
+            for idx, trunc in enumerate(truncations):
+                if trunc:
+                    real_next_obs[idx] = infos["final_observation"][idx]
         rb.add(obs, real_next_obs, actions, rewards, terminations, infos)
 
         # TRY NOT TO MODIFY: CRUCIAL step easy to overlook
@@ -327,27 +312,6 @@ poetry run pip install "stable_baselines3==2.0.0a1"
         model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"
         torch.save((actor.state_dict(), qf1.state_dict(), qf2.state_dict()), model_path)
         print(f"model saved to {model_path}")
-        from cleanrl_utils.evals.sac_eval import evaluate
-
-        episodic_returns = evaluate(
-            model_path,
-            make_env,
-            args.env_id,
-            eval_episodes=10,
-            run_name=f"{run_name}-eval",
-            Model=(Actor, QNetwork),
-            device=device,
-            epsilon=0.05,
-        )
-        for idx, episodic_return in enumerate(episodic_returns):
-            writer.add_scalar("eval/episodic_return", episodic_return, idx)
-
-        if args.upload_model:
-            from cleanrl_utils.huggingface import push_to_hub
-
-            repo_name = f"{args.env_id}-{args.exp_name}-seed{args.seed}"
-            repo_id = f"{args.hf_entity}/{repo_name}" if args.hf_entity else repo_name
-            push_to_hub(args, episodic_returns, repo_id, "SAC", f"runs/{run_name}", f"videos/{run_name}-eval")
 
     envs.close()
     writer.close()

@@ -32,7 +32,7 @@ end
 
 # ╔═╡ 2ae8d217-fc95-4a6c-8ba8-541f239d5674
 begin
-	p = plot(legend=:topleft, xlabel="reward", ylabel="density", size=(600, 300))
+	p = plot(legend=:topleft, xlabel="reward", ylabel="density", size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	for (rf, label, ls) in REWARD_FILES
 		rs = load_rewards(rf)
 		density!(p, rs, bandwidth=1, ls=ls, lw=3, label=label)

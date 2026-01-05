@@ -35,28 +35,28 @@ func (l *LocVar) String() string {
 }
 
 var (
-	NITER    = 50000
+	NITER    = 100000
 	NPLATEAU = 0
 	NWARMUP  = 100
 	RATE     = 1e-4
-	DECAY    = 0.0
+	DECAY    = 0.0 // default, depends on NITER
 
 	NSTEPS     = 20
-	NPARTICLES = 0
+	NPARTICLES = 0 // default, depends on NSTEPS
 	MPARTICLES = 10000
-	MBINS      = 0
+	MBINS      = 0 // default, depends on MPARTICLES
 
 	TEMP      = 1.0
 	ANNEALING = 1.0
-	MINESS    = 0.5
+	MINESS    = 0.0  // default, depends on NPARTICLES
 	MIXTURE   = false
 
-	NLAYERS = 6
-	LRWIDTH = 16
+	NLAYERS = 3
+	LRWIDTH = 32
 
 	RSCALE = 1.0
-	PSUCC  = 0.0
-	L0     = &LocVar{-1, -1}
+	PSUCC  = 0.0             // default, taken from the instance
+	L0     = &LocVar{-1, -1} // default, taken from the instance
 
 	IMGPATH = "."
 
@@ -71,7 +71,7 @@ func init() {
 	}
 
 	flag.IntVar(&NITER, "niter", NITER,
-		"number of optimization iterations (default 1 - 1/niter)")
+		"number of optimization iterations")
 	flag.IntVar(&NPLATEAU, "nplateau", NPLATEAU,
 		"plateau size")
 	flag.IntVar(&NWARMUP, "nwarmup", NWARMUP,
@@ -103,7 +103,7 @@ func init() {
 	flag.Float64Var(&RSCALE, "rscale", RSCALE,
 		"reward scale")
 	flag.Float64Var(&PSUCC, "psucc", PSUCC,
-		fmt.Sprintf("action success probability (default %.3f - take from instance)", PSUCC))
+		fmt.Sprintf("action success probability", PSUCC))
 	flag.Var(L0, "startloc", "initial location")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
@@ -127,6 +127,9 @@ func init() {
 	}
 	if ANNEALING == 0 {
 		ANNEALING = 1.0 - 3.0/float64(NITER)
+	}
+	if MINESS == 0.0 {
+		MINESS = 2.0 / float64(NPARTICLES)
 	}
 
 	flag.VisitAll(func(f *flag.Flag) {

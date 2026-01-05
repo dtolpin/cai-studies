@@ -43,11 +43,19 @@ class Args:
     """whether to upload the saved model to huggingface"""
     hf_entity: str = ""
     """the user or org name of the model repository from the Hugging Face Hub"""
+    
+    # Early stopping arguments
+    early_stopping: bool = False
+    """whether to use early stopping based on mean episode return"""
+    early_stopping_threshold: float = 4.0
+    """mean return threshold for early stopping"""
+    early_stopping_patience: int = 10
+    """number of evaluations below threshold before stopping"""
 
     # Algorithm specific arguments
     env_id: str = "GridWorld-v0"
     """the id of the environment"""
-    total_timesteps: int = 1000000
+    total_timesteps: int = 100000
     """total timesteps of the experiments"""
     buffer_size: int = 100000
     """the replay memory buffer size"""
@@ -90,12 +98,15 @@ def make_env(env_id, seed, idx, capture_video, run_name):
 
 # ALGO LOGIC: initialize agent here:
 # NOTE: Separate Actor and Critics - not sharing encoder
+QW = 64
+AW = 64
+
 class QNetwork(nn.Module):
     def __init__(self, env):
         super().__init__()
-        self.fc1 = nn.Linear(np.array(env.single_observation_space.shape).prod(), 256)
-        self.fc2 = nn.Linear(256, 256)
-        self.fc3 = nn.Linear(256, env.single_action_space.n)
+        self.fc1 = nn.Linear(np.array(env.single_observation_space.shape).prod(), QW)
+        self.fc2 = nn.Linear(QW, QW)
+        self.fc3 = nn.Linear(QW, env.single_action_space.n)
 
     def forward(self, x):
         x = F.relu(self.fc1(x))
@@ -107,9 +118,9 @@ class QNetwork(nn.Module):
 class Actor(nn.Module):
     def __init__(self, env):
         super().__init__()
-        self.fc1 = nn.Linear(np.array(env.single_observation_space.shape).prod(), 256)
-        self.fc2 = nn.Linear(256, 256)
-        self.fc3 = nn.Linear(256, env.single_action_space.n)
+        self.fc1 = nn.Linear(np.array(env.single_observation_space.shape).prod(), AW)
+        self.fc2 = nn.Linear(AW, AW)
+        self.fc3 = nn.Linear(AW, env.single_action_space.n)
 
     def forward(self, x):
         x = F.relu(self.fc1(x))
@@ -205,6 +216,15 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
     # TRY NOT TO MODIFY: start the game
     obs, _ = envs.reset(seed=args.seed)
+    
+    # Track episode returns manually for progress reporting
+    recent_episode_returns = []
+    episode_rewards = np.zeros(envs.num_envs)
+    episode_lengths = np.zeros(envs.num_envs)
+    
+    # Early stopping tracking
+    best_mean_return = -float('inf')
+    evaluations_below_threshold = 0
     for global_step in range(args.total_timesteps):
         # ALGO LOGIC: put action logic here
         if global_step < args.learning_starts:
@@ -215,15 +235,27 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
         # TRY NOT TO MODIFY: execute the game and log data.
         next_obs, rewards, terminations, truncations, infos = envs.step(actions)
-
-        # TRY NOT TO MODIFY: record rewards for plotting purposes
-        if "final_info" in infos:
-            for info in infos["final_info"]:
-                if info and "episode" in info:
-                    print(f"global_step={global_step}, episodic_return={info['episode']['r']}")
-                    writer.add_scalar("charts/episodic_return", info["episode"]["r"], global_step)
-                    writer.add_scalar("charts/episodic_length", info["episode"]["l"], global_step)
-                    break
+        
+        # Manually track episode statistics
+        episode_rewards += rewards
+        episode_lengths += 1
+        
+        # Check for episode completion
+        for idx in range(envs.num_envs):
+            if terminations[idx] or truncations[idx]:
+                episode_return = episode_rewards[idx]
+                episode_length = episode_lengths[idx]
+                
+                recent_episode_returns.append(episode_return)
+                if len(recent_episode_returns) > 100:
+                    recent_episode_returns.pop(0)
+                
+                writer.add_scalar("charts/episodic_return", episode_return, global_step)
+                writer.add_scalar("charts/episodic_length", episode_length, global_step)
+                
+                # Reset counters for this environment
+                episode_rewards[idx] = 0
+                episode_lengths[idx] = 0
 
         # TRY NOT TO MODIFY: save data to reply buffer; handle `final_observation`
         real_next_obs = next_obs.copy()
@@ -264,6 +296,8 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
                 q_optimizer.zero_grad()
                 qf_loss.backward()
+                torch.nn.utils.clip_grad_norm_(
+                    list(qf1.parameters()) + list(qf2.parameters()), 1.0)
                 q_optimizer.step()
 
                 # ACTOR training
@@ -303,8 +337,54 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                 writer.add_scalar("losses/qf_loss", qf_loss.item() / 2.0, global_step)
                 writer.add_scalar("losses/actor_loss", actor_loss.item(), global_step)
                 writer.add_scalar("losses/alpha", alpha, global_step)
-                print("SPS:", int(global_step / (time.time() - start_time)))
-                writer.add_scalar("charts/SPS", int(global_step / (time.time() - start_time)), global_step)
+                
+                sps = int(global_step / (time.time() - start_time))
+                
+                # Print progress with mean episode return if available
+                if len(recent_episode_returns) > 0:
+                    mean_return = np.mean(recent_episode_returns)
+                    print(f"Step: {global_step:7d} | SPS: {sps:4d} | "
+                          f"Mean Return (last {len(recent_episode_returns)} eps): {mean_return:7.2f} | "
+                          f"Q-Loss: {qf_loss.item()/2.0:.4f} | "
+                          f"Q-Val: {qf1_a_values.mean().item():.4f}")
+                    writer.add_scalar("charts/mean_episodic_return", mean_return, global_step)
+                    
+                    # Early stopping check
+                    if args.early_stopping and len(recent_episode_returns) >= 50:
+                        if mean_return > best_mean_return:
+                            best_mean_return = mean_return
+                            evaluations_below_threshold = 0
+                        
+                        if mean_return >= args.early_stopping_threshold:
+                            print(f"\n{'='*60}")
+                            print(f"Early stopping: Mean return {mean_return:.2f} >= threshold {args.early_stopping_threshold:.2f}")
+                            print(f"Training complete at step {global_step}")
+                            print(f"{'='*60}\n")
+                            
+                            if args.save_model:
+                                model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"
+                                torch.save((actor.state_dict(), qf1.state_dict(), qf2.state_dict()), model_path)
+                                print(f"Model saved to {model_path}")
+                            
+                            envs.close()
+                            writer.close()
+                            exit(0)
+                        
+                        elif mean_return < args.early_stopping_threshold:
+                            evaluations_below_threshold += 1
+                            
+                            # Optional: stop if stuck below threshold for too long
+                            # if evaluations_below_threshold >= args.early_stopping_patience:
+                            #     print(f"\nEarly stopping: Performance stuck below threshold")
+                            #     break
+                else:
+                    print(f"Step: {global_step:7d} | SPS: {sps:4d} | "
+                          f"Q-Loss: {qf_loss.item()/2.0:.4f} | "
+                          f"Actor-Loss: {actor_loss.item():.4f} | "
+                          f"Alpha: {alpha:.4f} | "
+                          f"Q-Val: {qf1_a_values.mean().item():.4f}")
+                
+                writer.add_scalar("charts/SPS", sps, global_step)
                 if args.autotune:
                     writer.add_scalar("losses/alpha_loss", alpha_loss.item(), global_step)
 
@@ -312,6 +392,5 @@ poetry run pip install "stable_baselines3==2.0.0a1"
         model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"
         torch.save((actor.state_dict(), qf1.state_dict(), qf2.state_dict()), model_path)
         print(f"model saved to {model_path}")
-
     envs.close()
     writer.close()

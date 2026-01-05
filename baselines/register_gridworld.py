@@ -9,9 +9,24 @@ from gridworld_gym import GridWorldEnv
 def register_gridworld_envs():
     """Register all Grid World environment variants."""
     
-    # Basic 4x4 grid world with walls
+    
     gym.register(
-        id='GridWorld-v0',
+        id='GridWorld-2-v0',
+        entry_point='gridworld_gym:GridWorldEnv',
+        kwargs={
+            'width': 4,
+            'height': 4,
+            'landscape': {
+                5: [[3, 3]]  # Goal
+            },
+            'p_succ': 1.0,
+            'r_scale': 1.0,
+            'max_episode_steps': 100,
+        }
+    )
+
+    gym.register(
+        id='GridWorld-3-v0',
         entry_point='gridworld_gym:GridWorldEnv',
         kwargs={
             'width': 4,
@@ -20,25 +35,28 @@ def register_gridworld_envs():
                 3: [[1, 1], [2, 1], [1, 2], [2, 2]],  # Walls
                 5: [[3, 3]]  # Goal
             },
+            'p_succ': 1.0,
+            'r_scale': 10.0,
+            'max_episode_steps': 100,
+        }
+    )
+
+    gym.register(
+        id='GridWorld-4-v0',
+        entry_point='gridworld_gym:GridWorldEnv',
+        kwargs={
+            'width': 4,
+            'height': 4,
+            'landscape': {
+                3: [[0, 2], [0, 3], [1, 3], [2, 0], [3, 0], [3, 1]],  # Walls
+                5: [[3, 3]]  # Goal
+            },
             'p_succ': 0.9,
-            'r_scale': 1.0,
-            'max_episode_steps': 20,
+            'r_scale': 10.0,
+            'max_episode_steps': 100,
         }
     )
     
-    # Add more variants as needed
-    # gym.register(
-    #     id='GridWorld-Large-v0',
-    #     entry_point='gridworld_gym:GridWorldEnv',
-    #     kwargs={
-    #         'width': 8,
-    #         'height': 8,
-    #         'landscape': {...},
-    #         'p_succ': 0.9,
-    #         'r_scale': 1.0,
-    #         'max_episode_steps': 50,
-    #     }
-    # )
 
 
 def register_from_json(env_id: str, json_config: str, max_episode_steps: int = 20):

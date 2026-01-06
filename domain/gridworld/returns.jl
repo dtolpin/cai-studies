@@ -15,13 +15,13 @@ load_returns(path::String) = JSON.parsefile(path)
 
 # ╔═╡ 3fca63b7-ee2d-464b-b66d-239d63979f24
 md"""
-# Reward distributions 
+# Return distributions 
 """
 
 # ╔═╡ 1545b46f-7f81-4450-859a-9750affd34b7
 begin
 	DIR = "../../figures/"
-	REWARD_FILES = [
+	RETURN_FILES = [
 		(DIR*"gw-3-returns.json", "VSMC", :solid),            # our algorithm
 		(DIR*"gw-3-returns-vis.json", "VIS", :dash),          # no resampling
 		(DIR*"gw-3-returns-vsa-a.json", "VSA₁", :dashdot),    # single particle
@@ -33,7 +33,7 @@ end
 # ╔═╡ 2ae8d217-fc95-4a6c-8ba8-541f239d5674
 begin
 	p = plot(legend=:topleft, xlabel="reward", ylabel="density", size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-	for (rf, label, ls) in REWARD_FILES
+	for (rf, label, ls) in RETURN_FILES
 		rs = load_returns(rf)
 		density!(p, rs, bandwidth=1, ls=ls, lw=3, label=label)
 	end
@@ -1490,7 +1490,7 @@ version = "1.9.2+0"
 # ╔═╡ Cell order:
 # ╠═ac1991ba-e8c7-11f0-9d71-4fd958d93b8a
 # ╠═ec881405-45c3-4895-b5d6-9131af19368c
-# ╟─3fca63b7-ee2d-464b-b66d-239d63979f24
+# ╠═3fca63b7-ee2d-464b-b66d-239d63979f24
 # ╠═1545b46f-7f81-4450-859a-9750affd34b7
 # ╠═2ae8d217-fc95-4a6c-8ba8-541f239d5674
 # ╟─00000000-0000-0000-0000-000000000001

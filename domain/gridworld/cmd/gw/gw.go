@@ -85,7 +85,7 @@ func init() {
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
 		"number of evaluation particles")
 	flag.IntVar(&MBINS, "mbins", MBINS,
-		"number of bins in the reward histogram")
+		"number of bins in the return histogram")
 	flag.Float64Var(&TEMP, "temp", TEMP,
 		"annealing temperature, between 0 and 1")
 	flag.Float64Var(&ANNEALING, "annealing", ANNEALING,
@@ -206,9 +206,9 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 		log.Fatal(err)
 	}
 
-	// Render reward histogram
+	// Render return histogram
 	p := plot.New()
-	p.X.Label.Text = "reward"
+	p.X.Label.Text = "return"
 	p.Y.Label.Text = "density"
 
 	hist, err := plotter.NewHist(plotter.Values(rs), MBINS)
@@ -219,12 +219,12 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 	p.Add(hist)
 
 	if err := p.Save(
-		6*vg.Inch, 4*vg.Inch, fname+"-rewards.png"); err != nil {
+		6*vg.Inch, 4*vg.Inch, fname+"-returns.png"); err != nil {
 		log.Fatal(err)
 	}
 
-	// Also save rewards in JSON
-	rsFile, err := os.Create(fname + "-rewards.json")
+	// Also save returns in JSON
+	rsFile, err := os.Create(fname + "-returns.json")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -325,7 +325,7 @@ func main() {
 
 	er := evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-initial"))
-	log.Printf("initial expected reward: %.3f", er)
+	log.Printf("initial expected return: %.3f", er)
 
 	// Inference
 
@@ -400,5 +400,5 @@ func main() {
 
 	er = evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-final"))
-	log.Printf("final expected reward: %.3f", er)
+	log.Printf("final expected return: %.3f", er)
 }

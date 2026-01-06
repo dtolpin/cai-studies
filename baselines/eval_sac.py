@@ -17,7 +17,11 @@ def evaluate_policy(
     n_episodes: int = 10000,
     seed: int = 0,
     deterministic: bool = True,
-    device: str = "cuda"
+    device: str = "cuda",
+    xmin = -1,
+    dx = 1,
+    ymin = -1,
+    dy = 1,
 ):
     """
     Evaluate a trained SAC policy.
@@ -56,7 +60,11 @@ def evaluate_policy(
     actor.eval()
     
     # Collect episode returns
-    episode_returns = []
+    returns = []
+    adict = {}
+    vdict = {}
+    imax = -1
+    jmax = -1
     
     print(f"Evaluating policy for {n_episodes} episodes...")
     for episode in range(n_episodes):
@@ -76,19 +84,48 @@ def evaluate_policy(
                     # Stochastic action selection
                     action, _, _ = actor.get_action(obs_tensor)
                     action = action.cpu().numpy()[0]
+
+            i = int(round((obs[0] - xmin)/dx))
+            j = int(round((obs[1] - ymin)/dy))
+            if i > imax:
+                imax = i
+            if j > jmax:
+                jmax = j
+            if i not in vdict:
+                vdict[i] = {}
+                adict[i] = {}
+            if j not in vdict[i]:
+                vdict[i][j] = 0
+                adict[i][j] = torch.softmax(actor(obs_tensor), -1).tolist()
+            vdict[i][j] += 1
             
             obs, reward, terminated, truncated, _ = env.step(action)
             episode_return += reward
             done = terminated or truncated
+    
         
-        episode_returns.append(float(episode_return))
+        returns.append(float(episode_return))
         
         if (episode + 1) % 1000 == 0:
             print(f"Completed {episode + 1}/{n_episodes} episodes. "
-                  f"Mean return (last 1000): {np.mean(episode_returns[-1000:]):.2f}")
+                  f"Mean return (last 1000): {np.mean(returns[-1000:]):.2f}")
     
     env.close()
-    return episode_returns
+
+    visits = []
+    actions = []
+    for i in range(imax + 1):
+        visits.append([])
+        actions.append([])
+        for j in range(jmax + 1):
+            try:
+                visits[i].append(vdict[i][j])
+                actions[i].append(adict[i][j])
+            except KeyError:
+                visits[i].append(0)
+                actions[i].append([0.25, 0.25, 0.25, 0.25])
+
+    return returns, visits, actions
 
 
 def main():
@@ -107,23 +144,31 @@ def main():
                         help="Device to use (cuda or cpu)")
     parser.add_argument("--output", type=str, default="eval_results.json",
                         help="Output JSON file path")
+    parser.add_argument("--xmin", type=float, default=-0.75)
+    parser.add_argument("--dx", type=float, default=0.5)
+    parser.add_argument("--ymin", type=float, default=-0.75)
+    parser.add_argument("--dy", type=float, default=0.5)
     args = parser.parse_args()
     
     # Run evaluation
-    episode_returns = evaluate_policy(
+    returns, visits, actions = evaluate_policy(
         model_path=args.model_path,
         env_id=args.env_id,
         n_episodes=args.n_episodes,
         seed=args.seed,
         deterministic=args.deterministic,
-        device=args.device
+        device=args.device,
+        xmin=args.xmin,
+        dx=args.dx,
+        ymin=args.ymin,
+        dy=args.dy
     )
     
     # Compute statistics
-    mean_return = np.mean(episode_returns)
-    std_return = np.std(episode_returns)
-    min_return = np.min(episode_returns)
-    max_return = np.max(episode_returns)
+    mean_return = np.mean(returns)
+    std_return = np.std(returns)
+    min_return = np.min(returns)
+    max_return = np.max(returns)
     
     print(f"\n{'='*50}")
     print(f"Evaluation Results ({args.n_episodes} episodes):")
@@ -134,14 +179,19 @@ def main():
     print(f"{'='*50}\n")
     
     # Save results to JSON
-    results = episode_returns
-#	{
+    results = {
+        'returns': returns,
+        'visits': visits,
+        'actions': actions
+    }
+
+#   {
 #        "model_path": args.model_path,
 #        "env_id": args.env_id,
 #        "n_episodes": args.n_episodes,
 #        "seed": args.seed,
 #        "deterministic": args.deterministic,
-#        "episode_returns": episode_returns,
+#        "returns": returns,
 #        "statistics": {
 #            "mean": float(mean_return),
 #            "std": float(std_return),

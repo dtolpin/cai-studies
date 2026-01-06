@@ -306,7 +306,7 @@ func main() {
 
 	er := evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-visits-initial.png"))
-	log.Printf("initial expected reward: %.3f", er)
+	log.Printf("initial expected return: %.3f", er)
 
 	// Inference
 
@@ -381,5 +381,5 @@ func main() {
 
 	er = evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-visits-final.png"))
-	log.Printf("final expected reward: %.3f", er)
+	log.Printf("final expected return: %.3f", er)
 }

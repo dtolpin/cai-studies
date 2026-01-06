@@ -11,7 +11,7 @@ begin
 end
 
 # ╔═╡ ec881405-45c3-4895-b5d6-9131af19368c
-load_rewards(path::String) = JSON.parsefile(path)
+load_returns(path::String) = JSON.parsefile(path)
 
 # ╔═╡ 3fca63b7-ee2d-464b-b66d-239d63979f24
 md"""
@@ -22,11 +22,11 @@ md"""
 begin
 	DIR = "../../figures/"
 	REWARD_FILES = [
-		(DIR*"gw-3-rewards.json", "VSMC", :solid),            # our algorithm
-		(DIR*"gw-3-rewards-vis.json", "VIS", :dash),          # no resampling
-		(DIR*"gw-3-rewards-vsa-a.json", "VSA₁", :dashdot),    # single particle
-		(DIR*"gw-3-rewards-vsa-b.json", "VSA₂", :dashdotdot), # single particle, rare
-		(DIR*"gw-3-rewards-stochastic.json", "VSMC-S", :dot)]
+		(DIR*"gw-3-returns.json", "VSMC", :solid),            # our algorithm
+		(DIR*"gw-3-returns-vis.json", "VIS", :dash),          # no resampling
+		(DIR*"gw-3-returns-vsa-a.json", "VSA₁", :dashdot),    # single particle
+		(DIR*"gw-3-returns-vsa-b.json", "VSA₂", :dashdotdot), # single particle, rare
+		(DIR*"gw-3-returns-stochastic.json", "VSMC-S", :dot)]
 	    # VSMC without enforcing policy determinism
 end
 
@@ -34,11 +34,11 @@ end
 begin
 	p = plot(legend=:topleft, xlabel="reward", ylabel="density", size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	for (rf, label, ls) in REWARD_FILES
-		rs = load_rewards(rf)
+		rs = load_returns(rf)
 		density!(p, rs, bandwidth=1, ls=ls, lw=3, label=label)
 	end
-	savefig(p, DIR * "gw-3-rewards.png")
-	savefig(p, DIR * "gw-3-rewards.pdf")
+	savefig(p, DIR * "gw-3-returns.png")
+	savefig(p, DIR * "gw-3-returns.pdf")
 	p
 end
 

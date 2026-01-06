@@ -48,7 +48,7 @@ var (
 
 	TEMP      = 1.0
 	ANNEALING = 1.0
-	MINESS    = 0.0  // default, depends on NPARTICLES
+	MINESS    = 0.0 // default, depends on NPARTICLES
 	MIXTURE   = false
 
 	NLAYERS = 3

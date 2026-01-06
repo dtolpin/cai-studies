@@ -6,6 +6,7 @@ import argparse
 import numpy as np
 import torch
 import gymnasium as gym
+from gymnasium import spaces
 from gridworld_gym import GridWorldEnv
 from sac_gridworld import Actor
 
@@ -41,7 +42,6 @@ def evaluate_policy(
     device = torch.device(device if torch.cuda.is_available() else "cpu")
     
     # Create a dummy vectorized env just to get the shapes for Actor initialization
-    from gymnasium import spaces
     class DummyVecEnv:
         def __init__(self, env):
             self.single_observation_space = env.observation_space

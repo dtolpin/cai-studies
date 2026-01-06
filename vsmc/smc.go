@@ -90,7 +90,7 @@ func NewSMC[K comparable](
 		mdp:     mdp,
 		guide:   guide,
 		nSteps:  nSteps,
-		MinESS:  1.,
+		MinESS:  0.5,
 		Mixture: false,
 	}
 

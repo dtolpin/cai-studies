@@ -8,7 +8,7 @@ import torch
 import gymnasium as gym
 from gymnasium import spaces
 from gridworld_gym import GridWorldEnv
-from sac_gridworld import Actor
+from sac import Actor
 
 
 def evaluate_policy(
@@ -144,7 +144,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-path", type=str, required=True,
                         help="Path to saved model (.cleanrl_model file)")
-    parser.add_argument("--env-id", type=str, default="GridWorld-v0",
+    parser.add_argument("--env-id", type=str, default="GridWorld-3-v0",
                         help="Environment ID")
     parser.add_argument("--n-episodes", type=int, default=10000,
                         help="Number of episodes to evaluate")
@@ -200,21 +200,6 @@ def main():
         'actions': actions
     }
 
-#   {
-#        "model_path": args.model_path,
-#        "env_id": args.env_id,
-#        "n_episodes": args.n_episodes,
-#        "seed": args.seed,
-#        "deterministic": args.deterministic,
-#        "returns": returns,
-#        "statistics": {
-#            "mean": float(mean_return),
-#            "std": float(std_return),
-#            "min": float(min_return),
-#            "max": float(max_return)
-#        }
-#    }
-    
     with open(args.output, 'w') as f:
         json.dump(results, f, indent=2)
     

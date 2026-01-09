@@ -53,7 +53,7 @@ class Args:
     """number of evaluations below threshold before stopping"""
 
     # Algorithm specific arguments
-    env_id: str = "GridWorld-v0"
+    env_id: str = "GridWorld-3-v0"
     """the id of the environment"""
     total_timesteps: int = 100000
     """total timesteps of the experiments"""
@@ -98,8 +98,8 @@ def make_env(env_id, seed, idx, capture_video, run_name):
 
 # ALGO LOGIC: initialize agent here:
 # NOTE: Separate Actor and Critics - not sharing encoder
-QW = 64
-AW = 64
+QW = 256
+AW = 256
 
 class QNetwork(nn.Module):
     def __init__(self, env):
@@ -197,7 +197,7 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
     # Automatic entropy tuning
     if args.autotune:
-        target_entropy = -0.98 * np.log(1 / envs.single_action_space.n)
+        target_entropy = -0.6 * np.log(1 / envs.single_action_space.n)
         log_alpha = torch.zeros(1, requires_grad=True, device=device)
         alpha = log_alpha.exp().item()
         a_optimizer = optim.Adam([log_alpha], lr=args.q_lr, eps=1e-4)
@@ -247,7 +247,7 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                 episode_length = episode_lengths[idx]
                 
                 recent_episode_returns.append(episode_return)
-                if len(recent_episode_returns) > 100:
+                if len(recent_episode_returns) > 1000:
                     recent_episode_returns.pop(0)
                 
                 writer.add_scalar("charts/episodic_return", episode_return, global_step)

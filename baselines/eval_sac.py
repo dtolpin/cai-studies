@@ -71,8 +71,8 @@ def evaluate_policy(
         obs, _ = env.reset(seed=seed + episode)
         episode_return = 0.0
         done = False
-        
-        while not done:
+        evdict = {}
+        while True:
             # Get action from policy
             with torch.no_grad():
                 obs_tensor = torch.Tensor(obs).unsqueeze(0).to(device)
@@ -91,18 +91,29 @@ def evaluate_policy(
                 imax = i
             if j > jmax:
                 jmax = j
+            if i not in evdict:
+                evdict[i] = {}
             if i not in vdict:
                 vdict[i] = {}
                 adict[i] = {}
+            if j not in evdict[i]:
+                evdict[i][j] = 0
             if j not in vdict[i]:
                 vdict[i][j] = 0
-                adict[i][j] = torch.softmax(actor(obs_tensor), -1).tolist()
-            vdict[i][j] += 1
+                adict[i][j] = torch.softmax(
+                    actor(obs_tensor), -1).detach().cpu().numpy()[0].tolist()
+            evdict[i][j] = 1
+
+            if done:
+                break
             
             obs, reward, terminated, truncated, _ = env.step(action)
             episode_return += reward
             done = terminated or truncated
-    
+
+        for i in evdict.keys():
+            for j in evdict[i].keys():
+                vdict[i][j] += evdict[i][j]
         
         returns.append(float(episode_return))
         
@@ -114,14 +125,15 @@ def evaluate_policy(
 
     visits = []
     actions = []
+    assert imax==3 and jmax==3
     for i in range(imax + 1):
         visits.append([])
         actions.append([])
         for j in range(jmax + 1):
-            try:
+            if j in vdict[i]:
                 visits[i].append(vdict[i][j])
                 actions[i].append(adict[i][j])
-            except KeyError:
+            else:
                 visits[i].append(0)
                 actions[i].append([0.25, 0.25, 0.25, 0.25])
 
@@ -142,13 +154,16 @@ def main():
                         help="Use deterministic (greedy) action selection")
     parser.add_argument("--device", type=str, default="cuda",
                         help="Device to use (cuda or cpu)")
-    parser.add_argument("--output", type=str, default="eval_results.json",
+    parser.add_argument("--output", type=str, default=None,
                         help="Output JSON file path")
     parser.add_argument("--xmin", type=float, default=-0.75)
     parser.add_argument("--dx", type=float, default=0.5)
     parser.add_argument("--ymin", type=float, default=-0.75)
     parser.add_argument("--dy", type=float, default=0.5)
     args = parser.parse_args()
+
+    if args.output is None:
+        args.output = f"results_sac_{args.env_id}.json"
     
     # Run evaluation
     returns, visits, actions = evaluate_policy(

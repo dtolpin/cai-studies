@@ -36,6 +36,8 @@ R_ACTION = {
     DOWN: -0.1,
 }
 
+R_BUMP = 0
+
 
 class GridWorldEnv(gym.Env):
     """Grid World environment with Gymnasium interface."""
@@ -143,6 +145,8 @@ class GridWorldEnv(gym.Env):
         
         i_next, j_next = self.state_to_loc(next_state)
         r = R_ACTION[action] + R_CELL[self.grid[i_next, j_next]]
+        if i==i_next and j==j_next:
+            r += R_BUMP
         return r * self.r_scale
     
     def step(self, action: int) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:

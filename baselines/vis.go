@@ -3,12 +3,12 @@ package main
 import (
 	"bitbucket.org/dtolpin/gocai/domain/gridworld"
 	"bitbucket.org/dtolpin/gocai/domain/gridworld/render"
-	"path/filepath"
-	"flag"
 	"encoding/json"
+	"flag"
 	"image/png"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -17,16 +17,16 @@ func init() {
 }
 
 type results struct {
-	Returns []float64 `json:"returns"`
-	Visits [][]int    `json:"visits"`
+	Returns []float64     `json:"returns"`
+	Visits  [][]int       `json:"visits"`
 	Actions [][][]float64 `json:"actions"`
 }
 
 func main() {
 	var (
 		name string
-		r results
-		gw gridworld.T
+		r    results
+		gw   gridworld.T
 	)
 	switch flag.NArg() {
 	case 2:

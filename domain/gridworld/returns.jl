@@ -22,20 +22,37 @@ md"""
 begin
 	DIR = "../../figures/"
 	RETURN_FILES = [
-		(DIR*"gw-3-returns.json", "VSMC", :solid),            # our algorithm
-		(DIR*"gw-3-returns-vis.json", "VIS", :dash),          # no resampling
-		(DIR*"gw-3-returns-vsa-a.json", "VSA₁", :dashdot),    # single particle
-		(DIR*"gw-3-returns-vsa-b.json", "VSA₂", :dashdotdot), # single particle, rare
-		(DIR*"gw-3-returns-stochastic.json", "VSMC-S", :dot)]
-	    # VSMC without enforcing policy determinism
+		# our algorithm — VSMC
+		(DIR*"gw-3-returns-a.json", "VSMC", "#00C", :solid),
+		(DIR*"gw-3-returns-b.json", nothing, "#00C", :solid), 
+		(DIR*"gw-3-returns-c.json", nothing, "#00C", :solid),
+		(DIR*"gw-3-returns-d.json", nothing, "#00C", :solid),
+		(DIR*"gw-3-returns-e.json", nothing, "#00C", :solid),
+		
+		# no resampling — VIS
+		(DIR*"gw-3-returns-vis-a.json", "VIS", "#0C0", :dash),
+		(DIR*"gw-3-returns-vis-b.json", nothing, "#0C0", :dash),
+		(DIR*"gw-3-returns-vis-c.json", nothing, "#0C0", :dash),
+		(DIR*"gw-3-returns-vis-d.json", nothing, "#0C0", :dash),
+		(DIR*"gw-3-returns-vis-e.json", nothing, "#0C0", :dash),
+
+		# single particle — VSA
+		(DIR*"gw-3-returns-vsa-a.json", "VSA", "#C00", :dot),
+		(DIR*"gw-3-returns-vsa-b.json", nothing, "#C00", :dot), 
+		(DIR*"gw-3-returns-vsa-c.json", nothing, "#C00", :dot),
+		(DIR*"gw-3-returns-vsa-d.json", nothing, "#C00", :dot),
+		(DIR*"gw-3-returns-vsa-e.json", nothing, "#C00", :dot),
+		(DIR*"../3-returns.json", nothing, "#F66", :dot)
+	]
+	  
 end
 
 # ╔═╡ 2ae8d217-fc95-4a6c-8ba8-541f239d5674
 begin
 	p = plot(legend=:topleft, xlabel="reward", ylabel="density", size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-	for (rf, label, ls) in RETURN_FILES
+	for (rf, label, lc, ls) in RETURN_FILES
 		rs = load_returns(rf)
-		density!(p, rs, bandwidth=1, ls=ls, lw=3, label=label)
+		density!(p, rs, bandwidth=0.75, trim=true, lc=lc, ls=ls, lw=3, alpha=0.5, label=label)
 	end
 	savefig(p, DIR * "gw-3-returns.png")
 	savefig(p, DIR * "gw-3-returns.pdf")

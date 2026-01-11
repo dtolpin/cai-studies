@@ -42,7 +42,6 @@ begin
 		(DIR*"gw-3-returns-vsa-c.json", nothing, "#C00", :dot),
 		(DIR*"gw-3-returns-vsa-d.json", nothing, "#C00", :dot),
 		(DIR*"gw-3-returns-vsa-e.json", nothing, "#C00", :dot),
-		(DIR*"../3-returns.json", nothing, "#F66", :dot)
 	]
 	  
 end

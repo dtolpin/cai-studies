@@ -145,8 +145,8 @@ func NewInstance2(seed int64) *AcademicAdvisingMDP {
 		programReqs,
 		2,    // max-nondef-actions
 		40,   // horizon
-		0.99, // PRIOR_PROB_PASS_NO_PREREQ
-		0.99, // PRIOR_PROB_PASS
+		0.8,  // PRIOR_PROB_PASS_NO_PREREQ
+		0.2,  // PRIOR_PROB_PASS
 		-1.0, // COURSE_COST
 		-2.0, // COURSE_RETAKE_COST
 		-5.0, // PROGRAM_INCOMPLETE_PENALTY
@@ -191,8 +191,8 @@ func NewInstanceFromJSON(jsonData []byte, seed int64) (*AcademicAdvisingMDP, err
 		programReqs,
 		instanceConfig.MaxNondefActions,
 		instanceConfig.MaxHorizon,
-		0.99, // PRIOR_PROB_PASS_NO_PREREQ (default)
-		0.99, // PRIOR_PROB_PASS (default)
+		0.8,  // PRIOR_PROB_PASS_NO_PREREQ (default)
+		0.2,  // PRIOR_PROB_PASS (default)
 		-1.0, // COURSE_COST (default)
 		-2.0, // COURSE_RETAKE_COST (default)
 		-5.0, // PROGRAM_INCOMPLETE_PENALTY (default)

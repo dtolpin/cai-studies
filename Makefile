@@ -3,7 +3,8 @@ all: build
 TESTPACKAGES=simu \
 	vsmc vsmc/model vsmc/trace \
 	sto/vsmc sto/vsmc/model sto/vsmc/trace \
-	domain/gridworld domain/gridworld/render
+	domain/gridworld domain/gridworld/render \
+	domain/advising
 PACKAGES=$(TESTPACKGES) vsmc/model/ad
 
 GO=go

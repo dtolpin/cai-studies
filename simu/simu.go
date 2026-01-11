@@ -8,7 +8,7 @@ type MDP[K comparable] interface {
 	// Step returns the next (stochastically drawn)
 	// state after applying action action in state state.
 	Step(state []float64, action int) (state_ []float64)
-	// SKey returns action bijective key for the state
+	// SKey returns bijective key for the state
 	SKey(state []float64) K
 
 	StateSize() int

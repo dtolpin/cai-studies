@@ -7,6 +7,8 @@ TESTPACKAGES=simu \
 	domain/advising
 PACKAGES=$(TESTPACKGES) vsmc/model/ad
 
+.PHONY: fmt build test clean
+
 GO=go
 
 fmt:
@@ -15,6 +17,7 @@ fmt:
 build: test
 	go build ./domain/gridworld/cmd/gw/
 	go build ./domain/gridworld/cmd/stogw/
+	go build ./domain/advising/cmd/aa/
 
 test: vsmc/model/ad/model.go sto/vsmc/model/ad/model.go
 	for package in $(TESTPACKAGES); do $(GO) test ./$$package; done
@@ -24,9 +27,6 @@ vsmc/model/ad/model.go: vsmc/model/model.go
 
 sto/vsmc/model/ad/model.go: sto/vsmc/model/model.go
 	deriv sto/vsmc/model
-
-gridworld:
-	go build $<
 
 clean:
 	rm -f vsmc/model/ad/*.go sto/vsmc/model/ad/*.go

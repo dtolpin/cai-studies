@@ -10,7 +10,8 @@ type MDP[K comparable] interface {
 	Step(state []float64, action int) (state_ []float64)
 	// SKey returns bijective key for the state
 	SKey(state []float64) K
-
+	// S0 returns the initial state
 	StateSize() int
+	// NActions returns the number of actions
 	NActions() int
 }

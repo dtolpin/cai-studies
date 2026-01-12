@@ -315,11 +315,11 @@ func main() {
 
 	// Guide
 	var wids []int
-	wids = append(wids, gridworld.StateSize)
+	wids = append(wids, gw.StateSize())
 	for range NLAYERS {
 		wids = append(wids, LRWIDTH)
 	}
-	wids = append(wids, gridworld.NActions)
+	wids = append(wids, gw.NActions())
 	log.Printf("wids = %d", wids)
 	guide := vsmc.NewMLPGuide(mlp.New(wids))
 

@@ -14,6 +14,7 @@ func TestMakeActions(t *testing.T) {
 		{3, 2, 7},
 		{4, 3, 15},
 		{4, 4, 16},
+		{5, 2, 16},
 	} {
 		actions := makeActions(c.nCourses, c.maxActions)
 		t.Log(actions)

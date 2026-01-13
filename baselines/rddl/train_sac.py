@@ -245,7 +245,7 @@ def train_sac(
             b_rewards = torch.FloatTensor(rb_rewards[indices]).to(device)
             b_next_obs = torch.FloatTensor(rb_next_obs[indices]).to(device)
             b_dones = torch.FloatTensor(rb_dones[indices]).to(device)
-            
+
             # Update critics
             with torch.no_grad():
                 next_logits = agent.actor(b_next_obs)
@@ -359,5 +359,7 @@ if __name__ == "__main__":
         domain_path=args.domain_path,
         instance_path=args.instance_path,
         total_timesteps=args.total_timesteps,
-        seed=args.seed
+        seed=args.seed,
+		alpha=args.alpha,
+		autotune=args.autotune
     )

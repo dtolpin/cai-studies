@@ -362,8 +362,6 @@ func main() {
 		for ip := range particles {
 			particles[ip] = gw.S0
 		}
-		// We can run smc with an annealing schedule,
-		// in principle.
 		logpy := smc.Sweep(particles, temp, trace)
 		opt.Step(e, guide.Θ)
 

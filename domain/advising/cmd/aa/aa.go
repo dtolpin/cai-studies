@@ -219,12 +219,13 @@ func main() {
 	ElogpyBest := 0.0
 	plateau := 0
 	s0 := make([]float64, aa.StateSize())
+	for i := range s0 {
+		s0[i] = -1
+	}
 	for iter := range NITER {
 		for ip := range particles {
 			particles[ip] = s0
 		}
-		// We can run smc with an annealing schedule,
-		// in principle.
 		logpy := smc.Sweep(particles, temp, trace)
 		opt.Step(e, guide.Θ)
 

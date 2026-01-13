@@ -1,0 +1,265 @@
+package main
+
+import (
+	"bitbucket.org/dtolpin/gocai/domain/advising"
+	"bitbucket.org/dtolpin/gocai/vsmc"
+	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	"bitbucket.org/dtolpin/gomlp/mlp"
+	"bitbucket.org/dtolpin/infergo/infer"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"gonum.org/v1/gonum/stat/distuv"
+	"gonum.org/v1/plot"
+	"gonum.org/v1/plot/plotter"
+	"gonum.org/v1/plot/vg"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+var (
+	NITER    = 50000
+	NPLATEAU = 0
+	NWARMUP  = 100
+	RATE     = 3e-4
+	DECAY    = 0.0 // default, depends on NITER
+
+	NSTEPS     = 40
+	NPARTICLES = 10
+	MPARTICLES = 1000
+	MBINS      = 20
+
+	TEMP      = 1.0
+	ANNEALING = 1.0
+	MINESS    = 0.2
+	MIXTURE   = false
+
+	NLAYERS = 2
+	LRWIDTH = 64
+
+	IMGPATH = "."
+)
+
+func init() {
+	flag.Usage = func() {
+		fmt.Printf("aa [OPTIONS] [INSTANCE.json]\n")
+		flag.PrintDefaults()
+	}
+
+	flag.IntVar(&NITER, "niter", NITER,
+		"number of optimization iterations")
+	flag.IntVar(&NPLATEAU, "nplateau", NPLATEAU,
+		"plateau size")
+	flag.IntVar(&NWARMUP, "nwarmup", NWARMUP,
+		"plateau warmup")
+	flag.Float64Var(&RATE, "rate", RATE,
+		"learning rate")
+	flag.Float64Var(&DECAY, "decay", DECAY,
+		"learning rate decay")
+	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
+		"number of SMC particles")
+	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
+		"number of evaluation particles")
+	flag.IntVar(&MBINS, "mbins", MBINS,
+		"number of bins in the return histogram")
+	flag.Float64Var(&TEMP, "temp", TEMP,
+		"annealing temperature, between 0 and 1")
+	flag.Float64Var(&ANNEALING, "annealing", ANNEALING,
+		"annealing decay")
+	flag.Float64Var(&MINESS, "miness", MINESS,
+		"ESS to trigger SMC resampling")
+	flag.BoolVar(&MIXTURE, "mixture", MIXTURE,
+		"posterior over mixtures")
+	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
+		"number of MDP steps")
+	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
+		"number of hidden layers in policy MLP")
+	flag.IntVar(&LRWIDTH, "lrwidth", LRWIDTH,
+		"hidden layer width of policy MLP")
+	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
+		"path to instance renditions")
+
+	flag.Parse()
+	if DECAY == 0 {
+		DECAY = 1.0 - 3.0/float64(NITER)
+	}
+	if NPLATEAU == 0 {
+		NPLATEAU = NITER
+	}
+	if ANNEALING == 0 {
+		ANNEALING = 1.0 - 3.0/float64(NITER)
+	}
+
+	flag.VisitAll(func(f *flag.Flag) {
+		fmt.Printf("-%s=%v (%v)\n", f.Name, f.Value, f.DefValue)
+	})
+}
+
+// evaluate evaluates the guide
+func evaluate(aa *advising.T, guide vsmc.Guide, mparticles, horizon int, fname string) float64 {
+	er := 0.0
+	rs := []float64{}
+	s0 := make([]float64, aa.StateSize())
+	for range mparticles {
+		state := s0
+		r := 0.0
+		for range horizon {
+			aprobs := guide.Probs(state)
+			action := int(distuv.NewCategorical(aprobs, nil).Rand())
+			state_ := aa.Step(state, action)
+			r += aa.Reward(state, action, state_)
+			state = state_
+		}
+		er += r
+		rs = append(rs, r)
+
+	}
+	er /= float64(mparticles)
+
+	// Render return histogram
+	p := plot.New()
+	p.X.Label.Text = "return"
+	p.Y.Label.Text = "density"
+
+	hist, err := plotter.NewHist(plotter.Values(rs), MBINS)
+	if err != nil {
+		log.Fatal(err)
+	}
+	hist.Normalize(1.0)
+	p.Add(hist)
+
+	if err := p.Save(
+		6*vg.Inch, 4*vg.Inch, fname+"-returns.png"); err != nil {
+		log.Fatal(err)
+	}
+
+	// Also save returns in JSON
+	rsFile, err := os.Create(fname + "-returns.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rsFile.Close()
+
+	rsEncoder := json.NewEncoder(rsFile)
+	if err := rsEncoder.Encode(rs); err != nil {
+		log.Fatal(err)
+	}
+
+	return er
+}
+
+func main() {
+	if flag.NArg() != 1 {
+		log.Fatalf("Expected 1 positional argument, got %d: %v",
+			flag.NArg(), flag.Args())
+	}
+	fname := flag.Arg(0)
+	name := strings.TrimSuffix(filepath.Base(fname), filepath.Ext(fname))
+	ins := &advising.Instance{}
+	file, err := os.Open(fname)
+	if err != nil {
+		log.Fatalf("failed to open '%s': %v", fname, err)
+	}
+	defer file.Close()
+
+	decoder := json.NewDecoder(file)
+	if err := decoder.Decode(ins); err != nil {
+		log.Fatalf("failed to decode JSON: %v", err)
+	}
+
+	aa := advising.New(ins)
+
+	log.Printf("instance %s: %+v", name, *aa)
+
+	// Guide
+	var wids []int
+	wids = append(wids, aa.StateSize())
+	for range NLAYERS {
+		wids = append(wids, LRWIDTH)
+	}
+	wids = append(wids, aa.NActions())
+	log.Printf("wids = %d", wids)
+	guide := vsmc.NewMLPGuide(mlp.New(wids))
+
+	er := evaluate(aa, guide, MPARTICLES, ins.Horizon,
+		filepath.Join(IMGPATH, name+"-initial"))
+	log.Printf("initial expected return: %.3f", er)
+
+	// Inference
+
+	// SMC
+	smc := vsmc.NewSMC(aa, guide, NSTEPS)
+	smc.MinESS = MINESS
+	smc.Mixture = MIXTURE
+	particles := make([][]float64, NPARTICLES)
+	trace := trace.New(NSTEPS, NPARTICLES, aa.StateSize())
+
+	// Variational model
+	//
+	// The evidence model e wraps the trace and the guide, smc
+	// writes to the trace, and e reads from it.
+	e := vsmc.NewMLPEvd(trace, guide)
+
+	opt := infer.Adam{Rate: RATE}
+
+	// Progress report
+	var (
+		gamma  = 1 - 1/max(2, float64(min(100, NITER/10)))
+		Elogpy float64
+	)
+
+	// Annealing
+	temp := TEMP
+
+	// Plateau cursor
+	θBest := make([]float64, len(guide.Θ))
+	copy(θBest, guide.Θ)
+	ElogpyBest := 0.0
+	plateau := 0
+	s0 := make([]float64, aa.StateSize())
+	for iter := range NITER {
+		for ip := range particles {
+			particles[ip] = s0
+		}
+		// We can run smc with an annealing schedule,
+		// in principle.
+		logpy := smc.Sweep(particles, temp, trace)
+		opt.Step(e, guide.Θ)
+
+		if iter == 0 {
+			Elogpy = logpy
+			ElogpyBest = logpy
+		} else {
+			Elogpy = gamma*Elogpy + (1-gamma)*logpy
+		}
+		if (iter+1)%min(100, NITER/10) == 0 {
+			er := evaluate(aa, guide, MPARTICLES, ins.Horizon,
+				filepath.Join(IMGPATH, name))
+			log.Printf(
+				"iter %d: plateau %d: E(logpy): %.3f Er: %.3f",
+				iter, plateau, Elogpy, er)
+		}
+
+		if Elogpy > ElogpyBest || iter < NWARMUP {
+			ElogpyBest = Elogpy
+			copy(θBest, guide.Θ)
+			plateau = 0
+		} else {
+			plateau++
+			if plateau == NPLATEAU {
+				break
+			}
+		}
+
+		opt.Rate *= DECAY
+		temp *= ANNEALING
+	}
+	// Recall the best parameter vector encountered
+	copy(guide.Θ, θBest)
+
+	er = evaluate(aa, guide, 10*MPARTICLES, ins.Horizon,
+		filepath.Join(IMGPATH, name+"-final"))
+	log.Printf("final expected return: %.3f", er)
+}

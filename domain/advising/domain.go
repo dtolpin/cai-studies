@@ -67,9 +67,9 @@ func New(ins *Instance) *T {
 }
 
 // isComplete returns True iff the academic program is complete
-func(aa *T) isComplete(state []float64) bool {
+func (aa *T) isComplete(state []float64) bool {
 	for _, ic := range aa.requirs {
-		if state[2*ic + 1] == 0.0 {
+		if state[2*ic+1] == 0.0 {
 			return false
 		}
 	}
@@ -84,7 +84,7 @@ func (aa *T) Reward(state []float64, action int, state_ []float64) float64 {
 		return r
 	}
 	for _, ic := range aa.actions[action] {
-		if state[2*ic + 1] == 0.0 {
+		if state[2*ic+1] == 0.0 {
 			if state[2*ic] == 1.0 {
 				r += costRetakeCourse
 			} else {

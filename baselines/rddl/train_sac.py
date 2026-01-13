@@ -360,6 +360,6 @@ if __name__ == "__main__":
         instance_path=args.instance_path,
         total_timesteps=args.total_timesteps,
         seed=args.seed,
-		alpha=args.alpha,
-		autotune=args.autotune
+        alpha=args.alpha,
+        autotune=args.autotune
     )

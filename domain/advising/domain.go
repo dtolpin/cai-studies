@@ -26,7 +26,7 @@ type T struct {
 // makeActions builds the list of actions
 func makeActions(nCourses, maxActions int) [][]int {
 	kactions := [][]int{{}} // exactly k courses per action
-	actions := kactions     // at most k courses per action
+	actions := [][]int{}    // at most k courses per action
 	for range maxActions {
 		kactions_ := [][]int{}
 		for _, action := range kactions {
@@ -80,7 +80,10 @@ func (aa *T) Reward(state []float64, action int, state_ []float64) float64 {
 	r := 0.0
 	if !aa.isComplete(state_) {
 		r += penaltyIncomplete
+	} else {
+		return r
 	}
+
 	for _, ic := range aa.actions[action] {
 		if state[2*ic] == 1.0 {
 			r += costRetakeCourse

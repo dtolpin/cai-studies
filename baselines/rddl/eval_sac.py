@@ -94,7 +94,7 @@ def evaluate_sac(
     n_actions = env.action_space.n
     agent = DiscreteSACAgent(obs_dim, n_actions).to(device)
     
-    checkpoint = torch.load(checkpoint_path, map_location=device)
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     agent.load_state_dict(checkpoint['agent_state_dict'])
     agent.eval()
     

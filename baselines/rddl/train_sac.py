@@ -39,7 +39,6 @@ class MLP(nn.Module):
     def forward(self, x):
         return self.network(x)
 
-HD = 64
 
 class DiscreteSACAgent(nn.Module):
     """SAC agent for discrete action spaces."""
@@ -58,15 +57,15 @@ class DiscreteSACAgent(nn.Module):
         self.n_actions = n_actions
         
         # Actor network (policy)
-        self.actor = MLP(obs_dim, n_actions, hidden_dims=[HD, HD])
+        self.actor = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
         
         # Two Q-networks for clipped double Q-learning
-        self.qf1 = MLP(obs_dim, n_actions, hidden_dims=[HD, HD])
-        self.qf2 = MLP(obs_dim, n_actions, hidden_dims=[HD, HD])
+        self.qf1 = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
+        self.qf2 = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
         
         # Target Q-networks
-        self.qf1_target = MLP(obs_dim, n_actions, hidden_dims=[HD, HD])
-        self.qf2_target = MLP(obs_dim, n_actions, hidden_dims=[HD, HD])
+        self.qf1_target = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
+        self.qf2_target = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
         self.qf1_target.load_state_dict(self.qf1.state_dict())
         self.qf2_target.load_state_dict(self.qf2.state_dict())
     
@@ -90,14 +89,11 @@ def train_sac(
     total_timesteps: int = 100000,
     seed: int = 1,
     checkpoint_dir: str = "checkpoints",
-    log_dir: str = "logs",
-    alpha = 1,
-    autotune = False
+    log_dir: str = "logs"
 ):
     """Train SAC on a single RDDL instance."""
     
     # Setup
-    print("seed =", seed)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -135,17 +131,14 @@ def train_sac(
     # Optimizers
     q_optimizer = optim.Adam(
         list(agent.qf1.parameters()) + list(agent.qf2.parameters()),
-        lr=3e-4
+        lr=1e-4
     )
-    actor_optimizer = optim.Adam(agent.actor.parameters(), lr=3e-4)
+    actor_optimizer = optim.Adam(agent.actor.parameters(), lr=1e-4)
     
     # Automatic entropy tuning
-    if autotune:
-        target_entropy = -0.98 * np.log(1 / env.action_space.n)
-        log_alpha = torch.zeros(1, requires_grad=True, device=device)
-        alpha_optimizer = optim.Adam([log_alpha], lr=3e-4)
-    else:
-        log_alpha = torch.log(torch.tensor(alpha))
+    target_entropy = -0.98 * np.log(1 / env.action_space.n)
+    log_alpha = torch.zeros(1, requires_grad=True, device=device)
+    alpha_optimizer = optim.Adam([log_alpha], lr=1e-4)
     
     # Replay buffer
     buffer_size = 100000
@@ -159,7 +152,7 @@ def train_sac(
     
     # Training parameters
     batch_size = 256
-    gamma = 1.0
+    gamma = 0.99
     tau = 0.005
     learning_starts = 5000
     train_frequency = 1
@@ -245,7 +238,7 @@ def train_sac(
             b_rewards = torch.FloatTensor(rb_rewards[indices]).to(device)
             b_next_obs = torch.FloatTensor(rb_next_obs[indices]).to(device)
             b_dones = torch.FloatTensor(rb_dones[indices]).to(device)
-
+            
             # Update critics
             with torch.no_grad():
                 next_logits = agent.actor(b_next_obs)
@@ -287,17 +280,16 @@ def train_sac(
             actor_optimizer.step()
             
             # Update alpha (recompute probs and log_probs to avoid graph reuse)
-            if autotune:
-                with torch.no_grad():
-                    logits_alpha = agent.actor(b_obs)
-                    probs_alpha = F.softmax(logits_alpha, dim=-1)
-                    log_probs_alpha = F.log_softmax(logits_alpha, dim=-1)
-                
-                alpha_loss = -(log_alpha.exp() * (log_probs_alpha + target_entropy) * probs_alpha).sum(dim=-1).mean()
-                
-                alpha_optimizer.zero_grad()
-                alpha_loss.backward()
-                alpha_optimizer.step()
+            with torch.no_grad():
+                logits_alpha = agent.actor(b_obs)
+                probs_alpha = F.softmax(logits_alpha, dim=-1)
+                log_probs_alpha = F.log_softmax(logits_alpha, dim=-1)
+            
+            alpha_loss = -(log_alpha.exp() * (log_probs_alpha + target_entropy) * probs_alpha).sum(dim=-1).mean()
+            
+            alpha_optimizer.zero_grad()
+            alpha_loss.backward()
+            alpha_optimizer.step()
             
             # Update target networks
             if global_step % target_network_frequency == 0:
@@ -350,16 +342,12 @@ if __name__ == "__main__":
     parser.add_argument("--domain-path", type=str, required=True)
     parser.add_argument("--instance-path", type=str, required=True)
     parser.add_argument("--total-timesteps", type=int, default=100000)
-    parser.add_argument("--alpha", type=float, default=1.0)
-    parser.add_argument("--autotune", action="store_true")
-    parser.add_argument("--seed", type=int, default=int(datetime.now().timestamp()))
+    parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
     
     train_sac(
         domain_path=args.domain_path,
         instance_path=args.instance_path,
         total_timesteps=args.total_timesteps,
-        seed=args.seed,
-        alpha=args.alpha,
-        autotune=args.autotune
+        seed=args.seed
     )

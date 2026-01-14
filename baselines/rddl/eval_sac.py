@@ -3,62 +3,15 @@ eval_sac.py - Evaluate trained SAC agent on RDDL instance
 """
 
 import os
+import time
 import json
 import argparse
 from datetime import datetime
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from torch.distributions.categorical import Categorical
 
 from utils import RDDLWrapper
-
-
-class MLP(nn.Module):
-    """Simple MLP network."""
-    
-    def __init__(self, input_dim: int, output_dim: int, hidden_dims=[256, 256]):
-        super().__init__()
-        layers = []
-        prev_dim = input_dim
-        
-        for hidden_dim in hidden_dims:
-            layers.extend([
-                nn.Linear(prev_dim, hidden_dim),
-                nn.ReLU()
-            ])
-            prev_dim = hidden_dim
-        
-        layers.append(nn.Linear(prev_dim, output_dim))
-        self.network = nn.Sequential(*layers)
-    
-    def forward(self, x):
-        return self.network(x)
-
-
-class DiscreteSACAgent(nn.Module):
-    """SAC agent for discrete action spaces."""
-    
-    def __init__(self, obs_dim: int, n_actions: int):
-        super().__init__()
-        self.actor = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
-        self.qf1 = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
-        self.qf2 = MLP(obs_dim, n_actions, hidden_dims=[256, 256])
-        self.n_actions = n_actions
-    
-    def get_action(self, obs, deterministic=False):
-        """Sample action from policy."""
-        logits = self.actor(obs)
-        probs = F.softmax(logits, dim=-1)
-        
-        if deterministic:
-            action = torch.argmax(probs, dim=-1)
-        else:
-            dist = Categorical(probs)
-            action = dist.sample()
-        
-        return action
+from train_sac import DiscreteSACAgent
 
 
 def evaluate_sac(
@@ -67,7 +20,7 @@ def evaluate_sac(
     checkpoint_path: str,
     n_episodes: int = 10,
     seed: int = 42,
-    deterministic: bool = True,
+    deterministic: bool = False,
     output_dir: str = "eval_results"
 ):
     """Evaluate SAC agent on a single RDDL instance."""
@@ -92,7 +45,9 @@ def evaluate_sac(
     # Load agent
     obs_dim = np.prod(env.observation_space.shape)
     n_actions = env.action_space.n
-    agent = DiscreteSACAgent(obs_dim, n_actions).to(device)
+    
+    # Create agent with same structure as training
+    agent = DiscreteSACAgent(env).to(device)
     
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     agent.load_state_dict(checkpoint['agent_state_dict'])
@@ -191,8 +146,8 @@ if __name__ == "__main__":
     parser.add_argument("--instance-path", type=str, required=True)
     parser.add_argument("--checkpoint", type=str, required=True)
     parser.add_argument("--n-episodes", type=int, default=10)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--stochastic", action="store_true")
+    parser.add_argument("--seed", type=int, default=int(time.time()))
+    parser.add_argument("--deterministic", action="store_true")
     parser.add_argument("--output-dir", type=str, default="eval_results")
     args = parser.parse_args()
     
@@ -202,6 +157,6 @@ if __name__ == "__main__":
         checkpoint_path=args.checkpoint,
         n_episodes=args.n_episodes,
         seed=args.seed,
-        deterministic=not args.stochastic,
+        deterministic=args.deterministic,
         output_dir=args.output_dir
     )

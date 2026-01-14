@@ -129,16 +129,17 @@ def train_sac(
     agent = DiscreteSACAgent(env).to(device)
     
     # Optimizers
+    LR = 1e-4
     q_optimizer = optim.Adam(
         list(agent.qf1.parameters()) + list(agent.qf2.parameters()),
-        lr=1e-4
+        lr=LR
     )
-    actor_optimizer = optim.Adam(agent.actor.parameters(), lr=1e-4)
+    actor_optimizer = optim.Adam(agent.actor.parameters(), lr=LR)
     
     # Automatic entropy tuning
     target_entropy = -0.98 * np.log(1 / env.action_space.n)
     log_alpha = torch.zeros(1, requires_grad=True, device=device)
-    alpha_optimizer = optim.Adam([log_alpha], lr=1e-4)
+    alpha_optimizer = optim.Adam([log_alpha], lr=LR)
     
     # Replay buffer
     buffer_size = 100000
@@ -274,6 +275,7 @@ def train_sac(
                 min_qf_values = torch.min(qf1_values, qf2_values)
             
             actor_loss = (probs * (log_alpha.exp() * log_probs - min_qf_values)).sum(dim=-1).mean()
+            print(f"actor_loss={actor_loss:.3f}")
             
             actor_optimizer.zero_grad()
             actor_loss.backward()
@@ -342,7 +344,7 @@ if __name__ == "__main__":
     parser.add_argument("--domain-path", type=str, required=True)
     parser.add_argument("--instance-path", type=str, required=True)
     parser.add_argument("--total-timesteps", type=int, default=100000)
-    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--seed", type=int, default=int(time.time()))
     args = parser.parse_args()
     
     train_sac(

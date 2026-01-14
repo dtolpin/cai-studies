@@ -197,7 +197,7 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
     # Automatic entropy tuning
     if args.autotune:
-        target_entropy = -0.6 * np.log(1 / envs.single_action_space.n)
+        target_entropy = -0.98 * np.log(1 / envs.single_action_space.n)
         log_alpha = torch.zeros(1, requires_grad=True, device=device)
         alpha = log_alpha.exp().item()
         a_optimizer = optim.Adam([log_alpha], lr=args.q_lr, eps=1e-4)

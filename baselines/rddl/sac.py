@@ -89,7 +89,9 @@ def train_sac(
     total_timesteps: int = 100000,
     seed: int = 1,
     checkpoint_dir: str = "checkpoints",
-    log_dir: str = "logs"
+    log_dir: str = "logs",
+    autotune = False,
+    alpha = 1.0
 ):
     """Train SAC on a single RDDL instance."""
     
@@ -129,7 +131,7 @@ def train_sac(
     agent = DiscreteSACAgent(env).to(device)
     
     # Optimizers
-    LR = 1e-4
+    LR = 1e-5
     q_optimizer = optim.Adam(
         list(agent.qf1.parameters()) + list(agent.qf2.parameters()),
         lr=LR
@@ -137,9 +139,12 @@ def train_sac(
     actor_optimizer = optim.Adam(agent.actor.parameters(), lr=LR)
     
     # Automatic entropy tuning
-    target_entropy = -0.98 * np.log(1 / env.action_space.n)
-    log_alpha = torch.zeros(1, requires_grad=True, device=device)
-    alpha_optimizer = optim.Adam([log_alpha], lr=LR)
+    if autotune:
+        target_entropy = -0.98 * np.log(1 / env.action_space.n)
+        log_alpha = torch.zeros(1, requires_grad=True, device=device)
+        alpha_optimizer = optim.Adam([log_alpha], lr=LR)
+    else:
+        log_alpha = torch.tensor(alpha).log()
     
     # Replay buffer
     buffer_size = 100000
@@ -275,23 +280,26 @@ def train_sac(
                 min_qf_values = torch.min(qf1_values, qf2_values)
             
             actor_loss = (probs * (log_alpha.exp() * log_probs - min_qf_values)).sum(dim=-1).mean()
-            print(f"actor_loss={actor_loss:.3f}")
             
             actor_optimizer.zero_grad()
             actor_loss.backward()
             actor_optimizer.step()
+
+            if done:
+                print(f"Actor loss: {actor_loss:.3f}")
             
             # Update alpha (recompute probs and log_probs to avoid graph reuse)
-            with torch.no_grad():
-                logits_alpha = agent.actor(b_obs)
-                probs_alpha = F.softmax(logits_alpha, dim=-1)
-                log_probs_alpha = F.log_softmax(logits_alpha, dim=-1)
-            
-            alpha_loss = -(log_alpha.exp() * (log_probs_alpha + target_entropy) * probs_alpha).sum(dim=-1).mean()
-            
-            alpha_optimizer.zero_grad()
-            alpha_loss.backward()
-            alpha_optimizer.step()
+            if autotune:
+                with torch.no_grad():
+                    logits_alpha = agent.actor(b_obs)
+                    probs_alpha = F.softmax(logits_alpha, dim=-1)
+                    log_probs_alpha = F.log_softmax(logits_alpha, dim=-1)
+                
+                alpha_loss = -(log_alpha.exp() * (log_probs_alpha + target_entropy) * probs_alpha).sum(dim=-1).mean()
+                
+                alpha_optimizer.zero_grad()
+                alpha_loss.backward()
+                alpha_optimizer.step()
             
             # Update target networks
             if global_step % target_network_frequency == 0:
@@ -345,6 +353,8 @@ if __name__ == "__main__":
     parser.add_argument("--instance-path", type=str, required=True)
     parser.add_argument("--total-timesteps", type=int, default=100000)
     parser.add_argument("--seed", type=int, default=int(time.time()))
+    parser.add_argument("--autotune", action="store_true")
+    parser.add_argument("--alpha", type=float, default=1)
     args = parser.parse_args()
     
     train_sac(

@@ -23,7 +23,7 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 3e-4
+	RATE     = 1e-4
 	DECAY    = 0.0 // default, depends on NITER
 
 	NSTEPS     = 40
@@ -51,13 +51,13 @@ func init() {
 	flag.IntVar(&NITER, "niter", NITER,
 		"number of optimization iterations")
 	flag.IntVar(&NPLATEAU, "nplateau", NPLATEAU,
-		"plateau size")
+		"plateau size (default niter)")
 	flag.IntVar(&NWARMUP, "nwarmup", NWARMUP,
 		"plateau warmup")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
 	flag.Float64Var(&DECAY, "decay", DECAY,
-		"learning rate decay")
+		"learning rate decay (default 1 - 3/niter)")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
@@ -219,9 +219,6 @@ func main() {
 	ElogpyBest := 0.0
 	plateau := 0
 	s0 := make([]float64, aa.StateSize())
-	for i := range s0 {
-		s0[i] = -1
-	}
 	for iter := range NITER {
 		for ip := range particles {
 			particles[ip] = s0

@@ -131,7 +131,7 @@ def train_sac(
     agent = DiscreteSACAgent(env).to(device)
     
     # Optimizers
-    LR = 1e-5
+    LR = 1e-4
     q_optimizer = optim.Adam(
         list(agent.qf1.parameters()) + list(agent.qf2.parameters()),
         lr=LR

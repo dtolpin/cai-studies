@@ -309,6 +309,8 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                 # no need for reparameterization, the expectation can be calculated for discrete actions
                 actor_loss = (action_probs * ((alpha * log_pi) - min_qf_values)).mean()
 
+                print(f"actor_loss = {actor_loss:.3f}")
+
                 actor_optimizer.zero_grad()
                 actor_loss.backward()
                 actor_optimizer.step()

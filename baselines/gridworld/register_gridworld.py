@@ -3,7 +3,7 @@ Register Grid World environments with Gymnasium.
 Import this module before using the environments.
 """
 import gymnasium as gym
-from gridworld_gym import GridWorldEnv
+from gridworld import GridWorldEnv
 
 
 def register_gridworld_envs():
@@ -12,7 +12,7 @@ def register_gridworld_envs():
     
     gym.register(
         id='GridWorld-2-v0',
-        entry_point='gridworld_gym:GridWorldEnv',
+        entry_point='gridworld:GridWorldEnv',
         kwargs={
             'width': 4,
             'height': 4,
@@ -27,7 +27,7 @@ def register_gridworld_envs():
 
     gym.register(
         id='GridWorld-3-v0',
-        entry_point='gridworld_gym:GridWorldEnv',
+        entry_point='gridworld:GridWorldEnv',
         kwargs={
             'width': 4,
             'height': 4,
@@ -43,7 +43,7 @@ def register_gridworld_envs():
 
     gym.register(
         id='GridWorld-4-v0',
-        entry_point='gridworld_gym:GridWorldEnv',
+        entry_point='gridworld:GridWorldEnv',
         kwargs={
             'width': 4,
             'height': 4,
@@ -85,7 +85,7 @@ def register_from_json(env_id: str, json_config: str, max_episode_steps: int = 2
     
     gym.register(
         id=env_id,
-        entry_point='gridworld_gym:GridWorldEnv',
+        entry_point='gridworld:GridWorldEnv',
         kwargs={
             'width': width,
             'height': height,

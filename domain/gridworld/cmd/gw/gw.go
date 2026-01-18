@@ -37,8 +37,8 @@ func (l *LocVar) String() string {
 var (
 	NITER    = 100000
 	NPLATEAU = 0
-	NWARMUP  = 100
-	RATE     = 1e-4
+	NWARMUP  = 1000
+	RATE     = 1e-5
 	DECAY    = 0.0 // default, depends on NITER
 
 	NSTEPS     = 20
@@ -52,8 +52,8 @@ var (
 	NODETPOL  = false
 	NOSHADYN  = false
 
-	NLAYERS = 3
-	LRWIDTH = 32
+	NLAYERS = 2
+	LRWIDTH = 64
 
 	RSCALE = 1.0
 	PSUCC  = 0.0             // default, taken from the instance

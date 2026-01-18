@@ -34,7 +34,8 @@ var (
 	TEMP      = 1.0
 	ANNEALING = 1.0
 	MINESS    = 0.2
-	MIXTURE   = false
+	NODETPOL  = false
+	NOSHADYN  = false
 
 	NLAYERS = 2
 	LRWIDTH = 64
@@ -70,8 +71,10 @@ func init() {
 		"annealing decay")
 	flag.Float64Var(&MINESS, "miness", MINESS,
 		"ESS to trigger SMC resampling")
-	flag.BoolVar(&MIXTURE, "mixture", MIXTURE,
-		"posterior over mixtures")
+	flag.BoolVar(&NODETPOL, "no-deterministic-policy", NODETPOL,
+		"deterministic policies not enforced")
+	flag.BoolVar(&NOSHADYN, "no-shared-dynamics", NOSHADYN,
+		"stochastic dynamics not shared")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
 		"number of MDP steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
@@ -192,7 +195,8 @@ func main() {
 	// SMC
 	smc := vsmc.NewSMC(aa, guide, NSTEPS)
 	smc.MinESS = MINESS
-	smc.Mixture = MIXTURE
+	smc.NoDeterministicPolicy = NODETPOL
+	smc.NoSharedDynamics = NOSHADYN
 	particles := make([][]float64, NPARTICLES)
 	trace := trace.New(NSTEPS, NPARTICLES, aa.StateSize())
 

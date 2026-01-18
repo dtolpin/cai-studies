@@ -77,8 +77,11 @@ type SMC[K comparable] struct {
 	nSteps int
 
 	// Options
-	MinESS  float64 // ESS to resample
-	Mixture bool    // posterior over mixtures of policies
+	MinESS float64 // ESS to resample
+
+	// Ablation studies
+	NoDeterministicPolicy bool
+	NoSharedDynamics      bool
 }
 
 func NewSMC[K comparable](
@@ -87,11 +90,10 @@ func NewSMC[K comparable](
 	nSteps int,
 ) *SMC[K] {
 	smc := &SMC[K]{
-		mdp:     mdp,
-		guide:   guide,
-		nSteps:  nSteps,
-		MinESS:  0.5,
-		Mixture: false,
+		mdp:    mdp,
+		guide:  guide,
+		nSteps: nSteps,
+		MinESS: 0.5,
 	}
 
 	return smc
@@ -151,10 +153,10 @@ func (smc *SMC[K]) Sweep(
 				)
 				// Each particle's policy is deterministic.
 				// If a particle visits the same state again,
-				// the same action is taken. However, if smc.Mixture
-				// is true, the posterior over a mixture of
-				// deterministic policies is inferred instead.
-				if action, ok = pMem[ip][skey]; !ok || smc.Mixture {
+				// the same action is taken unless
+				// smc.NoDeterministicPolicy is true.
+				if action, ok = pMem[ip][skey]; !ok ||
+					smc.NoDeterministicPolicy {
 					proposed = true
 					aprobs := smc.guide.Probs(state)
 					action = sample(aprobs)
@@ -181,10 +183,12 @@ func (smc *SMC[K]) Sweep(
 				}
 				tCnt[ip][tckey] = ct + 1
 
-				// Transition memory is shared among all particles.
+				// Transition memory is shared among all particles
+				// unless NoSharedDynamics is true.
 				tmkey := tMemKey[K]{skey, action, ct}
 				tMemMtx.Lock()
-				if state_, ok = tMem[tmkey]; !ok {
+				if state_, ok = tMem[tmkey]; !ok ||
+					smc.NoSharedDynamics {
 					state_ = smc.mdp.Step(state, action)
 					tMem[tmkey] = state_
 				}

@@ -42,13 +42,13 @@ var (
 	DECAY    = 0.0 // default, depends on NITER
 
 	NSTEPS     = 20
-	NPARTICLES = 0 // default, depends on NSTEPS
+	NPARTICLES = 10
 	MPARTICLES = 10000
 	MBINS      = 0 // default, depends on MPARTICLES
 
 	TEMP      = 1.0
 	ANNEALING = 1.0
-	MINESS    = 0.0 // default, depends on NPARTICLES
+	MINESS    = 0.2
 	NODETPOL  = false
 	NOSHADYN  = false
 
@@ -122,17 +122,11 @@ func init() {
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
 	}
-	if NPARTICLES == 0 {
-		NPARTICLES = NSTEPS
-	}
 	if MBINS == 0 {
 		MBINS = MPARTICLES / 1000
 	}
 	if ANNEALING == 0 {
 		ANNEALING = 1.0 - 3.0/float64(NITER)
-	}
-	if MINESS == 0.0 {
-		MINESS = 2.0 / float64(NPARTICLES)
 	}
 
 	flag.VisitAll(func(f *flag.Flag) {

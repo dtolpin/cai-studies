@@ -119,11 +119,14 @@ func init() {
 		"show guide on visit maps")
 
 	flag.Parse()
-	if NPLATEAU == 0 {
-		NPLATEAU = NITER
-	}
 	if DECAY == 0 {
 		DECAY = 1.0 - 3.0/float64(NITER)
+	}
+	if MSTEPS == 0 {
+		MSTEPS = NSTEPS
+	}
+	if NPLATEAU == 0 {
+		NPLATEAU = NITER
 	}
 	if MBINS == 0 {
 		MBINS = MPARTICLES / 1000

@@ -1,0 +1,17 @@
+#!/bin/bash
+
+ins=5 i=1
+while [ $i -le 50 ] ; do
+	for nsd in false true; do
+		./gw   -temp 0.25 -no-shared-dynamics=$nsd \
+			-psucc 0.5 \
+			-nsteps 15 \
+			-nparticles 10 -rate 3e-5 -niter 100000 \
+			./domain/gridworld/instances/$ins.json 2>&1 \
+			| tee  $ins-visits-$i-nsd=$nsd.log
+		for a in visits final-visits returns final-returns; do
+			mv $ins-$a.png $ins-$a-$i-nsd=$nsd.png
+		done
+	done
+	i=$((i + 1))
+done

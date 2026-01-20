@@ -37,7 +37,7 @@ var (
 		Meadow:   +0.5,
 		Dirt:     -0.5,
 		Wall:     -1,
-		Swamp:    -5,
+		Swamp:    -10,
 		Goal:     5,
 	}
 

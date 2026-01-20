@@ -190,6 +190,17 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 	img := render.Grid(gw.Grid)
 	img = render.Visits(img, visits, L0.i, L0.j)
 	if SHOWGUIDE {
+		for i := range gw.Grid {
+			for j := range gw.Grid[i] {
+				if gw.Grid[i][j] == gridworld.Swamp ||
+					gw.Grid[i][j] == gridworld.Goal {
+					for k := range probs[i][j] {
+						probs[i][j][k] = 1.0 / float64(gridworld.NActions)
+
+					}
+				}
+			}
+		}
 		img = render.Guide(img, probs)
 	}
 
@@ -396,5 +407,5 @@ func main() {
 
 	er = evaluate(gw, guide,
 		filepath.Join(IMGPATH, name+"-final"))
-	log.Printf("final expected return: %.3f", er)
+	log.Printf("final: E(logpy): %.3f Er: %.3f", ElogpyBest, er)
 }

@@ -1,3 +1,7 @@
+Tue 20 Jan 2026 23:22:09 IST
+TODO:
+	* In the paper: two figures and table (swamp, stuck, goal) for 5.json
+
 Sun 21 Dec 2025 01:47:31 IST
 TODO:
 	* Partial mixture

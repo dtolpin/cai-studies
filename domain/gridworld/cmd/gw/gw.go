@@ -42,6 +42,7 @@ var (
 	DECAY    = 0.0 // default, depends on NITER
 
 	NSTEPS     = 20
+	MSTEPS     = 0 // default, equals NSTEPS 
 	NPARTICLES = 10
 	MPARTICLES = 10000
 	MBINS      = 0 // default, depends on MPARTICLES
@@ -98,7 +99,9 @@ func init() {
 	flag.BoolVar(&NOSHADYN, "no-shared-dynamics", NOSHADYN,
 		"stochastic dynamics not shared")
 	flag.IntVar(&NSTEPS, "nsteps", NSTEPS,
-		"number of MDP steps")
+		"number of MDP inference steps")
+	flag.IntVar(&MSTEPS, "msteps", MSTEPS,
+		"number of MDP evaluation steps")
 	flag.IntVar(&NLAYERS, "nlayers", NLAYERS,
 		"number of hidden layers in policy MLP")
 	flag.IntVar(&LRWIDTH, "lrwidth", LRWIDTH,
@@ -116,11 +119,11 @@ func init() {
 		"show guide on visit maps")
 
 	flag.Parse()
-	if DECAY == 0 {
-		DECAY = 1.0 - 3.0/float64(NITER)
-	}
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
+	}
+	if DECAY == 0 {
+		DECAY = 1.0 - 3.0/float64(NITER)
 	}
 	if MBINS == 0 {
 		MBINS = MPARTICLES / 1000
@@ -161,7 +164,7 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 		i, j := gw.StateToLoc(state)
 		pvisits[i][j] = 1
 		r := 0.0
-		for range NSTEPS {
+		for range MSTEPS {
 			// Should be aprobs := guide.Probs(state), but this way is
 			// much faster
 			aprobs := probs[i][j]

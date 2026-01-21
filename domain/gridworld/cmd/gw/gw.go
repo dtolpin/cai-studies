@@ -16,6 +16,7 @@ import (
 	"gonum.org/v1/plot/vg"
 	"image/png"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,7 +40,9 @@ var (
 	NPLATEAU = 0
 	NWARMUP  = 1000
 	RATE     = 2e-5
-	DECAY    = 0.0 // default, depends on NITER
+	MINRATE  = 0.0 // default, depends on DECAY and NITER
+	DECAY    = 0.0 // default, depends MINRATE and NITER
+	COSINELR = false
 
 	NSTEPS     = 20
 	MSTEPS     = 0 // default, equals NSTEPS
@@ -82,6 +85,10 @@ func init() {
 		"learning rate")
 	flag.Float64Var(&DECAY, "decay", DECAY,
 		"learning rate decay")
+	flag.Float64Var(&MINRATE, "minrate", MINRATE,
+		"minimum learning rate")
+	flag.BoolVar(&COSINELR, "cosinelr", COSINELR,
+		"cosine annealing")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
@@ -119,8 +126,15 @@ func init() {
 		"show guide on visit maps")
 
 	flag.Parse()
-	if DECAY == 0 {
-		DECAY = 1.0 - 3.0/float64(NITER)
+	if MINRATE == 0.0 {
+        if DECAY == 0.0 {
+            MINRATE = 0.1 * RATE
+        } else {
+            MINRATE = RATE * math.Pow(DECAY, float64(NITER))
+        }
+	}
+	if DECAY == 0.0 {
+        DECAY = math.Pow(MINRATE/RATE, 1/float64(NITER))
 	}
 	if MSTEPS == 0 {
 		MSTEPS = NSTEPS
@@ -130,9 +144,6 @@ func init() {
 	}
 	if MBINS == 0 {
 		MBINS = MPARTICLES / 1000
-	}
-	if ANNEALING == 0 {
-		ANNEALING = 1.0 - 3.0/float64(NITER)
 	}
 
 	flag.VisitAll(func(f *flag.Flag) {
@@ -405,7 +416,13 @@ func main() {
 			}
 		}
 
-		opt.Rate *= DECAY
+		if COSINELR {
+			opt.Rate = MINRATE +
+				0.5 * (RATE-MINRATE)*(1.0+
+					math.Cos(float64(iter+1)/float64(NITER)*math.Pi))
+		} else {
+			opt.Rate *= DECAY
+		}
 		temp *= ANNEALING
 	}
 	// Recall the best parameter vector encountered

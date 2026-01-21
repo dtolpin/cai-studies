@@ -38,11 +38,11 @@ var (
 	NITER    = 100000
 	NPLATEAU = 0
 	NWARMUP  = 1000
-	RATE     = 1e-5
+	RATE     = 2e-5
 	DECAY    = 0.0 // default, depends on NITER
 
 	NSTEPS     = 20
-	MSTEPS     = 0 // default, equals NSTEPS 
+	MSTEPS     = 0 // default, equals NSTEPS
 	NPARTICLES = 10
 	MPARTICLES = 10000
 	MBINS      = 0 // default, depends on MPARTICLES

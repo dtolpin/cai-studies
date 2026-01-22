@@ -10,12 +10,12 @@ while [ $i -le 10 ] ; do
 			-miness -1.0 \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  $DIR/gw-$ins-vis.log
+			| tee  $DIR/gw-$ins-vis-$i.log
 		for a in visits final-visits returns final-returns; do
-			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-$i-vis.png
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-vis-$i.png
 		done
 		for a in returns final-returns; do
-			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-$i-vis.json
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-vis-$i.json
 		done
 
 		# VSA
@@ -23,12 +23,12 @@ while [ $i -le 10 ] ; do
 			-nparticles 1 \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  $DIR/gw-$ins.log
+			| tee  $DIR/gw-$ins-vsa-$i.log
 		for a in visits final-visits returns final-returns; do
-			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-$i-vsa.png
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-vsa-$i.png
 		done
 		for a in returns final-returns; do
-			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-$i-vsa.json
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-vsa-$i.json
 		done
 	done
 	i=$((i + 1))

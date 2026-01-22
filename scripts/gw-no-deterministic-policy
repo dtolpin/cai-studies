@@ -10,12 +10,12 @@ while [ $i -le 10 ] ; do
 			-rate 1e-5 -minrate 3e-7  -cosinelr \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee $DIR/gw-$ins-$i-ndp-temp=$temp.log
+			| tee $DIR/gw-$ins-ndp-temp=$temp-$i.log
 		for a in visits final-visits returns final-returns; do
-			mv $ins-$a.png $DIR/gw-$ins-$a-$i-ndp-temp=$temp.png
+			mv $ins-$a.png $DIR/gw-$ins-$a-ndp-temp=$temp-$i.png
 		done
 		for a in returns final-returns; do
-			mv $ins-$a.json $DIR/gw-$ins-$a-$i-ndp-temp=$temp.json
+			mv $ins-$a.json $DIR/gw-$ins-$a-ndp-temp=$temp-$i.json
 		done
 	done
 	i=$((i + 1))

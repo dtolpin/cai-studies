@@ -8,7 +8,7 @@ while [ $i -le 10 ] ; do
 		./gw -cosinelr \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  $DIR/gw-$ins.log
+			| tee  $DIR/gw-$ins-$i.log
 		for a in visits final-visits returns final-returns; do
 			mv $ins-$a.png $DIR/gw-$ins-$a-$i.png
 		done

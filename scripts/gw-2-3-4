@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+i=1
+while [ $i -le 10 ] ; do
+	for ins in 2 3 4; do
+		./gw -cosinelr \
+			./domain/gridworld/instances/$ins.json 2>&1 \
+			| tee  gw-$ins.log
+		for a in visits final-visits returns final-returns; do
+			mv $ins-$a.png gw-$ins-$a-$i.png
+		done
+		for a in returns final-returns; do
+			mv $ins-$a.json gw-$ins-$a-$i.json
+		done
+	done
+	i=$((i + 1))
+done

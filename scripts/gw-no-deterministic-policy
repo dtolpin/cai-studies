@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+ins=3 i=1
+while [ $i -le 10 ] ; do
+	for temp in 1.00 0.56 0.32 0.18 0.10; do
+		./gw -no-deterministic-policy \
+			-temp $temp \
+			-rate 1e-5 -minrate 3e-7  -cosinelr \
+			./domain/gridworld/instances/$ins.json 2>&1 \
+			| tee  gw-$ins-$i-ndp-temp=$temp.log
+		for a in visits final-visits returns final-returns; do
+			mv $ins-$a.png gw-$ins-$a-$i-ndp-temp=$temp.png
+		done
+		for a in returns final-returns; do
+			mv $ins-$a.json gw-$ins-$a-$i-ndp-temp=$temp.json
+		done
+	done
+	i=$((i + 1))
+done

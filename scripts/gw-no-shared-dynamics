@@ -8,13 +8,14 @@ while [ $i -le 10 ] ; do
 		./gw -no-shared-dynamics=$nsd \
 			-temp 0.25 -psucc 0.5 -nsteps 15 \
 			-rate 3e-5 -minrate 1e-6  -cosinelr \
+			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/gw-$ins-nsd=$nsd-$i.log
 		for a in visits final-visits returns final-returns; do
-			mv $ins-$a.png $DIR/gw-$ins-$a-nsd=$nsd-$i.png
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-nsd=$nsd-$i.png
 		done
 		for a in returns final-returns; do
-			mv $ins-$a.json $DIR/gw-$ins-$a-nsd=$nsd-$i.json
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-nsd=$nsd-$i.json
 		done
 	done
 	i=$((i + 1))

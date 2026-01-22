@@ -12,10 +12,10 @@ while [ $i -le 10 ] ; do
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee $DIR/gw-$ins-ndp-temp=$temp-$i.log
 		for a in visits final-visits returns final-returns; do
-			mv $ins-$a.png $DIR/gw-$ins-$a-ndp-temp=$temp-$i.png
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-ndp-temp=$temp-$i.png
 		done
 		for a in returns final-returns; do
-			mv $ins-$a.json $DIR/gw-$ins-$a-ndp-temp=$temp-$i.json
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-ndp-temp=$temp-$i.json
 		done
 	done
 	i=$((i + 1))

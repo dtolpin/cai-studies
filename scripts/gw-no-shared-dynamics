@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+DIR=${DIR:-.}
+
 ins=5 i=1
 while [ $i -le 10 ] ; do
 	for nsd in false true; do
@@ -7,12 +9,12 @@ while [ $i -le 10 ] ; do
 			-temp 0.25 -psucc 0.5 -nsteps 15 \
 			-rate 3e-5 -minrate 1e-6  -cosinelr \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  gw-$ins-$i-nsd=$nsd.log
+			| tee  $DIR/gw-$ins-$i-nsd=$nsd.log
 		for a in visits final-visits returns final-returns; do
-			mv $ins-$a.png gw-$ins-$a-$i-nsd=$nsd.png
+			mv $ins-$a.png $DIR/gw-$ins-$a-$i-nsd=$nsd.png
 		done
 		for a in returns final-returns; do
-			mv $ins-$a.json gw-$ins-$a-$i-nsd=$nsd.json
+			mv $ins-$a.json $DIR/gw-$ins-$a-$i-nsd=$nsd.json
 		done
 	done
 	i=$((i + 1))

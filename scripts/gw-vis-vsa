@@ -1,30 +1,34 @@
 #!/usr/bin/env bash
 
+DIR=${DIR:-.}
+
 i=1
 while [ $i -le 10 ] ; do
 	for ins in 2 3 4; do
 		# VIS
 		./gw -cosinelr \
 			-miness -1.0 \
+			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  gw-$ins-vis.log
+			| tee  $DIR/gw-$ins-vis.log
 		for a in visits final-visits returns final-returns; do
-			mv $ins-$a.png gw-$ins-$a-$i-vis.png
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-$i-vis.png
 		done
 		for a in returns final-returns; do
-			mv $ins-$a.json gw-$ins-$a-$i-vis.json
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-$i-vis.json
 		done
 
 		# VSA
 		./gw -cosinelr \
 			-nparticles 1 \
+			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  gw-$ins.log
+			| tee  $DIR/gw-$ins.log
 		for a in visits final-visits returns final-returns; do
-			mv $ins-$a.png gw-$ins-$a-$i-vsa.png
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-$i-vsa.png
 		done
 		for a in returns final-returns; do
-			mv $ins-$a.json gw-$ins-$a-$i-vsa.json
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-$i-vsa.json
 		done
 	done
 	i=$((i + 1))

@@ -127,14 +127,14 @@ func init() {
 
 	flag.Parse()
 	if MINRATE == 0.0 {
-        if DECAY == 0.0 {
-            MINRATE = 0.1 * RATE
-        } else {
-            MINRATE = RATE * math.Pow(DECAY, float64(NITER))
-        }
+		if DECAY == 0.0 {
+			MINRATE = 0.1 * RATE
+		} else {
+			MINRATE = RATE * math.Pow(DECAY, float64(NITER))
+		}
 	}
 	if DECAY == 0.0 {
-        DECAY = math.Pow(MINRATE/RATE, 1/float64(NITER))
+		DECAY = math.Pow(MINRATE/RATE, 1/float64(NITER))
 	}
 	if MSTEPS == 0 {
 		MSTEPS = NSTEPS
@@ -418,7 +418,7 @@ func main() {
 
 		if COSINELR {
 			opt.Rate = MINRATE +
-				0.5 * (RATE-MINRATE)*(1.0+
+				0.5*(RATE-MINRATE)*(1.0+
 					math.Cos(float64(iter+1)/float64(NITER)*math.Pi))
 		} else {
 			opt.Rate *= DECAY

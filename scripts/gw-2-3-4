@@ -26,4 +26,7 @@ for ins in 2 3 4; do
     for a in visits final-visits; do
         ./mergw -o $DIR/gw-$ins-$a.png $DIR/gw-$ins-$a-*.png
     done
+    for a in returns final-returns; do
+        jq -s '.' $DIR/gw-$ins-$a-*.json > $DIR/gw-$ins-$a.json
+    done
 done

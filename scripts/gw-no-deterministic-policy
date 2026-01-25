@@ -29,4 +29,7 @@ for temp in $TEMP; do
     for a in visits final-visits; do
         ./mergw -o $DIR/gw-$INS-$a-ndp-temp=$temp.png $DIR/gw-$INS-$a-ndp-temp=$temp-*.png
     done
+    for a in returns final-returns; do
+        jq -s '.' $DIR/gw-$INS-$a-ndp-temp=$temp-*.json > $DIR/gw-$INS-$a-ndp-temp=$temp.json
+    done
 done

@@ -47,7 +47,7 @@ func main() {
             pix[j] += int(img.Pix[j])
         }
     }
-    for j := range len(img.Pix) {
+    for j := range pix {
         img.Pix[j] = uint8(pix[j] / flag.NArg())
     }
 

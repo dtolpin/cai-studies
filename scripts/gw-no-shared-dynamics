@@ -29,4 +29,7 @@ for nsd in false true; do
     for a in visits final-visits; do
         ./mergw -o $DIR/gw-$INS-$a-nsd=$nsd.png $DIR/gw-$INS-$a-nsd=$nsd-*.png
     done
+    for a in returns final-returns; do
+        jq -s '.' $DIR/gw-$INS-$a-nsd=$nsd-*.json > $DIR/gw-$INS-$a-nsd=$nsd.json
+    done
 done

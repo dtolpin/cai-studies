@@ -5,7 +5,7 @@ DIR=${DIR:-.}
 ins=5 i=1
 while [ $i -le 10 ] ; do
 	for nsd in false true; do
-		./gw -no-shared-dynamics=$nsd \
+        ./gw -no-shared-dynamics=$nsd \
 			-temp 0.25 -psucc 0.5 -nsteps 15 \
 			-rate 3e-5 -minrate 1e-6  -cosinelr \
 			-imgpath $DIR \

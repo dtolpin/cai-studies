@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 
 DIR=${DIR:-.}
+NITER=${NITER:-100000}
 
 i=1
 while [ $i -le 10 ] ; do
 	for ins in 2 3 4; do
-		./gw -cosinelr \
+		( ./gw -cosinelr \
+            -niter $NITER \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/gw-$ins-$i.log
@@ -14,7 +16,8 @@ while [ $i -le 10 ] ; do
 		done
 		for a in returns final-returns; do
 			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-$i.json
-		done
+		done ) &
 	done
+    wait
 	i=$((i + 1))
 done

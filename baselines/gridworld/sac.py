@@ -59,7 +59,7 @@ class Args:
     """total timesteps of the experiments"""
     buffer_size: int = 100000
     """the replay memory buffer size"""
-    gamma: float = 1.0
+    gamma: float = 0.95
     """the discount factor gamma (1.0 = no discounting)"""
     tau: float = 0.005
     """target smoothing coefficient (default: 0.005)"""
@@ -80,7 +80,6 @@ class Args:
     autotune: bool = False
     """automatic tuning of the entropy coefficient"""
 
-
 def make_env(env_id, seed, idx, capture_video, run_name):
     def thunk():
         if capture_video and idx == 0:
@@ -98,8 +97,8 @@ def make_env(env_id, seed, idx, capture_video, run_name):
 
 # ALGO LOGIC: initialize agent here:
 # NOTE: Separate Actor and Critics - not sharing encoder
-QW = 256
-AW = 256
+QW = 64
+AW = 64
 
 class QNetwork(nn.Module):
     def __init__(self, env):
@@ -308,8 +307,6 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                     min_qf_values = torch.min(qf1_values, qf2_values)
                 # no need for reparameterization, the expectation can be calculated for discrete actions
                 actor_loss = (action_probs * ((alpha * log_pi) - min_qf_values)).mean()
-
-                print(f"actor_loss = {actor_loss:.3f}")
 
                 actor_optimizer.zero_grad()
                 actor_loss.backward()

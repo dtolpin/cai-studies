@@ -19,7 +19,7 @@ def register_gridworld_envs():
             'landscape': {
                 5: [[3, 3]]  # Goal
             },
-            'p_succ': 0.9,
+            'p_succ': 0.8,
             'r_scale': 1.0,
             'max_episode_steps': 20,
         }
@@ -35,7 +35,7 @@ def register_gridworld_envs():
                 3: [[1, 1], [2, 1], [1, 2], [2, 2]],  # Walls
                 5: [[3, 3]]  # Goal
             },
-            'p_succ': 0.9,
+            'p_succ': 0.8,
             'r_scale': 1.0,
             'max_episode_steps': 20,
         }
@@ -51,7 +51,7 @@ def register_gridworld_envs():
                 3: [[0, 2], [0, 3], [1, 3], [2, 0], [3, 0], [3, 1]],  # Walls
                 5: [[3, 3]]  # Goal
             },
-            'p_succ': 0.9,
+            'p_succ': 0.8,
             'r_scale': 1.0,
             'max_episode_steps': 20,
         }

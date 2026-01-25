@@ -16,7 +16,7 @@ var (
 
 func init() {
     flag.Usage = func() {
-        fmt.Printf("mergw [OPTIONS] VISITS-1.png VISITS-2.png ...\n")
+        fmt.Printf("Merge gridworld occupancy and policy maps:\n\tmergw [OPTIONS] VISITS-1.png VISITS-2.png ...\n")
     }
     flag.StringVar(&OUTPUT, "o", OUTPUT, "output image file")
     flag.Parse()

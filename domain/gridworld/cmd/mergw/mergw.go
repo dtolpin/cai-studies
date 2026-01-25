@@ -29,7 +29,6 @@ func main() {
         img *image.RGBA
     )
     for i := range flag.NArg() {
-        log.Print(flag.Arg(i))
         imgFile, err := os.Open(flag.Arg(i))
         if err != nil {
             log.Fatal(err)
@@ -48,7 +47,6 @@ func main() {
             pix[j] += int(img.Pix[j])
         }
     }
-    print("%+v", img)
     for j := range len(img.Pix) {
         img.Pix[j] = uint8(pix[j] / flag.NArg())
     }

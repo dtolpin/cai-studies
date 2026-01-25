@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
 
 DIR=${DIR:-.}
+NRUNS=${NRUNS:-10}
+NITER=${NITER:-100000}
+INS=${INS:-5}
 
 ins=5 i=1
-while [ $i -le 10 ] ; do
+while [ $i -le $NRUNS ] ; do
 	for nsd in false true; do
         ./gw -no-shared-dynamics=$nsd \
 			-temp 0.25 -psucc 0.5 -nsteps 15 \
-			-rate 3e-5 -minrate 1e-6  -cosinelr \
+			-rate 3e-5 -minrate 1e-6 \
+            -cosinelr \
+            -niter $NITER \
 			-imgpath $DIR \
-			./domain/gridworld/instances/$ins.json 2>&1 \
-			| tee  $DIR/gw-$ins-nsd=$nsd-$i.log
+			./domain/gridworld/instances/$INS.json 2>&1 \
+			| tee  $DIR/gw-$INS-nsd=$nsd-$i.log
 		for a in visits final-visits returns final-returns; do
-			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-nsd=$nsd-$i.png
+			mv $DIR/$INS-$a.png $DIR/gw-$INS-$a-nsd=$nsd-$i.png
 		done
 		for a in returns final-returns; do
-			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-nsd=$nsd-$i.json
+			mv $DIR/$INS-$a.json $DIR/gw-$INS-$a-nsd=$nsd-$i.json
 		done
 	done
 	i=$((i + 1))
+done
+for nsd in false true; do
+    for a in visits final-visits; do
+        ./mergw -o $DIR/gw-$INS-$a-nsd=$nsd.png $DIR/gw-$INS-$a-nsd=$nsd-*.png
+    done
 done

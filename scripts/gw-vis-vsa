@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 
 DIR=${DIR:-.}
+NRUNS=${NRUNS:-10}
+NITER=${NITER:-100000}
 
 i=1
-while [ $i -le 10 ] ; do
+while [ $i -le $NRUNS ] ; do
 	for ins in 2 3 4; do
-		# VIS
-		./gw -cosinelr \
-			-miness -1.0 \
+		(# VIS
+		./gw -miness 1.0 \
+            -cosinelr \
+            -niter $NITER \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/gw-$ins-vis-$i.log
@@ -19,8 +22,9 @@ while [ $i -le 10 ] ; do
 		done
 
 		# VSA
-		./gw -cosinelr \
-			-nparticles 1 \
+		./gw -nparticles 1 \
+            -cosinelr \
+            -niter $NITER \
 			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/gw-$ins-vsa-$i.log
@@ -29,7 +33,19 @@ while [ $i -le 10 ] ; do
 		done
 		for a in returns final-returns; do
 			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-vsa-$i.json
-		done
+		done) &
 	done
+    wait
 	i=$((i + 1))
+done
+
+for ins in 2 3 4; do
+    for b in vis vsa; do
+        for a in visits final-visits; do
+            ./mergw -o $DIR/gw-$ins-$a-$b.png $DIR/gw-$ins-$a-$b-*.png
+        done
+        for a in returns final-returns; do
+            jq -s '.' $DIR/gw-$ins-$a-$b-*.json > $DIR/gw-$ins-$a-$b.json
+        done
+    done
 done

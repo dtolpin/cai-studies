@@ -23,9 +23,10 @@ md"""
 
 # ╔═╡ d6371a0f-1db2-4eaa-91e6-f7c40d16bc6e
 begin
-	vsa = JSON.parsefile("gw-3-returns-vsa.json")
-	vis = JSON.parsefile("gw-3-returns-vis.json")
-	vsmc = JSON.parsefile("gw-3-returns.json") 
+	DIR = "../../results/"
+	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
+	vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 end
 
 # ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
@@ -52,6 +53,8 @@ end
 # ╔═╡ 6bb87eb0-1106-4bf5-a5e7-66be29422dc2
 md"""
 ### Deterministic vs. mixture policies
+
+TODO
 """
 
 # ╔═╡ 48c1c26a-0f0b-47ea-91b7-82cd9deaee33
@@ -61,8 +64,8 @@ md"""
 
 # ╔═╡ 8ce8685d-6a63-4da1-82d0-e9007a66aa41
 begin
-	sd = JSON.parsefile("../../results/gw-5-returns-sd.json")
-	nsd = JSON.parsefile("../../results/gw-5-returns-nsd.json")
+	sd = JSON.parsefile(DIR * "gw-5-returns.json")
+	nsd = JSON.parsefile(DIR * "gw-5-returns-nsd.json")
 end
 
 # ╔═╡ dc39042e-c2a2-4d60-9409-59219e092b33
@@ -1526,7 +1529,7 @@ version = "1.9.2+0"
 # ╟─1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
 # ╠═d6371a0f-1db2-4eaa-91e6-f7c40d16bc6e
 # ╠═8f8c79aa-7977-411e-89de-7ce19c785aea
-# ╠═6bb87eb0-1106-4bf5-a5e7-66be29422dc2
+# ╟─6bb87eb0-1106-4bf5-a5e7-66be29422dc2
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
 # ╠═dc39042e-c2a2-4d60-9409-59219e092b33

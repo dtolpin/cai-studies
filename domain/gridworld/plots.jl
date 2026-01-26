@@ -71,14 +71,16 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 
 	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
 
-	pa = density(mean(sd, dims=1)', bandwidth=bw, lw=lw,
+	pa = plot(size=(300, 230))
+	density!(pa, mean(sd, dims=1)', bandwidth=bw, lw=lw,
 				label="shared transitions", ls=:solid,
 				xlabel="expected return", ylabel="density",
 			    legend=:topleft, lc="#0c0")
 	density!(pa, mean(nsd, dims=1)', bandwidth=bw, lw=lw,  
 			 label="independent transitions", ls=:dot, lc="#c00")
 
-	pb = boxplot(
+	pb = plot(size=(300, 230))
+	boxplot!(pb,
 		["swamp" "timeout" "goal"],
 		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', color="#0c0",
 		label=["shared transitions" nothing nothing], xlabel="outcome", ylabel="probability")

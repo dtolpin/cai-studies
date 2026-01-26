@@ -71,23 +71,23 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 
 	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
 
-	pa = plot(size=(300, 200))
+	pa = plot(size=(200, 200))
 	density!(pa, mean(sd, dims=1)', bandwidth=bw, lw=lw,
-				label="shared transitions", ls=:solid,
+				label="shared", ls=:solid,
 				xlabel="expected return", ylabel="density",
 			    legend=:topleft, lc="#0c0")
 	density!(pa, mean(nsd, dims=1)', bandwidth=bw, lw=lw,  
-			 label="independent transitions", ls=:dot, lc="#c00")
+			 label="independent", ls=:dot, lc="#c00")
 
-	pb = plot(size=(300, 200))
+	pb = plot(size=(200, 200))
 	boxplot!(pb,
 		["swamp" "timeout" "goal"],
 		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', color="#0c0",
-		label=["shared transitions" nothing nothing], xlabel="outcome", ylabel="probability")
+		label=["shared" nothing nothing], xlabel="outcome", ylabel="probability")
 	boxplot!(
 		["swamp" "timeout" "goal"],
 		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', color="#c00",
-		label=["independent transitions" nothing nothing])
+		label=["independent" nothing nothing])
 
 	savefig(pa, DIR*"gw-5-expected-returns.png")
 	savefig(pa, DIR*"gw-5-expected-returns.pdf")

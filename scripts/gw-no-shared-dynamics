@@ -4,8 +4,9 @@ DIR=${DIR:-.}
 NRUNS=${NRUNS:-10}
 NITER=${NITER:-100000}
 INS=${INS:-5}
+I0=${I0:-1}
 
-ins=5 i=1
+i=$I0
 while [ $i -le $NRUNS ] ; do
 	for nsd in false true; do
         ./gw -no-shared-dynamics=$nsd \

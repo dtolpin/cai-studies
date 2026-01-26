@@ -16,22 +16,22 @@ md"""
 ##  VSMC ablation studies
 """
 
+# ╔═╡ 11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6
+DIR = "../../results/"
+
 # ╔═╡ 1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
 md"""
 ### SMC parameters: resampling and #particles
 """
 
-# ╔═╡ d6371a0f-1db2-4eaa-91e6-f7c40d16bc6e
-begin
-	DIR = "../../results/"
-	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+# ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
+let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
 	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
 	vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
-end
 
-# ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
-let alpha=0.5
+	alpha=0.5
 	lw=2
+	
 	p = density(vsmc, trim=true, 
 			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 			 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
@@ -45,8 +45,8 @@ let alpha=0.5
 	density!(p, vsa, trim=true,
 			 label=permutedims([["VSA"]; fill("", length(vsa)-1)]),
 			 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
-	savefig(p, "gw-3-vsmc-vis-vsa-returns.png")
-	savefig(p, "gw-3-vsmc-vis-vsa-returns.pdf")
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns.png")
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns.pdf")
 	p
 end
 
@@ -63,18 +63,35 @@ md"""
 """
 
 # ╔═╡ 8ce8685d-6a63-4da1-82d0-e9007a66aa41
-begin
-	sd = JSON.parsefile(DIR * "gw-5-returns.json")
-	nsd = JSON.parsefile(DIR * "gw-5-returns-nsd.json")
-end
+let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
+	nsd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns-nsd.json"))
 
-# ╔═╡ dc39042e-c2a2-4d60-9409-59219e092b33
-mean(mean.(sd)), std(mean.(sd)), mean(mean.(nsd)), std(mean.(nsd))
+	bw = 0.16
+	lw = 2
 
-# ╔═╡ 247db932-2fbb-4f8f-abd6-9339427df314
-begin
-	p = stephist(reshape(reduce(hcat, sd), :), label="sd", normalize=:pdf)
-	stephist!(reshape(reduce(hcat, nsd), :), label="nsd", normalize=:pdf)
+	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
+
+	pa = density(mean(sd, dims=1)', bandwidth=bw, lw=lw,
+				label="shared transitions", ls=:solid,
+				xlabel="expected return", ylabel="density",
+			    legend=:topleft, lc="#0c0")
+	density!(pa, mean(nsd, dims=1)', bandwidth=bw, lw=lw,  
+			 label="independent transitions", ls=:dot, lc="#c00")
+
+	pb = boxplot(
+		["swamp" "timeout" "goal"],
+		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', color="#0c0",
+		label=["shared transitions" nothing nothing], xlabel="outcome", ylabel="probability")
+	boxplot!(
+		["swamp" "timeout" "goal"],
+		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', color="#c00",
+		label=["independent transitions" nothing nothing])
+
+	savefig(pa, DIR*"gw-5-expected-returns.png")
+	savefig(pa, DIR*"gw-5-expected-returns.pdf")
+	savefig(pb, DIR*"gw-5-outcomes.png")
+	savefig(pb, DIR*"gw-5-outcomes.pdf")
+	plot(pa, pb; size=(600, 230), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
@@ -1526,13 +1543,11 @@ version = "1.9.2+0"
 # ╔═╡ Cell order:
 # ╠═96ac9a90-fa9f-11f0-b606-794f299bcaf3
 # ╟─16b12ea8-0d9e-486c-803b-ff687fdb2912
+# ╠═11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6
 # ╟─1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
-# ╠═d6371a0f-1db2-4eaa-91e6-f7c40d16bc6e
 # ╠═8f8c79aa-7977-411e-89de-7ce19c785aea
 # ╟─6bb87eb0-1106-4bf5-a5e7-66be29422dc2
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
-# ╠═dc39042e-c2a2-4d60-9409-59219e092b33
-# ╠═247db932-2fbb-4f8f-abd6-9339427df314
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

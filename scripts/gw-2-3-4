@@ -3,8 +3,9 @@
 DIR=${DIR:-.}
 NRUNS=${NRUNS:-10}
 NITER=${NITER:-100000}
+I0=${I0:-1}
 
-i=1
+i=$I0
 while [ $i -le $NRUNS ] ; do
 	for ins in 2 3 4; do
 		( ./gw -cosinelr \

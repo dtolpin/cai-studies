@@ -1,67 +1,84 @@
 ### A Pluto.jl notebook ###
-# v0.20.21
+# v0.20.20
 
 using Markdown
 using InteractiveUtils
 
-# ╔═╡ ac1991ba-e8c7-11f0-9d71-4fd958d93b8a
+# ╔═╡ 96ac9a90-fa9f-11f0-b606-794f299bcaf3
 begin
-	using JSON
 	using StatsPlots
+	using JSON
+	using Statistics
 end
 
-# ╔═╡ ec881405-45c3-4895-b5d6-9131af19368c
-load_returns(path::String) = JSON.parsefile(path)
-
-# ╔═╡ 3fca63b7-ee2d-464b-b66d-239d63979f24
+# ╔═╡ 16b12ea8-0d9e-486c-803b-ff687fdb2912
 md"""
-# Return distributions 
+##  VSMC ablation studies
 """
 
-# ╔═╡ 1545b46f-7f81-4450-859a-9750affd34b7
-begin
-	DIR = "../../figures/"
-	RETURN_FILES = [
-		# our algorithm — VSMC
-		(DIR*"gw-3-returns-a.json", "VSMC", "#00C", :solid),
-		(DIR*"gw-3-returns-b.json", nothing, "#00C", :solid), 
-		(DIR*"gw-3-returns-c.json", nothing, "#00C", :solid),
-		(DIR*"gw-3-returns-d.json", nothing, "#00C", :solid),
-		(DIR*"gw-3-returns-e.json", nothing, "#00C", :solid),
-		
-		# no resampling — VIS
-		(DIR*"gw-3-returns-vis-a.json", "VIS", "#0C0", :dash),
-		(DIR*"gw-3-returns-vis-b.json", nothing, "#0C0", :dash),
-		(DIR*"gw-3-returns-vis-c.json", nothing, "#0C0", :dash),
-		(DIR*"gw-3-returns-vis-d.json", nothing, "#0C0", :dash),
-		(DIR*"gw-3-returns-vis-e.json", nothing, "#0C0", :dash),
+# ╔═╡ 1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
+md"""
+### SMC parameters: resampling and #particles
+"""
 
-		# single particle — VSA
-		(DIR*"gw-3-returns-vsa-a.json", "VSA", "#C00", :dot),
-		(DIR*"gw-3-returns-vsa-b.json", nothing, "#C00", :dot), 
-		(DIR*"gw-3-returns-vsa-c.json", nothing, "#C00", :dot),
-		(DIR*"gw-3-returns-vsa-d.json", nothing, "#C00", :dot),
-		(DIR*"gw-3-returns-vsa-e.json", nothing, "#C00", :dot),
-	]
-	  
+# ╔═╡ d6371a0f-1db2-4eaa-91e6-f7c40d16bc6e
+begin
+	vsa = JSON.parsefile("gw-3-returns-vsa.json")
+	vis = JSON.parsefile("gw-3-returns-vis.json")
+	vsmc = JSON.parsefile("gw-3-returns.json") 
 end
 
-# ╔═╡ 2ae8d217-fc95-4a6c-8ba8-541f239d5674
-begin
-	p = plot(legend=:topleft, xlabel="reward", ylabel="density", size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-	for (rf, label, lc, ls) in RETURN_FILES
-		rs = load_returns(rf)
-		density!(p, rs, bandwidth=0.75, trim=true, lc=lc, ls=ls, lw=3, alpha=0.5, label=label)
-	end
-	savefig(p, DIR * "gw-3-returns.png")
-	savefig(p, DIR * "gw-3-returns.pdf")
+# ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
+let alpha=0.5
+	lw=2
+	p = density(vsmc, trim=true, 
+			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+			 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
+		     xlabel="reward", ylabel="density",
+			 legend=:topleft, 	
+			 size=(600, 200), 
+			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	density!(p, vis, trim=true, 
+			 label=permutedims([["VIS"]; fill("", length(vis)-1)]),
+			 bandwidth=0.5, lc="#00C", ls=:dash, alpha=alpha, lw=lw)
+	density!(p, vsa, trim=true,
+			 label=permutedims([["VSA"]; fill("", length(vsa)-1)]),
+			 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
+	savefig(p, "gw-3-vsmc-vis-vsa-returns.png")
+	savefig(p, "gw-3-vsmc-vis-vsa-returns.pdf")
 	p
+end
+
+# ╔═╡ 6bb87eb0-1106-4bf5-a5e7-66be29422dc2
+md"""
+### Deterministic vs. mixture policies
+"""
+
+# ╔═╡ 48c1c26a-0f0b-47ea-91b7-82cd9deaee33
+md"""
+### Shared stochastic dynamics
+"""
+
+# ╔═╡ 8ce8685d-6a63-4da1-82d0-e9007a66aa41
+begin
+	sd = JSON.parsefile("../../results/gw-5-returns-sd.json")
+	nsd = JSON.parsefile("../../results/gw-5-returns-nsd.json")
+end
+
+# ╔═╡ dc39042e-c2a2-4d60-9409-59219e092b33
+mean(mean.(sd)), std(mean.(sd)), mean(mean.(nsd)), std(mean.(nsd))
+
+# ╔═╡ 247db932-2fbb-4f8f-abd6-9339427df314
+begin
+	p = stephist(reshape(reduce(hcat, sd), :), label="sd", normalize=:pdf)
+	stephist!(reshape(reduce(hcat, nsd), :), label="nsd", normalize=:pdf)
 end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
 
 [compat]
@@ -73,9 +90,9 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.4"
+julia_version = "1.12.1"
 manifest_format = "2.0"
-project_hash = "7781cdb19ce3e8cc0b1719d100a129a60d7fbda0"
+project_hash = "96c67fbd5f6cfeb2110983569188ad469ff2219e"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -305,7 +322,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.7.0"
+version = "1.6.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -579,7 +596,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.15.0+0"
+version = "8.11.1+1"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -712,7 +729,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.11.4"
+version = "2025.5.20"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -775,7 +792,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.4+0"
+version = "3.5.1+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -830,7 +847,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.1"
+version = "1.12.0"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -1480,9 +1497,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
+deps = ["Artifacts", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.7.0+0"
+version = "17.5.0+2"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1504,10 +1521,15 @@ version = "1.9.2+0"
 """
 
 # ╔═╡ Cell order:
-# ╠═ac1991ba-e8c7-11f0-9d71-4fd958d93b8a
-# ╠═ec881405-45c3-4895-b5d6-9131af19368c
-# ╟─3fca63b7-ee2d-464b-b66d-239d63979f24
-# ╠═1545b46f-7f81-4450-859a-9750affd34b7
-# ╠═2ae8d217-fc95-4a6c-8ba8-541f239d5674
+# ╠═96ac9a90-fa9f-11f0-b606-794f299bcaf3
+# ╟─16b12ea8-0d9e-486c-803b-ff687fdb2912
+# ╟─1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
+# ╠═d6371a0f-1db2-4eaa-91e6-f7c40d16bc6e
+# ╠═8f8c79aa-7977-411e-89de-7ce19c785aea
+# ╠═6bb87eb0-1106-4bf5-a5e7-66be29422dc2
+# ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
+# ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
+# ╠═dc39042e-c2a2-4d60-9409-59219e092b33
+# ╠═247db932-2fbb-4f8f-abd6-9339427df314
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

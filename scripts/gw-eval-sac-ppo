@@ -6,7 +6,7 @@ NEPI=${NEPI:-10000}
 
 cd baselines/gridworld
 i=1
-for run in runs/*sac*; do
+for run in runs/GridWorld-$INS*sac*; do
     if [ -e $run/sac.cleanrl_model ]; then
         echo $run
         python eval_sac.py --model-path $run/sac.cleanrl_model --n-episodes $NEPI
@@ -18,7 +18,7 @@ for run in runs/*sac*; do
 done
 
 i=1
-for run in runs/*ppo*; do
+for run in runs/GridWorld-$INS*ppo*; do
     if [ -e $run/ppo.cleanrl_model ]; then
         echo $run
         python eval_ppo.py --model-path $run/ppo.cleanrl_model --n-episodes $NEPI

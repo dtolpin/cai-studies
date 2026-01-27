@@ -8,6 +8,7 @@ cd baselines/gridworld
 i=1
 for run in runs/*sac*; do
     if [ -e $run/sac.cleanrl_model ]; then
+        echo $run
         python eval_sac.py --model-path $run/sac.cleanrl_model --n-episodes $NEPI
         go run vis.go ../../domain/gridworld/instances/$INS.json results_sac_GridWorld-$INS-v0.json
         mv results_sac_GridWorld-$INS-v0-visits.png gw-$INS-visits-sac-$i.png
@@ -19,6 +20,7 @@ done
 i=1
 for run in runs/*ppo*; do
     if [ -e $run/ppo.cleanrl_model ]; then
+        echo $run
         python eval_ppo.py --model-path $run/ppo.cleanrl_model --n-episodes $NEPI
         go run vis.go ../../domain/gridworld/instances/$INS.json results_ppo_GridWorld-$INS-v0.json
         mv results_ppo_GridWorld-$INS-v0-visits.png gw-$INS-visits-ppo-$i.png

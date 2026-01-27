@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DIR=${DIR:-.}
-NRUNS=${NRUNS:-10}
+NRUNS=${NRUNS:-25}
 NITER=${NITER:-100000}
 TEMP=${TEMP:-1.00 0.56 0.32 0.18 0.10}
 INS=${INS:-3}
@@ -26,6 +26,7 @@ while [ $i -le $NRUNS ] ; do
 	done
 	i=$((i + 1))
 done
+
 for temp in $TEMP; do
     for a in visits final-visits; do
         ./mergw -o $DIR/gw-$INS-$a-ndp-temp=$temp.png $DIR/gw-$INS-$a-ndp-temp=$temp-*.png

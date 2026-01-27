@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DIR=${DIR:-.}
-NRUNS=${NRUNS:-10}
+NRUNS=${NRUNS:-25}
 NITER=${NITER:-100000}
 I0=${I0:-1}
 

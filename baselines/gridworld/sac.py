@@ -55,7 +55,7 @@ class Args:
     # Algorithm specific arguments
     env_id: str = "GridWorld-3-v0"
     """the id of the environment"""
-    total_timesteps: int = 100000
+    total_timesteps: int = 1000000
     """total timesteps of the experiments"""
     buffer_size: int = 100000
     """the replay memory buffer size"""

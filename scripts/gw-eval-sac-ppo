@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+DIR=${DIR:-.}
+INS=${INS:-3}
+NEPI=${NEPI:-10000}
+
+cd baselines/gridworld
+i=1
+for run in runs/*sac*; do
+    if [ -e $run/sac.cleanrl_model ]; then
+        python eval_sac.py --model-path $run/sac.cleanrl_model --n-episodes $NEPI
+        go run vis.go ../../domain/gridworld/instances/$INS.json results_sac_GridWorld-$INS-v0.json
+        mv results_sac_GridWorld-$INS-v0-visits.png gw-$INS-visits-sac-$i.png
+        jq '.returns' results_sac_GridWorld-$INS-v0.json > gw-$INS-return-sac-$i.json
+        i=$((i+1))
+    fi
+done
+
+for run in runs/*ppo*; do
+    if [ -e $run/ppo.cleanrl_model ]; then
+        python eval_ppo.py --model-path $run/ppo.cleanrl_model --n-episodes $NEPI
+        go run vis.go ../../domain/gridworld/instances/$INS.json results_ppo_GridWorld-$INS-v0.json
+        mv results_ppo_GridWorld-$INS-v0-visits.png gw-$INS-visits-ppo-$i.png
+        jq '.returns' results_ppo_GridWorld-$INS-v0.json > gw-$INS-return-ppo-$i.json
+        i=$((i+1))
+    fi
+done

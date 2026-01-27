@@ -1,35 +1,24 @@
 #!/usr/bin/env bash
 
 DIR=${DIR:-.}
-INS=${INS:-3}
 NEPI=${NEPI:-10000}
 
 cd baselines/gridworld
-i=1
-for run in runs/GridWorld-$INS*sac*; do
-    if [ -e $run/sac.cleanrl_model ]; then
-        echo $run
-        python eval_sac.py --model-path $run/sac.cleanrl_model --n-episodes $NEPI
-        go run vis.go ../../domain/gridworld/instances/$INS.json results_sac_GridWorld-$INS-v0.json
-        mv results_sac_GridWorld-$INS-v0-visits.png gw-$INS-visits-sac-$i.png
-        jq '.returns' results_sac_GridWorld-$INS-v0.json > gw-$INS-returns-sac-$i.json
-        i=$((i+1))
-    fi
-done
+for ins in 3 4; do
+    for alg in sac ppo; do
+        i=1
+        for run in runs/GridWorld-${ins}*${alg}*; do
+            if [ -e ${run}/${alg}.cleanrl_model ]; then
+                echo ${run}
+                python eval_${alg}.py --env-id GridWorld-${ins}-v0 --model-path ${run}/${alg}.cleanrl_model --n-episodes $NEPI
+                go run vis.go ../../domain/gridworld/instances/${ins}.json results_${alg}_GridWorld-${ins}-v0.json
+                mv results_${alg}_GridWorld-${ins}-v0-visits.png gw-${ins}-visits-${alg}-$i.png
+                jq '.returns' results_${alg}_GridWorld-${ins}-v0.json > gw-${ins}-returns-${alg}-$i.json
+                i=$((i+1))
+            fi
+        done
 
-i=1
-for run in runs/GridWorld-$INS*ppo*; do
-    if [ -e $run/ppo.cleanrl_model ]; then
-        echo $run
-        python eval_ppo.py --model-path $run/ppo.cleanrl_model --n-episodes $NEPI
-        go run vis.go ../../domain/gridworld/instances/$INS.json results_ppo_GridWorld-$INS-v0.json
-        mv results_ppo_GridWorld-$INS-v0-visits.png gw-$INS-visits-ppo-$i.png
-        jq '.returns' results_ppo_GridWorld-$INS-v0.json > gw-$INS-returns-ppo-$i.json
-        i=$((i+1))
-    fi
-done
-
-for alg in sac ppo; do
-    ../../mergw -o $DIR/gw-$INS-visits-$alg.png $DIR/gw-$INS-visits-$alg-*.png
-    jq -s '.' $DIR/gw-$INS-returns-$alg-*.json > $DIR/gw-$INS-returns-$alg.json
+        ../../mergw -o $DIR/gw-${ins}-visits-${alg}.png $DIR/gw-${ins}-visits-${alg}-*.png
+        jq -s '.' $DIR/gw-${ins}-returns-${alg}-*.json > $DIR/gw-${ins}-returns-${alg}.json
+    done
 done

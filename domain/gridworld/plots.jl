@@ -71,7 +71,7 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 
 	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
 
-	pa = plot(size=(200, 200))
+	pa = plot(size=(200, 200), legend=:topleft)
 	density!(pa, mean(sd, dims=1)', bandwidth=bw, lw=lw,
 				label="shared", ls=:solid,
 				xlabel="expected return", ylabel="density",
@@ -79,7 +79,7 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	density!(pa, mean(nsd, dims=1)', bandwidth=bw, lw=lw,  
 			 label="independent", ls=:dot, lc="#c00")
 
-	pb = plot(size=(200, 200))
+	pb = plot(size=(200, 200), legend=:topleft, ylim=(0, 1))
 	boxplot!(pb,
 		["swamp" "timeout" "goal"],
 		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', color="#0c0",

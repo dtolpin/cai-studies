@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.21
+# v0.20.20
 
 using Markdown
 using InteractiveUtils
@@ -120,6 +120,39 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	plot(pa, pb; size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 end
 
+# ╔═╡ 570b8ac1-3c68-4dca-acf4-8c20d136e698
+md"""
+### SAC and PPO
+"""
+
+# ╔═╡ 17839601-c158-4df9-93d4-c2cbcce5e675
+let temp = "1.00"
+	ins = "3"
+	vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
+	sac = JSON.parsefile(DIR * "gw-$ins-returns-sac-temp=$temp.json")
+	ppo = JSON.parsefile(DIR * "gw-$ins-returns-ppo-temp=$temp.json")
+
+	alpha=0.5
+	lw=2
+	
+	p = density(vsmc, trim=true, 
+			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+			 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
+		     xlabel="reward", ylabel="density",
+			 legend=:topleft, 	
+			 size=(600, 200), 
+			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	density!(p, sac, trim=true, 
+			 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
+			 bandwidth=0.5, lc="#00C", ls=:dash, alpha=alpha, lw=lw)
+	density!(p, ppo, trim=true,
+			 label=permutedims([["PPO"]; fill("", length(ppo)-1)]),
+			 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
+	savefig(p, DIR*"gw-3-vsmc-sac-ppo-returns-temp=$temp.png")
+	savefig(p, DIR*"gw-3-vsmc-sac-ppo-returns-temp=$temp.pdf")
+	p
+end
+
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
@@ -136,7 +169,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.4"
+julia_version = "1.12.1"
 manifest_format = "2.0"
 project_hash = "96c67fbd5f6cfeb2110983569188ad469ff2219e"
 
@@ -368,7 +401,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.7.0"
+version = "1.6.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -642,7 +675,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.15.0+0"
+version = "8.11.1+1"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -775,7 +808,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.11.4"
+version = "2025.5.20"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -838,7 +871,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.4+0"
+version = "3.5.1+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -893,7 +926,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.1"
+version = "1.12.0"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -1543,9 +1576,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
+deps = ["Artifacts", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.7.0+0"
+version = "17.5.0+2"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1576,5 +1609,7 @@ version = "1.9.2+0"
 # ╠═d12f07cb-5d1f-4caf-8ade-103780886896
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
+# ╟─570b8ac1-3c68-4dca-acf4-8c20d136e698
+# ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

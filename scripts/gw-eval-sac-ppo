@@ -2,10 +2,10 @@
 
 DIR=${DIR:-.}
 NEPI=${NEPI:-10000}
+ALGS=${ALGS:-"sac ppo"}
 
-cd baselines/gridworld
 for ins in 3 4; do
-    for alg in sac ppo; do
+    for alg in $ALGS; do
         i=1
         for run in runs/GridWorld-${ins}*${alg}*; do
             if [ -e ${run}/${alg}.cleanrl_model ]; then

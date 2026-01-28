@@ -1,0 +1,9 @@
+INS=${INS:-3}
+NTS=${NTS:-100000}
+T=${T:-1.0}
+
+i=1
+while [ $i -le 25 ] ; do 
+    python ppo.py --env-id GridWorld-$INS-v0 --save-model --total-timesteps $NTS --ent_coef $T
+    i=$((i + 1))
+done

@@ -1,110 +1,74 @@
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
-from typing import Optional, Tuple, Dict, Any
-from enum import IntEnum
 import json
 
+PROB_PASS_NO_PREREQ = 0.8
+PROB_PASS = 0.2
 
-# Cell kinds
-class Cell(IntEnum):
-    PAVEMENT = 0
-    MEADOW = 1
-    DIRT = 2
-    WALL = 3
-    SWAMP = 4
-    GOAL = 5
+COST_TAKE_COURSE = -1.0
+COST_RETAKE_COURSE = -2.0
+PENALTY_INCOMPLETE = -5.0
 
-
-# Actions
-class Action(IntEnum):
-    RIGHT = 0
-    UP = 1
-    LEFT = 2
-    DOWN = 3
-
-
-# Rewards
-R_CELL = {
-    Cell.PAVEMENT: 0.0,
-    Cell.MEADOW: 0.5,
-    Cell.DIRT: -0.5,
-    Cell.WALL: -1.0,
-    Cell.SWAMP: -5.0,
-    Cell.GOAL: 2.0,
-}
-
-R_ACTION = {
-    Action.RIGHT: -0.1,
-    Action.UP: -0.1,
-    Action.LEFT: -0.1,
-    Action.DOWN: -0.1,
-}
+def _make_actions(ncourses, max_actions):
+    """Builds a list of actions.
+    """
+    kactions = [[]]
+    actions = []
+    for _ in range(max_actions):
+        kactions_ = []
+        for action in kactions:
+            for ic in range(ncourses):
+                if ic in action:
+                    break
+                action_ = action.copy()
+                action_.append(ic)
+                kactions_.append(action_)
+                actions.append(action_)
+        kactions = kactions_
+    
+    return actions
 
 
-class GridWorldEnv(gym.Env):
+class AcademicAdvisingEnv(gym.Env):
     """Grid World environment with Gymnasium interface."""
 
-    metadata = {"render_modes": None}
+    metadata = {"render_modes"}
 
     def __init__(
         self,
-        width: int,
-        height: int,
-        landscape: Optional[Dict[int, list]],
-        p_succ: float,
-        r_scale: float,
-        max_episode_steps: int,
+        courses,
+        prerequisites,
+        requirements,
+        max_nondef_actions,
+        horizon
     ):
         super().__init__()
+        self.ncourses = len(courses)
+        self.actions = _make_actions(self.ncourses, max_nondef_actions)
+        self.prereqs = [prerequisites.get(ic, [])
+                        for ic in range(self.ncourses)]
+        self.requirs = requiremens
 
-        self.width = width
-        self.height = height
-        self.p_succ = p_succ
-        self.r_scale = r_scale
-        self.max_episode_steps = max_episode_steps
-        self.cur_step = 0
-
-        # Initialize grid
-        self.grid = np.zeros((width, height), dtype=np.int32)
-
-        # Populate landscape
-        if landscape is not None:
-            for kind, locations in landscape.items():
-                for loc in locations:
-                    self.grid[loc[0], loc[1]] = kind
-
-        # Compute coordinate system
-        self.dx = 2.0 / width
-        self.dy = 2.0 / height
-        self.xmin = -1.0 + self.dx / 2.0
-        self.ymin = -1.0 + self.dy / 2.0
-        self.xmax = self.xmin + (width - 1) * self.dx
-        self.ymax = self.ymin + (height - 1) * self.dy
-
-        # Initial state (bottom-left corner)
-        self.s0 = np.array([self.xmin, self.ymin], dtype=np.float32)
-
-        # Define action and observation spaces
-        self.action_space = spaces.Discrete(len(Action))
+        self.action_space = spaces.Discrete(len(self.actions))
         self.observation_space = spaces.Box(
-            low=np.array([self.xmin, self.ymin], dtype=np.float32),
-            high=np.array([self.xmax, self.ymax], dtype=np.float32),
-            shape=(2,),
-            dtype=np.float32
-        )
+            low=0.0, high=0.0,
+            shape=(2 * self.ncourses, )
+            dtype=np.float32)
 
-        # Current state
-        self.state = None
+    def is_complete(self, state):
+        for ic in self.requirs:
+            if state[2 * ic + 1] != 1.0:
+                return False
+        return True
 
-    def state_to_loc(self, state: np.ndarray) -> Tuple[int, int]:
+    def state_to_loc(self, state):
         """Convert continuous state to grid location."""
         i = int(np.round((state[0] - self.xmin) / self.dx))
         j = int(np.round((state[1] - self.ymin) / self.dy))
         return i, j
 
-    def step(self, action: int) -> Tuple[
-            np.ndarray, float, bool, bool, Dict[str, Any]]:
+    def step(self, action):
         """Execute one step in the environment."""
         if self.state is None:
             raise RuntimeError("Environment not reset. "
@@ -169,9 +133,7 @@ class GridWorldEnv(gym.Env):
 
         return self.state, reward, False, truncated, {}
 
-    def reset(
-        self, seed: Optional[int] = None, options: Optional[dict] = None
-    ) -> Tuple[np.ndarray, Dict[str, Any]]:
+    def reset(self, seed = None, options = None):
         """Reset the environment."""
         super().reset(seed=seed)
         self.state = self.s0

@@ -55,7 +55,7 @@ class AcademicAdvisingEnv(gym.Env):
         self.action_space = spaces.Discrete(len(self.actions))
         self.observation_space = spaces.Box(
             low=0.0, high=0.0,
-            shape=(2 * self.ncourses,)
+            shape=(2 * self.ncourses,),
             dtype=np.float32)
 
         self.state = None
@@ -97,7 +97,7 @@ class AcademicAdvisingEnv(gym.Env):
         self.state = state_
 
         terminated = self.is_complete(self.state)
-        if !terminated:
+        if not terminated:
             reward += PENALTY_INCOMPLETE
         truncated = self.cur_step >= self.max_episode_steps
 

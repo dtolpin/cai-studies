@@ -256,7 +256,7 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                 episode_rewards[idx] = 0
                 episode_lengths[idx] = 0
 
-        # TRY NOT TO MODIFY: save data to reply buffer; handle `final_observation`
+        # TRY NOT TO MODIFY: save data to replay buffer; handle `final_observation`
         real_next_obs = next_obs.copy()
         if "final_observation" in infos:
             for idx, trunc in enumerate(truncations):

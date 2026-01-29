@@ -99,6 +99,7 @@ class AcademicAdvisingEnv(gym.Env):
         terminated = self.is_complete(self.state)
         if !terminated:
             reward += PENALTY_INCOMPLETE
+        truncated = self.cur_step >= self.max_episode_steps
 
         return self.state, reward, terminated, truncated, {}
 

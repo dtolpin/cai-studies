@@ -10,9 +10,9 @@ COST_TAKE_COURSE = -1.0
 COST_RETAKE_COURSE = -2.0
 PENALTY_INCOMPLETE = -5.0
 
+
 def _make_actions(ncourses, max_actions):
-    """Builds a list of actions.
-    """
+    """Builds a list of actions."""
     kactions = [[]]
     actions = []
     for _ in range(max_actions):
@@ -26,7 +26,7 @@ def _make_actions(ncourses, max_actions):
                 kactions_.append(action_)
                 actions.append(action_)
         kactions = kactions_
-    
+
     return actions
 
 
@@ -36,18 +36,12 @@ class AcademicAdvisingEnv(gym.Env):
     metadata = {"render_modes": None}
 
     def __init__(
-        self,
-        courses,
-        prerequisites,
-        requirements,
-        max_nondef_actions,
-        horizon
+        self, courses, prerequisites, requirements, max_nondef_actions, horizon
     ):
         super().__init__()
         self.ncourses = len(courses)
         self.actions = _make_actions(self.ncourses, max_nondef_actions)
-        self.prereqs = [prerequisites.get(ic, [])
-                        for ic in range(self.ncourses)]
+        self.prereqs = [prerequisites.get(ic, []) for ic in range(self.ncourses)]
         self.requirs = requirements
         self.horizon = horizon
 
@@ -55,15 +49,13 @@ class AcademicAdvisingEnv(gym.Env):
 
         self.action_space = spaces.Discrete(len(self.actions))
         self.observation_space = spaces.Box(
-            low=0.0, high=1.0,
-            shape=(2 * self.ncourses,),
-            dtype=np.float32)
+            low=0.0, high=1.0, shape=(2 * self.ncourses,), dtype=np.float32
+        )
 
         self.state = None
 
     def is_complete(self, state):
-        """whether the academic program is complete
-        """
+        """whether the academic program is complete"""
         for ic in self.requirs:
             if state[2 * ic + 1] != 1.0:
                 return False
@@ -72,8 +64,7 @@ class AcademicAdvisingEnv(gym.Env):
     def step(self, action):
         """Execute one step in the environment."""
         if self.state is None:
-            raise RuntimeError("Environment not reset. "
-                               "Call reset() before step().")
+            raise RuntimeError("Environment not reset. " "Call reset() before step().")
         self.cur_step += 1
 
         reward = 0.0
@@ -103,7 +94,7 @@ class AcademicAdvisingEnv(gym.Env):
 
         return self.state, reward, terminated, truncated, {}
 
-    def reset(self, seed = None, options = None):
+    def reset(self, seed=None, options=None):
         """Reset the environment."""
         super().reset(seed=seed)
         self.state = self.s0.copy()

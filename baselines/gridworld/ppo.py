@@ -21,7 +21,7 @@ import register_gridworld
 class Args:
     exp_name: str = os.path.basename(__file__)[: -len(".py")]
     """the name of this experiment"""
-    seed: int = int.from_bytes(os.urandom(4), byteorder='big')
+    seed: int = int.from_bytes(os.urandom(4), byteorder="big")
     """seed of the experiment"""
     torch_deterministic: bool = True
     """if toggled, `torch.backends.cudnn.deterministic=False`"""
@@ -77,7 +77,7 @@ class Args:
     """the maximum norm for the gradient clipping"""
     target_kl: float = None
     """the target KL divergence threshold"""
-    
+
     # Early stopping arguments
     early_stopping: bool = False
     """whether to use early stopping based on mean episode return"""
@@ -116,14 +116,18 @@ class Agent(nn.Module):
     def __init__(self, envs):
         super().__init__()
         self.critic = nn.Sequential(
-            layer_init(nn.Linear(np.array(envs.single_observation_space.shape).prod(), 128)),
+            layer_init(
+                nn.Linear(np.array(envs.single_observation_space.shape).prod(), 128)
+            ),
             nn.Tanh(),
             layer_init(nn.Linear(128, 128)),
             nn.Tanh(),
             layer_init(nn.Linear(128, 1), std=1.0),
         )
         self.actor = nn.Sequential(
-            layer_init(nn.Linear(np.array(envs.single_observation_space.shape).prod(), 128)),
+            layer_init(
+                nn.Linear(np.array(envs.single_observation_space.shape).prod(), 128)
+            ),
             nn.Tanh(),
             layer_init(nn.Linear(128, 128)),
             nn.Tanh(),
@@ -162,7 +166,8 @@ if __name__ == "__main__":
     writer = SummaryWriter(f"runs/{run_name}")
     writer.add_text(
         "hyperparameters",
-        "|param|value|\n|-|-|\n%s" % ("\n".join([f"|{key}|{value}|" for key, value in vars(args).items()])),
+        "|param|value|\n|-|-|\n%s"
+        % ("\n".join([f"|{key}|{value}|" for key, value in vars(args).items()])),
     )
 
     # TRY NOT TO MODIFY: seeding
@@ -175,16 +180,25 @@ if __name__ == "__main__":
 
     # env setup
     envs = gym.vector.SyncVectorEnv(
-        [make_env(args.env_id, i, args.capture_video, run_name) for i in range(args.num_envs)],
+        [
+            make_env(args.env_id, i, args.capture_video, run_name)
+            for i in range(args.num_envs)
+        ],
     )
-    assert isinstance(envs.single_action_space, gym.spaces.Discrete), "only discrete action space is supported"
+    assert isinstance(
+        envs.single_action_space, gym.spaces.Discrete
+    ), "only discrete action space is supported"
 
     agent = Agent(envs).to(device)
     optimizer = optim.Adam(agent.parameters(), lr=args.learning_rate, eps=1e-5)
 
     # ALGO Logic: Storage setup
-    obs = torch.zeros((args.num_steps, args.num_envs) + envs.single_observation_space.shape).to(device)
-    actions = torch.zeros((args.num_steps, args.num_envs) + envs.single_action_space.shape).to(device)
+    obs = torch.zeros(
+        (args.num_steps, args.num_envs) + envs.single_observation_space.shape
+    ).to(device)
+    actions = torch.zeros(
+        (args.num_steps, args.num_envs) + envs.single_action_space.shape
+    ).to(device)
     logprobs = torch.zeros((args.num_steps, args.num_envs)).to(device)
     rewards = torch.zeros((args.num_steps, args.num_envs)).to(device)
     dones = torch.zeros((args.num_steps, args.num_envs)).to(device)
@@ -196,14 +210,14 @@ if __name__ == "__main__":
     next_obs, _ = envs.reset(seed=args.seed)
     next_obs = torch.Tensor(next_obs).to(device)
     next_done = torch.zeros(args.num_envs).to(device)
-    
+
     # Track episode returns manually for progress reporting
     recent_episode_returns = []
     episode_rewards = np.zeros(args.num_envs)
     episode_lengths = np.zeros(args.num_envs)
-    
+
     # Early stopping tracking
-    best_mean_return = -float('inf')
+    best_mean_return = -float("inf")
 
     for iteration in range(1, args.num_iterations + 1):
         # Annealing the rate if instructed to do so.
@@ -225,28 +239,36 @@ if __name__ == "__main__":
             logprobs[step] = logprob
 
             # TRY NOT TO MODIFY: execute the game and log data.
-            next_obs, reward, terminations, truncations, infos = envs.step(action.cpu().numpy())
+            next_obs, reward, terminations, truncations, infos = envs.step(
+                action.cpu().numpy()
+            )
             next_done = np.logical_or(terminations, truncations)
             rewards[step] = torch.tensor(reward).to(device).view(-1)
-            next_obs, next_done = torch.Tensor(next_obs).to(device), torch.Tensor(next_done).to(device)
+            next_obs, next_done = torch.Tensor(next_obs).to(device), torch.Tensor(
+                next_done
+            ).to(device)
 
             # Manually track episode statistics
             episode_rewards += reward
             episode_lengths += 1
-            
+
             # Check for episode completion
             for idx in range(args.num_envs):
                 if terminations[idx] or truncations[idx]:
                     episode_return = episode_rewards[idx]
                     episode_length = episode_lengths[idx]
-                    
+
                     recent_episode_returns.append(episode_return)
                     if len(recent_episode_returns) > 100:
                         recent_episode_returns.pop(0)
-                    
-                    writer.add_scalar("charts/episodic_return", episode_return, global_step)
-                    writer.add_scalar("charts/episodic_length", episode_length, global_step)
-                    
+
+                    writer.add_scalar(
+                        "charts/episodic_return", episode_return, global_step
+                    )
+                    writer.add_scalar(
+                        "charts/episodic_length", episode_length, global_step
+                    )
+
                     # Reset counters for this environment
                     episode_rewards[idx] = 0
                     episode_lengths[idx] = 0
@@ -263,8 +285,12 @@ if __name__ == "__main__":
                 else:
                     nextnonterminal = 1.0 - dones[t + 1]
                     nextvalues = values[t + 1]
-                delta = rewards[t] + args.gamma * nextvalues * nextnonterminal - values[t]
-                advantages[t] = lastgaelam = delta + args.gamma * args.gae_lambda * nextnonterminal * lastgaelam
+                delta = (
+                    rewards[t] + args.gamma * nextvalues * nextnonterminal - values[t]
+                )
+                advantages[t] = lastgaelam = (
+                    delta + args.gamma * args.gae_lambda * nextnonterminal * lastgaelam
+                )
             returns = advantages + values
 
         # flatten the batch
@@ -284,7 +310,9 @@ if __name__ == "__main__":
                 end = start + args.minibatch_size
                 mb_inds = b_inds[start:end]
 
-                _, newlogprob, entropy, newvalue = agent.get_action_and_value(b_obs[mb_inds], b_actions.long()[mb_inds])
+                _, newlogprob, entropy, newvalue = agent.get_action_and_value(
+                    b_obs[mb_inds], b_actions.long()[mb_inds]
+                )
                 logratio = newlogprob - b_logprobs[mb_inds]
                 ratio = logratio.exp()
 
@@ -292,15 +320,21 @@ if __name__ == "__main__":
                     # calculate approx_kl http://joschu.net/blog/kl-approx.html
                     old_approx_kl = (-logratio).mean()
                     approx_kl = ((ratio - 1) - logratio).mean()
-                    clipfracs += [((ratio - 1.0).abs() > args.clip_coef).float().mean().item()]
+                    clipfracs += [
+                        ((ratio - 1.0).abs() > args.clip_coef).float().mean().item()
+                    ]
 
                 mb_advantages = b_advantages[mb_inds]
                 if args.norm_adv:
-                    mb_advantages = (mb_advantages - mb_advantages.mean()) / (mb_advantages.std() + 1e-8)
+                    mb_advantages = (mb_advantages - mb_advantages.mean()) / (
+                        mb_advantages.std() + 1e-8
+                    )
 
                 # Policy loss
                 pg_loss1 = -mb_advantages * ratio
-                pg_loss2 = -mb_advantages * torch.clamp(ratio, 1 - args.clip_coef, 1 + args.clip_coef)
+                pg_loss2 = -mb_advantages * torch.clamp(
+                    ratio, 1 - args.clip_coef, 1 + args.clip_coef
+                )
                 pg_loss = torch.max(pg_loss1, pg_loss2).mean()
 
                 # Value loss
@@ -334,7 +368,9 @@ if __name__ == "__main__":
         explained_var = np.nan if var_y == 0 else 1 - np.var(y_true - y_pred) / var_y
 
         # TRY NOT TO MODIFY: record rewards for plotting purposes
-        writer.add_scalar("charts/learning_rate", optimizer.param_groups[0]["lr"], global_step)
+        writer.add_scalar(
+            "charts/learning_rate", optimizer.param_groups[0]["lr"], global_step
+        )
         writer.add_scalar("losses/value_loss", v_loss.item(), global_step)
         writer.add_scalar("losses/policy_loss", pg_loss.item(), global_step)
         writer.add_scalar("losses/entropy", entropy_loss.item(), global_step)
@@ -342,45 +378,51 @@ if __name__ == "__main__":
         writer.add_scalar("losses/approx_kl", approx_kl.item(), global_step)
         writer.add_scalar("losses/clipfrac", np.mean(clipfracs), global_step)
         writer.add_scalar("losses/explained_variance", explained_var, global_step)
-        
+
         sps = int(global_step / (time.time() - start_time))
         writer.add_scalar("charts/SPS", sps, global_step)
-        
+
         # Print progress
         if len(recent_episode_returns) > 0:
             mean_return = np.mean(recent_episode_returns)
             writer.add_scalar("charts/mean_episodic_return", mean_return, global_step)
-            
-            print(f"Step: {global_step:7d} | SPS: {sps:4d} | "
-                  f"Mean Return (last {len(recent_episode_returns)} eps): {mean_return:7.2f} | "
-                  f"PG-Loss: {pg_loss.item():.4f} | "
-                  f"V-Loss: {v_loss.item():.4f} | "
-                  f"Entropy: {entropy_loss.item():.4f}")
-            
+
+            print(
+                f"Step: {global_step:7d} | SPS: {sps:4d} | "
+                f"Mean Return (last {len(recent_episode_returns)} eps): {mean_return:7.2f} | "
+                f"PG-Loss: {pg_loss.item():.4f} | "
+                f"V-Loss: {v_loss.item():.4f} | "
+                f"Entropy: {entropy_loss.item():.4f}"
+            )
+
             # Early stopping check
             if args.early_stopping and len(recent_episode_returns) >= 50:
                 if mean_return > best_mean_return:
                     best_mean_return = mean_return
-                
+
                 if mean_return >= args.early_stopping_threshold:
                     print(f"\n{'='*60}")
-                    print(f"Early stopping: Mean return {mean_return:.2f} >= threshold {args.early_stopping_threshold:.2f}")
+                    print(
+                        f"Early stopping: Mean return {mean_return:.2f} >= threshold {args.early_stopping_threshold:.2f}"
+                    )
                     print(f"Training complete at step {global_step}")
                     print(f"{'='*60}\n")
-                    
+
                     if args.save_model:
                         model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"
                         torch.save(agent.state_dict(), model_path)
                         print(f"Model saved to {model_path}")
-                    
+
                     envs.close()
                     writer.close()
                     exit(0)
         else:
-            print(f"Step: {global_step:7d} | SPS: {sps:4d} | "
-                  f"PG-Loss: {pg_loss.item():.4f} | "
-                  f"V-Loss: {v_loss.item():.4f} | "
-                  f"Entropy: {entropy_loss.item():.4f}")
+            print(
+                f"Step: {global_step:7d} | SPS: {sps:4d} | "
+                f"PG-Loss: {pg_loss.item():.4f} | "
+                f"V-Loss: {v_loss.item():.4f} | "
+                f"Entropy: {entropy_loss.item():.4f}"
+            )
 
     if args.save_model:
         model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"

@@ -23,7 +23,7 @@ import register_advising
 class Args:
     exp_name: str = os.path.basename(__file__)[: -len(".py")]
     """the name of this experiment"""
-    seed: int = int.from_bytes(os.urandom(4), byteorder='big')
+    seed: int = int.from_bytes(os.urandom(4), byteorder="big")
     """seed of the experiment"""
     torch_deterministic: bool = True
     """if toggled, `torch.backends.cudnn.deterministic=False`"""
@@ -43,7 +43,7 @@ class Args:
     """whether to upload the saved model to huggingface"""
     hf_entity: str = ""
     """the user or org name of the model repository from the Hugging Face Hub"""
-    
+
     # Early stopping arguments
     early_stopping: bool = False
     """whether to use early stopping based on mean episode return"""
@@ -64,7 +64,7 @@ class Args:
     tau: float = 0.005
     """target smoothing coefficient (default: 0.005)"""
     batch_size: int = 64
-    """the batch size of sample from the reply memory"""
+    """the batch size of sample from the replay memory"""
     learning_starts: int = 2000
     """timestep to start learning"""
     policy_lr: float = 3e-5
@@ -79,6 +79,7 @@ class Args:
     """Entropy regularization coefficient."""
     autotune: bool = False
     """automatic tuning of the entropy coefficient"""
+
 
 def make_env(env_id, seed, idx, capture_video, run_name):
     def thunk():
@@ -99,6 +100,7 @@ def make_env(env_id, seed, idx, capture_video, run_name):
 # NOTE: Separate Actor and Critics - not sharing encoder
 QW = 64
 AW = 64
+
 
 class QNetwork(nn.Module):
     def __init__(self, env):
@@ -168,7 +170,8 @@ poetry run pip install "stable_baselines3==2.0.0a1"
     writer = SummaryWriter(f"runs/{run_name}")
     writer.add_text(
         "hyperparameters",
-        "|param|value|\n|-|-|\n%s" % ("\n".join([f"|{key}|{value}|" for key, value in vars(args).items()])),
+        "|param|value|\n|-|-|\n%s"
+        % ("\n".join([f"|{key}|{value}|" for key, value in vars(args).items()])),
     )
 
     # TRY NOT TO MODIFY: seeding
@@ -180,8 +183,12 @@ poetry run pip install "stable_baselines3==2.0.0a1"
     device = torch.device("cuda" if torch.cuda.is_available() and args.cuda else "cpu")
 
     # env setup
-    envs = gym.vector.SyncVectorEnv([make_env(args.env_id, args.seed, 0, args.capture_video, run_name)])
-    assert isinstance(envs.single_action_space, gym.spaces.Discrete), "only discrete action space is supported"
+    envs = gym.vector.SyncVectorEnv(
+        [make_env(args.env_id, args.seed, 0, args.capture_video, run_name)]
+    )
+    assert isinstance(
+        envs.single_action_space, gym.spaces.Discrete
+    ), "only discrete action space is supported"
 
     actor = Actor(envs).to(device)
     qf1 = QNetwork(envs).to(device)
@@ -191,7 +198,9 @@ poetry run pip install "stable_baselines3==2.0.0a1"
     qf1_target.load_state_dict(qf1.state_dict())
     qf2_target.load_state_dict(qf2.state_dict())
     # TRY NOT TO MODIFY: eps=1e-4 increases numerical stability
-    q_optimizer = optim.Adam(list(qf1.parameters()) + list(qf2.parameters()), lr=args.q_lr, eps=1e-4)
+    q_optimizer = optim.Adam(
+        list(qf1.parameters()) + list(qf2.parameters()), lr=args.q_lr, eps=1e-4
+    )
     actor_optimizer = optim.Adam(list(actor.parameters()), lr=args.policy_lr, eps=1e-4)
 
     # Automatic entropy tuning
@@ -215,43 +224,45 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
     # TRY NOT TO MODIFY: start the game
     obs, _ = envs.reset(seed=args.seed)
-    
+
     # Track episode returns manually for progress reporting
     recent_episode_returns = []
     episode_rewards = np.zeros(envs.num_envs)
     episode_lengths = np.zeros(envs.num_envs)
-    
+
     # Early stopping tracking
-    best_mean_return = -float('inf')
+    best_mean_return = -float("inf")
     evaluations_below_threshold = 0
     for global_step in range(args.total_timesteps):
         # ALGO LOGIC: put action logic here
         if global_step < args.learning_starts:
-            actions = np.array([envs.single_action_space.sample() for _ in range(envs.num_envs)])
+            actions = np.array(
+                [envs.single_action_space.sample() for _ in range(envs.num_envs)]
+            )
         else:
             actions, _, _ = actor.get_action(torch.Tensor(obs).to(device))
             actions = actions.detach().cpu().numpy()
 
         # TRY NOT TO MODIFY: execute the game and log data.
         next_obs, rewards, terminations, truncations, infos = envs.step(actions)
-        
+
         # Manually track episode statistics
         episode_rewards += rewards
         episode_lengths += 1
-        
+
         # Check for episode completion
         for idx in range(envs.num_envs):
             if terminations[idx] or truncations[idx]:
                 episode_return = episode_rewards[idx]
                 episode_length = episode_lengths[idx]
-                
+
                 recent_episode_returns.append(episode_return)
                 if len(recent_episode_returns) > 1000:
                     recent_episode_returns.pop(0)
-                
+
                 writer.add_scalar("charts/episodic_return", episode_return, global_step)
                 writer.add_scalar("charts/episodic_length", episode_length, global_step)
-                
+
                 # Reset counters for this environment
                 episode_rewards[idx] = 0
                 episode_lengths[idx] = 0
@@ -273,16 +284,21 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                 data = rb.sample(args.batch_size)
                 # CRITIC training
                 with torch.no_grad():
-                    _, next_state_log_pi, next_state_action_probs = actor.get_action(data.next_observations)
+                    _, next_state_log_pi, next_state_action_probs = actor.get_action(
+                        data.next_observations
+                    )
                     qf1_next_target = qf1_target(data.next_observations)
                     qf2_next_target = qf2_target(data.next_observations)
                     # we can use the action probabilities instead of MC sampling to estimate the expectation
                     min_qf_next_target = next_state_action_probs * (
-                        torch.min(qf1_next_target, qf2_next_target) - alpha * next_state_log_pi
+                        torch.min(qf1_next_target, qf2_next_target)
+                        - alpha * next_state_log_pi
                     )
                     # adapt Q-target for discrete Q-function
                     min_qf_next_target = min_qf_next_target.sum(dim=1)
-                    next_q_value = data.rewards.flatten() + (1 - data.dones.flatten()) * args.gamma * (min_qf_next_target)
+                    next_q_value = data.rewards.flatten() + (
+                        1 - data.dones.flatten()
+                    ) * args.gamma * (min_qf_next_target)
 
                 # use Q-values only for the taken actions
                 qf1_values = qf1(data.observations)
@@ -296,7 +312,8 @@ poetry run pip install "stable_baselines3==2.0.0a1"
                 q_optimizer.zero_grad()
                 qf_loss.backward()
                 torch.nn.utils.clip_grad_norm_(
-                    list(qf1.parameters()) + list(qf2.parameters()), 1.0)
+                    list(qf1.parameters()) + list(qf2.parameters()), 1.0
+                )
                 q_optimizer.step()
 
                 # ACTOR training
@@ -314,7 +331,10 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
                 if args.autotune:
                     # re-use action probabilities for temperature loss
-                    alpha_loss = (action_probs.detach() * (-log_alpha.exp() * (log_pi + target_entropy).detach())).mean()
+                    alpha_loss = (
+                        action_probs.detach()
+                        * (-log_alpha.exp() * (log_pi + target_entropy).detach())
+                    ).mean()
 
                     a_optimizer.zero_grad()
                     alpha_loss.backward()
@@ -323,69 +343,100 @@ poetry run pip install "stable_baselines3==2.0.0a1"
 
             # update the target networks
             if global_step % args.target_network_frequency == 0:
-                for param, target_param in zip(qf1.parameters(), qf1_target.parameters()):
-                    target_param.data.copy_(args.tau * param.data + (1 - args.tau) * target_param.data)
-                for param, target_param in zip(qf2.parameters(), qf2_target.parameters()):
-                    target_param.data.copy_(args.tau * param.data + (1 - args.tau) * target_param.data)
+                for param, target_param in zip(
+                    qf1.parameters(), qf1_target.parameters()
+                ):
+                    target_param.data.copy_(
+                        args.tau * param.data + (1 - args.tau) * target_param.data
+                    )
+                for param, target_param in zip(
+                    qf2.parameters(), qf2_target.parameters()
+                ):
+                    target_param.data.copy_(
+                        args.tau * param.data + (1 - args.tau) * target_param.data
+                    )
 
             if global_step % 100 == 0:
-                writer.add_scalar("losses/qf1_values", qf1_a_values.mean().item(), global_step)
-                writer.add_scalar("losses/qf2_values", qf2_a_values.mean().item(), global_step)
+                writer.add_scalar(
+                    "losses/qf1_values", qf1_a_values.mean().item(), global_step
+                )
+                writer.add_scalar(
+                    "losses/qf2_values", qf2_a_values.mean().item(), global_step
+                )
                 writer.add_scalar("losses/qf1_loss", qf1_loss.item(), global_step)
                 writer.add_scalar("losses/qf2_loss", qf2_loss.item(), global_step)
                 writer.add_scalar("losses/qf_loss", qf_loss.item() / 2.0, global_step)
                 writer.add_scalar("losses/actor_loss", actor_loss.item(), global_step)
                 writer.add_scalar("losses/alpha", alpha, global_step)
-                
+
                 sps = int(global_step / (time.time() - start_time))
-                
+
                 # Print progress with mean episode return if available
                 if len(recent_episode_returns) > 0:
                     mean_return = np.mean(recent_episode_returns)
-                    print(f"Step: {global_step:7d} | SPS: {sps:4d} | "
-                          f"Mean Return (last {len(recent_episode_returns)} eps): {mean_return:7.2f} | "
-                          f"Q-Loss: {qf_loss.item()/2.0:.4f} | "
-                          f"Q-Val: {qf1_a_values.mean().item():.4f}")
-                    writer.add_scalar("charts/mean_episodic_return", mean_return, global_step)
-                    
+                    print(
+                        f"Step: {global_step:7d} | SPS: {sps:4d} | "
+                        f"Mean Return (last {len(recent_episode_returns)} eps): {mean_return:7.2f} | "
+                        f"Q-Loss: {qf_loss.item()/2.0:.4f} | "
+                        f"Q-Val: {qf1_a_values.mean().item():.4f}"
+                    )
+                    writer.add_scalar(
+                        "charts/mean_episodic_return", mean_return, global_step
+                    )
+
                     # Early stopping check
                     if args.early_stopping and len(recent_episode_returns) >= 50:
                         if mean_return > best_mean_return:
                             best_mean_return = mean_return
                             evaluations_below_threshold = 0
-                        
+
                         if mean_return >= args.early_stopping_threshold:
                             print(f"\n{'='*60}")
-                            print(f"Early stopping: Mean return {mean_return:.2f} >= threshold {args.early_stopping_threshold:.2f}")
+                            print(
+                                f"Early stopping: Mean return {mean_return:.2f} >= threshold {args.early_stopping_threshold:.2f}"
+                            )
                             print(f"Training complete at step {global_step}")
                             print(f"{'='*60}\n")
-                            
+
                             if args.save_model:
-                                model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"
-                                torch.save((actor.state_dict(), qf1.state_dict(), qf2.state_dict()), model_path)
+                                model_path = (
+                                    f"runs/{run_name}/{args.exp_name}.cleanrl_model"
+                                )
+                                torch.save(
+                                    (
+                                        actor.state_dict(),
+                                        qf1.state_dict(),
+                                        qf2.state_dict(),
+                                    ),
+                                    model_path,
+                                )
                                 print(f"Model saved to {model_path}")
-                            
+
                             envs.close()
                             writer.close()
                             exit(0)
-                        
+
                         elif mean_return < args.early_stopping_threshold:
                             evaluations_below_threshold += 1
-                            
+
                             # Optional: stop if stuck below threshold for too long
                             # if evaluations_below_threshold >= args.early_stopping_patience:
                             #     print(f"\nEarly stopping: Performance stuck below threshold")
                             #     break
                 else:
-                    print(f"Step: {global_step:7d} | SPS: {sps:4d} | "
-                          f"Q-Loss: {qf_loss.item()/2.0:.4f} | "
-                          f"Actor-Loss: {actor_loss.item():.4f} | "
-                          f"Alpha: {alpha:.4f} | "
-                          f"Q-Val: {qf1_a_values.mean().item():.4f}")
-                
+                    print(
+                        f"Step: {global_step:7d} | SPS: {sps:4d} | "
+                        f"Q-Loss: {qf_loss.item()/2.0:.4f} | "
+                        f"Actor-Loss: {actor_loss.item():.4f} | "
+                        f"Alpha: {alpha:.4f} | "
+                        f"Q-Val: {qf1_a_values.mean().item():.4f}"
+                    )
+
                 writer.add_scalar("charts/SPS", sps, global_step)
                 if args.autotune:
-                    writer.add_scalar("losses/alpha_loss", alpha_loss.item(), global_step)
+                    writer.add_scalar(
+                        "losses/alpha_loss", alpha_loss.item(), global_step
+                    )
 
     if args.save_model:
         model_path = f"runs/{run_name}/{args.exp_name}.cleanrl_model"

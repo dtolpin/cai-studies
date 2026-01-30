@@ -1,6 +1,7 @@
 """
 Evaluate a trained SAC policy and save trajectory returns to JSON.
 """
+
 import json
 import argparse
 import numpy as np
@@ -15,18 +16,18 @@ def evaluate_policy(
     env_id: str,
     n_episodes: int = 10000,
     seed: int = 0,
-    device: str = "cuda"
+    device: str = "cuda",
 ):
     """
     Evaluate a trained SAC policy.
-    
+
     Args:
         model_path: Path to saved model (.cleanrl_model file)
         env_id: Environment ID
         n_episodes: Number of episodes to evaluate
         seed: Random seed
         device: Device to run on
-        
+
     Returns:
         List of episode returns
     """
@@ -34,24 +35,24 @@ def evaluate_policy(
     env = gym.make(env_id)
     env.action_space.seed(seed)
     env.observation_space.seed(seed)
-    
+
     # Load the trained actor
     device = torch.device(device if torch.cuda.is_available() else "cpu")
-    
+
     # Create a dummy vectorized env just to get the shapes for Actor initialization
     class DummyVecEnv:
         def __init__(self, env):
             self.single_observation_space = env.observation_space
             self.single_action_space = env.action_space
-    
+
     dummy_vec_env = DummyVecEnv(env)
     actor = Actor(dummy_vec_env).to(device)
-    
+
     # Load saved weights
     saved_data = torch.load(model_path, map_location=device)
     actor.load_state_dict(saved_data[0])  # First element is actor state dict
     actor.eval()
-    
+
     # Collect episode returns
     returns = []
     print(f"Evaluating policy for {n_episodes} episodes...")
@@ -59,19 +60,25 @@ def evaluate_policy(
         obs, _ = env.reset(seed=seed + episode)
         episode_return = 0.0
         done = False
-        while True:
+        while not done:
             # Get action from policy
             with torch.no_grad():
                 obs_tensor = torch.Tensor(obs).unsqueeze(0).to(device)
                 action, _, _ = actor.get_action(obs_tensor)
                 action = action.cpu().numpy()[0]
+            obs, reward, terminated, truncated, _ = env.step(action)
+
+            episode_return += reward
+            done = terminated or truncated
 
         returns.append(float(episode_return))
-        
+
         if (episode + 1) % 1000 == 0:
-            print(f"Completed {episode + 1}/{n_episodes} episodes. "
-                  f"Mean return (last 1000): {np.mean(returns[-1000:]):.2f}")
-    
+            print(
+                f"Completed {episode + 1}/{n_episodes} episodes. "
+                f"Mean return (last 1000): {np.mean(returns[-1000:]):.2f}"
+            )
+
     env.close()
 
     return returns
@@ -79,37 +86,45 @@ def evaluate_policy(
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model-path", type=str, required=True,
-                        help="Path to saved model (.cleanrl_model file)")
-    parser.add_argument("--env-id", type=str, default="AcademicAdvising-1-v0",
-                        help="Environment ID")
-    parser.add_argument("--n-episodes", type=int, default=10000,
-                        help="Number of episodes to evaluate")
-    parser.add_argument("--seed", type=int, default=0,
-                        help="Random seed")
-    parser.add_argument("--device", type=str, default="cuda",
-                        help="Device to use (cuda or cpu)")
-    parser.add_argument("--output", type=str, default=None,
-                        help="Output JSON file path")
+    parser.add_argument(
+        "--model-path",
+        type=str,
+        required=True,
+        help="Path to saved model (.cleanrl_model file)",
+    )
+    parser.add_argument(
+        "--env-id", type=str, default="AcademicAdvising-1-v0", help="Environment ID"
+    )
+    parser.add_argument(
+        "--n-episodes", type=int, default=10000, help="Number of episodes to evaluate"
+    )
+    parser.add_argument("--seed", type=int, default=0, help="Random seed")
+    parser.add_argument(
+        "--device", type=str, default="cuda", help="Device to use (cuda or cpu)"
+    )
+    parser.add_argument(
+        "--output", type=str, default=None, help="Output JSON file path"
+    )
     args = parser.parse_args()
 
     if args.output is None:
         args.output = f"results_sac_{args.env_id}.json"
-    
+
     # Run evaluation
-    returns, visits, actions = evaluate_policy(
+    returns = evaluate_policy(
         model_path=args.model_path,
         env_id=args.env_id,
         n_episodes=args.n_episodes,
         seed=args.seed,
-        device=args.device)
-    
+        device=args.device,
+    )
+
     # Compute statistics
     mean_return = np.mean(returns)
     std_return = np.std(returns)
     min_return = np.min(returns)
     max_return = np.max(returns)
-    
+
     print(f"\n{'='*50}")
     print(f"Evaluation Results ({args.n_episodes} episodes):")
     print(f"{'='*50}")
@@ -117,15 +132,15 @@ def main():
     print(f"Min return:  {min_return:.4f}")
     print(f"Max return:  {max_return:.4f}")
     print(f"{'='*50}\n")
-    
+
     # Save results to JSON
     results = {
-        'returns': returns,
+        "returns": returns,
     }
 
-    with open(args.output, 'w') as f:
+    with open(args.output, "w") as f:
         json.dump(results, f, indent=2)
-    
+
     print(f"Results saved to {args.output}")
 
 

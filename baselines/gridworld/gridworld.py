@@ -91,7 +91,7 @@ class GridWorldEnv(gym.Env):
             low=np.array([self.xmin, self.ymin], dtype=np.float32),
             high=np.array([self.xmax, self.ymax], dtype=np.float32),
             shape=(2,),
-            dtype=np.float32
+            dtype=np.float32,
         )
 
         # Current state
@@ -103,12 +103,10 @@ class GridWorldEnv(gym.Env):
         j = int(np.round((state[1] - self.ymin) / self.dy))
         return i, j
 
-    def step(self, action: int) -> Tuple[
-            np.ndarray, float, bool, bool, Dict[str, Any]]:
+    def step(self, action: int) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
         """Execute one step in the environment."""
         if self.state is None:
-            raise RuntimeError("Environment not reset. "
-                               "Call reset() before step().")
+            raise RuntimeError("Environment not reset. " "Call reset() before step().")
         self.cur_step += 1
         i, j = self.state_to_loc(self.state)
 

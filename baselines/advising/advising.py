@@ -33,7 +33,7 @@ def _make_actions(ncourses, max_actions):
 class AcademicAdvisingEnv(gym.Env):
     """Grid World environment with Gymnasium interface."""
 
-    metadata = {"render_modes"}
+    metadata = {"render_modes": None}
 
     def __init__(
         self,
@@ -48,13 +48,14 @@ class AcademicAdvisingEnv(gym.Env):
         self.actions = _make_actions(self.ncourses, max_nondef_actions)
         self.prereqs = [prerequisites.get(ic, [])
                         for ic in range(self.ncourses)]
-        self.requirs = requiremens
+        self.requirs = requirements
+        self.horizon = horizon
 
         self.s0 = np.zeros(2 * self.ncourses, dtype=np.float32)
 
         self.action_space = spaces.Discrete(len(self.actions))
         self.observation_space = spaces.Box(
-            low=0.0, high=0.0,
+            low=0.0, high=1.0,
             shape=(2 * self.ncourses,),
             dtype=np.float32)
 
@@ -77,12 +78,12 @@ class AcademicAdvisingEnv(gym.Env):
 
         reward = 0.0
         for ic in self.actions[action]:
-            if self[2 * ic] == 1.0:
+            if self.state[2 * ic] == 1.0:
                 reward += COST_RETAKE_COURSE
             else:
                 reward += COST_TAKE_COURSE
 
-            state[2 * ic] = 1.0
+            self.state[2 * ic] = 1.0
             if len(self.prereqs[ic]) == 0:
                 p_pass = PROB_PASS_NO_PREREQ
             else:
@@ -91,21 +92,20 @@ class AcademicAdvisingEnv(gym.Env):
                 for jc in self.prereqs[ic]:
                     if self.state[2 * jc + 1] == 1.0:
                         npassed += 1
-                p_pass += (1 - p_pass) * npassed / (len(self.prereqs[ic] + 1))
+                p_pass += (1 - p_pass) * npassed / (len(self.prereqs[ic]) + 1)
             if np.random.random() < p_pass:
                 self.state[2 * ic + 1] = 1.0
-        self.state = state_
 
         terminated = self.is_complete(self.state)
         if not terminated:
             reward += PENALTY_INCOMPLETE
-        truncated = self.cur_step >= self.max_episode_steps
+        truncated = self.cur_step >= self.horizon
 
         return self.state, reward, terminated, truncated, {}
 
     def reset(self, seed = None, options = None):
         """Reset the environment."""
         super().reset(seed=seed)
-        self.state = self.s0
+        self.state = self.s0.copy()
         self.cur_step = 0
         return self.state, {}

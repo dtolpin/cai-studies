@@ -13,8 +13,8 @@ import tyro
 from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 
-# Register Grid World environments
-import register_gridworld
+# Register Academic Advising environments
+import register_advising
 
 
 @dataclass
@@ -43,9 +43,9 @@ class Args:
     """the user or org name of the model repository from the Hugging Face Hub"""
 
     # Algorithm specific arguments
-    env_id: str = "GridWorld-3-v0"
+    env_id: str = "AcademicAdvising-1-v0"
     """the id of the environment"""
-    total_timesteps: int = 1000000
+    total_timesteps: int = 250000
     """total timesteps of the experiments"""
     learning_rate: float = 2.5e-4
     """the learning rate of the optimizer"""

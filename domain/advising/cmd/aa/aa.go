@@ -14,6 +14,7 @@ import (
 	"gonum.org/v1/plot/plotter"
 	"gonum.org/v1/plot/vg"
 	"log"
+    "math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,8 +24,10 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 1e-4
+	RATE     = 3e-4
+	MINRATE  = 0.0 // default, depends on DECAY and NITER
 	DECAY    = 0.0 // default, depends on NITER
+	COSINELR = false
 
 	NSTEPS     = 40
 	NPARTICLES = 10
@@ -57,8 +60,12 @@ func init() {
 		"plateau warmup")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
+	flag.Float64Var(&MINRATE, "minrate", MINRATE,
+		"minimum learning rate")
 	flag.Float64Var(&DECAY, "decay", DECAY,
 		"learning rate decay (default 1 - 3/niter)")
+	flag.BoolVar(&COSINELR, "cosinelr", COSINELR,
+		"cosine annealing")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
 		"number of SMC particles")
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
@@ -85,8 +92,15 @@ func init() {
 		"path to instance renditions")
 
 	flag.Parse()
-	if DECAY == 0 {
-		DECAY = 1.0 - 3.0/float64(NITER)
+	if MINRATE == 0.0 {
+		if DECAY == 0.0 {
+			MINRATE = 0.1 * RATE
+		} else {
+			MINRATE = RATE * math.Pow(DECAY, float64(NITER))
+		}
+	}
+	if DECAY == 0.0 {
+		DECAY = math.Pow(MINRATE/RATE, 1/float64(NITER))
 	}
 	if NPLATEAU == 0 {
 		NPLATEAU = NITER
@@ -255,7 +269,13 @@ func main() {
 			}
 		}
 
-		opt.Rate *= DECAY
+		if COSINELR {
+			opt.Rate = MINRATE +
+				0.5*(RATE-MINRATE)*(1.0+
+					math.Cos(float64(iter+1)/float64(NITER)*math.Pi))
+		} else {
+			opt.Rate *= DECAY
+		}
 		temp *= ANNEALING
 	}
 	// Recall the best parameter vector encountered

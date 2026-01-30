@@ -55,11 +55,11 @@ class Args:
     # Algorithm specific arguments
     env_id: str = "GridWorld-3-v0"
     """the id of the environment"""
-    total_timesteps: int = 1000000
+    total_timesteps: int = 100000
     """total timesteps of the experiments"""
     buffer_size: int = 100000
     """the replay memory buffer size"""
-    gamma: float = 0.95
+    gamma: float = 1.00
     """the discount factor gamma (1.0 = no discounting)"""
     tau: float = 0.005
     """target smoothing coefficient (default: 0.005)"""
@@ -67,7 +67,7 @@ class Args:
     """the batch size of sample from the reply memory"""
     learning_starts: int = 2000
     """timestep to start learning"""
-    policy_lr: float = 3e-4
+    policy_lr: float = 3e-5
     """the learning rate of the policy network optimizer"""
     q_lr: float = 3e-4
     """the learning rate of the Q network optimizer"""

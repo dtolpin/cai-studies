@@ -83,10 +83,10 @@ func init() {
 		"plateau warmup")
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
-	flag.Float64Var(&DECAY, "decay", DECAY,
-		"learning rate decay")
 	flag.Float64Var(&MINRATE, "minrate", MINRATE,
 		"minimum learning rate")
+	flag.Float64Var(&DECAY, "decay", DECAY,
+		"learning rate decay")
 	flag.BoolVar(&COSINELR, "cosinelr", COSINELR,
 		"cosine annealing")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,

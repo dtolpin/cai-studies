@@ -78,9 +78,7 @@ func (aa *T) isComplete(state []float64) bool {
 
 func (aa *T) Reward(state []float64, action int, state_ []float64) float64 {
 	r := 0.0
-	if !aa.isComplete(state_) {
-		r += penaltyIncomplete
-	} else {
+	if aa.isComplete(state) {
 		return r
 	}
 
@@ -90,6 +88,10 @@ func (aa *T) Reward(state []float64, action int, state_ []float64) float64 {
 		} else {
 			r += costTakeCourse
 		}
+	}
+
+	if !aa.isComplete(state_) {
+		r += penaltyIncomplete
 	}
 
 	return r

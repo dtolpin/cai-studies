@@ -23,8 +23,8 @@ for alpha in $ALPHA; do
                 go run vis.go ../../domain/gridworld/instances/${ins}.json results_sac_GridWorld-${ins}-v0.json
                 mv results_sac_GridWorld-${ins}-v0-visits.png gw-${ins}-visits-sac-$i.png
                 jq '.returns' results_sac_GridWorld-${ins}-v0.json > gw-${ins}-returns-sac-$i.json
-                i=$((i+1))
             fi &
+            i=$((i+1))
         done
         wait
         ../../mergw -o gw-${ins}-visits-sac-alpha=$alpha.png gw-${ins}-visits-sac-*.png

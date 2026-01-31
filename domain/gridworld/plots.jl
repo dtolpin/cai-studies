@@ -6,10 +6,95 @@ using InteractiveUtils
 
 # ╔═╡ 96ac9a90-fa9f-11f0-b606-794f299bcaf3
 begin
+	using StatsBase, Statistics
 	using StatsPlots
 	using JSON
 	using Statistics
 end
+
+# ╔═╡ 9a8d808d-714e-49db-99c2-0d796772e9de
+"""Plots CCDF of ys over x in p.
+"""
+function ccdf!(p, x, ys; label=:auto, ls=:auto, lc=:auto, lw=:auto)
+
+	alpha = 0.5
+	
+	x = Float64.(sort(unique(x)))
+	for y in ys
+		ecdf_fn = ecdf(Float64.(y))
+		plot!(p, x, 1 .- ecdf_fn.(x), label=label, ls=ls, lc=lc, lw=lw, alpha=alpha)
+		label=nothing
+	end
+end
+
+# ╔═╡ 11086fef-5bec-4185-878b-b2d482e98d83
+round(1.3)
+
+# ╔═╡ 2b0aae7a-19be-4ce3-9120-43f3837f72db
+"""
+Plots CCDF with quantile bands across runs.
+
+- ys: collection of return vectors (one per run)
+- x: x-grid for evaluation
+"""
+function ccdf_quantile!(
+    p,
+    x,
+    ys;
+    label = :auto,
+    ls = :solid,
+    lc = :auto,
+    lw = 2,
+    qlo = 0.1,
+    qhi = 0.9,
+	qxlo = 0.05,
+    fillalpha = 0.25,
+)
+
+    # Common x grid
+    x = Float64.(sort(unique(x)))
+	x = x[x .> quantile(x, qxlo)]
+	
+    # Compute CCDFs for all runs on common grid
+    ccdfs = Matrix{Float64}(undef, length(x), length(ys))
+
+    for (j, y) in enumerate(ys)
+        ecdf_fn = ecdf(Float64.(y))
+        ccdfs[:, j] .= 1 .- ecdf_fn.(x)
+    end
+
+    # Quantiles across runs (row-wise)
+    ccdf_med = mapslices(median, ccdfs; dims=2) |> vec
+    ccdf_lo  = mapslices(v -> quantile(v, qlo), ccdfs; dims=2) |> vec
+    ccdf_hi  = mapslices(v -> quantile(v, qhi), ccdfs; dims=2) |> vec
+
+    # Plot median CCDF
+    plot!(
+        p,
+        x,
+        ccdf_med,
+        label = label,
+        ls = ls,
+        lc = lc,
+        lw = lw,
+    )
+
+    # Plot quantile band
+    plot!(
+        p,
+        x,
+        ccdf_lo,
+        fillrange = ccdf_hi,
+        fillalpha = fillalpha,
+		c=lc,
+        lc = lc,
+        lw = 0,
+        label = nothing,
+    )
+
+    return p
+end
+
 
 # ╔═╡ 16b12ea8-0d9e-486c-803b-ff687fdb2912
 md"""
@@ -24,29 +109,54 @@ md"""
 ### SMC parameters: resampling and #particles
 """
 
-# ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
-let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+# ╔═╡ 152054d2-7c1f-4f3a-8998-78993828d369
+let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
-	vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
+	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
 
-	alpha=0.5
-	lw=2
+	lw=3
 	
-	p = density(vsmc, trim=true, 
-			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-			 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
-		     xlabel="reward", ylabel="density",
-			 legend=:topleft, 	
-			 size=(600, 200), 
+	x = vcat(
+		reduce(vcat, vsa),
+		reduce(vcat, vis),
+		reduce(vcat, vsmc))
+	
+	p = plot(size=(600, 200), xlabel="return", ylabel="CCDF",
+			 legend=:bottomleft, 	
 			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid, label="VSMC")
+	ccdf_quantile!(p, x, vis, lc=2, lw=lw, ls=:dash, label="VIS")
+	ccdf_quantile!(p, x, vsa, lc=3, lw=lw, ls=:dot, label="VSA")
+
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-ccdf.png")
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-ccdf.pdf")
+
+	p
+end
+
+# ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
+let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
+	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
+	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+	
+	alpha=0.75
+	lw=2
+
+	p = plot(xlabel="return", ylabel="PDF",
+			 legend=:topleft, 	
+			 size=(600, 200),
+			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	density!(p, vsmc, trim=true, 
+			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 	density!(p, vis, trim=true, 
 			 label=permutedims([["VIS"]; fill("", length(vis)-1)]),
-			 bandwidth=0.5, lc="#00C", ls=:dash, alpha=alpha, lw=lw)
+			 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
 	density!(p, vsa, trim=true,
 			 label=permutedims([["VSA"]; fill("", length(vsa)-1)]),
-			 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
-	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns.png")
-	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns.pdf")
+			 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-pdf.png")
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-pdf.pdf")
 	p
 end
 
@@ -55,29 +165,55 @@ md"""
 ### Deterministic vs. mixture policies
 """
 
+# ╔═╡ 5ab726dc-69a7-42ae-943d-481e7f113f44
+let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
+	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=1.00.json") 
+	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.10.json") 
+
+	lw=3
+	
+	x = vcat(
+		reduce(vcat, vsmc),
+		reduce(vcat, ndpa),
+		reduce(vcat, ndpb))
+	
+	p = plot(size=(600, 200), xlabel="reward", ylabel="CCDF",
+			 legend=:bottomleft, 	
+			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid,
+				   label="deterministic, T=1")
+	ccdf_quantile!(p, x, ndpa, lc=2, lw=lw, ls=:dash, 
+				   label="mixture, T=1")
+	ccdf_quantile!(p, x, ndpb, lc=3, lw=lw, ls=:dot,
+				   label="mixture, T=0.1")
+	savefig(p, DIR*"gw-3-vsmc-ndp-returns-ccdf.png")
+	savefig(p, DIR*"gw-3-vsmc-ndp-returns-ccdf.pdf")
+	p
+end
+
 # ╔═╡ d12f07cb-5d1f-4caf-8ade-103780886896
 let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=1.00.json") 
 	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.10.json") 
 
-	alpha=0.5
+	alpha=0.75
 	lw=2
 	
-	p = density(vsmc, trim=true, 
-			 label=permutedims([["deterministic, T=1"]; fill("", length(vsmc)-1)]), 
-			 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
-		     xlabel="reward", ylabel="density",
+	p = plot(xlabel="return", ylabel="PDF",
 			 legend=:topleft, 	
-			 size=(600, 200), 
-			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+			 size=(600, 200),
+			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	density!(p, vsmc, trim=true, 
+			 label=permutedims([["deterministic, T=1"]; fill("", length(vsmc)-1)]), 
+			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 	density!(p, ndpa, trim=true, 
 			 label=permutedims([["mixture, T=1"]; fill("", length(ndpa)-1)]),
-			 bandwidth=0.5, lc="#C00", ls=:dash, alpha=alpha, lw=lw)
-density!(p, ndpb, trim=true, 
+			 bandwidth=0.5, lc=2, ls=:dot, alpha=alpha, lw=lw)
+    density!(p, ndpb, trim=true, 
 			 label=permutedims([["mixture, T=0.1"]; fill("", length(ndpb)-1)]),
-			 bandwidth=0.5, lc="#00C", ls=:dash, alpha=alpha, lw=lw)
-	savefig(p, DIR*"gw-3-vsmc-ndp-returns.png")
-	savefig(p, DIR*"gw-3-vsmc-ndp-returns.pdf")
+			 bandwidth=0.5, lc=3, ls=:dash, alpha=alpha, lw=lw)
+	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.png")
+	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.pdf")
 	p
 end
 
@@ -89,28 +225,27 @@ md"""
 # ╔═╡ 8ce8685d-6a63-4da1-82d0-e9007a66aa41
 let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	nsd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns-nsd.json"))
-
-	bw = 0.16
-	lw = 2
-
+	
 	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
 
-	pa = plot(size=(200, 200), legend=:topleft)
-	density!(pa, mean(sd, dims=1)', bandwidth=bw, lw=lw,
-				label="shared", ls=:solid,
-				xlabel="expected return", ylabel="density",
-			    legend=:topleft, lc="#0c0")
-	density!(pa, mean(nsd, dims=1)', bandwidth=bw, lw=lw,  
-			 label="independent", ls=:dot, lc="#c00")
+	pa = plot(size=(200, 200), 
+			  xlabel="expected return", ylabel="PDF",
+		      legend=:topleft)
+	histogram!(pa, mean(sd, dims=1)', 
+				label="shared",
+				c=1, normalize=:pdf)
+	histogram!(pa, mean(nsd, dims=1)',
+			 label="independent",
+			  c=2, normalize=:pdf, bins=:auto)
 
 	pb = plot(size=(200, 200), legend=:topleft, ylim=(0, 0.7))
 	boxplot!(pb,
 		["swamp" "timeout" "goal"],
-		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', color="#0c0",
+		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', c=1,
 		label=["shared" nothing nothing], xlabel="outcome", ylabel="probability")
 	boxplot!(
 		["swamp" "timeout" "goal"],
-		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', color="#c00",
+		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', c=2,
 		label=["independent" nothing nothing])
 
 	savefig(pa, DIR*"gw-5-expected-returns.png")
@@ -122,21 +257,16 @@ end
 
 # ╔═╡ 570b8ac1-3c68-4dca-acf4-8c20d136e698
 md"""
-### SAC and PPO
-"""
-
-# ╔═╡ a74a694a-db6f-43b7-9521-b2315c25164b
-md"""
-#### SAC
+### SAC
 """
 
 # ╔═╡ 17839601-c158-4df9-93d4-c2cbcce5e675
 let ps = []
-	a = "2"
+	a = "1.00"
 	for ins in ["3", "4"]
 		vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
-		saca = JSON.parsefile(DIR * "gw-$ins-returns-sac-temp=1.00.json")
-		sacb = JSON.parsefile(DIR * "gw-$ins-returns-sac-temp=$a.json")
+		saca = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=1.00.json")
+		sacb = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=$a.json")
 	
 		alpha=0.5
 		lw=2
@@ -144,7 +274,7 @@ let ps = []
 		p = density(vsmc, trim=true, 
 				 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
-			     xlabel="reward", ylabel="density",
+			     xlabel="reward", ylabel="PDF",
 				 legend=:topleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
@@ -154,86 +284,29 @@ let ps = []
 		density!(p, sacb, trim=true,
 				 label=permutedims([["SAC(α=$a)"]; fill("", length(sacb)-1)]),
 				 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
-		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a.png")
-		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a.pdf")
+		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a-pdf.png")
+		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a-pdf.pdf")
 		push!(ps, p)
 	end
 	plot(ps...; layout=(2, 1), size=(600, 400))
 end
 
-# ╔═╡ 725f588e-3b37-4ed1-abca-32ce3d9c0833
+# ╔═╡ 6282c747-b8d5-4674-9acf-42c7ae0b552c
 md"""
-#### PPO
+## Academic Advising
 """
-
-# ╔═╡ 41f3767d-cd24-489b-9e1f-951d24b62140
-let ps = []
-	c = "0.42"
-	for ins in ["3", "4"]
-		vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
-		ppoa = JSON.parsefile(DIR * "gw-$ins-returns-ppo-temp=1.00.json")
-		ppob = JSON.parsefile(DIR * "gw-$ins-returns-ppo-temp=$c.json")
-	
-		alpha=0.5
-		lw=2
-
-		p = density(vsmc, trim=true, 
-				 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
-			     xlabel="reward", ylabel="density",
-				 legend=:topleft, 	
-				 size=(600, 200), 
-				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-		density!(p, ppoa, trim=true, 
-				 label=permutedims([["PPO(cₑ=1)"]; fill("", length(ppoa)-1)]),
-				 bandwidth=0.5, lc="#00C", ls=:dash, alpha=alpha, lw=lw)
-		density!(p, ppob, trim=true,
-				 label=permutedims([["PPO(cₑ=$c)"]; fill("", length(ppob)-1)]),
-				 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
-		savefig(p, DIR*"gw-$ins-vsmc-ppo-returns-c_e=$c.png")
-		savefig(p, DIR*"gw-$ins-vsmc-ppo-returns-c_e=$c.pdf")
-		push!(ps, p)
-	end
-	plot(ps...; layout=(2, 1), size=(600, 400))
-end
-
-# ╔═╡ 4161933d-bcdf-4836-9644-b11f27d13a79
-let
-	aasac0 = JSON.parsefile("../../aa-3-returns-0.json")
-	aasac01 = JSON.parsefile("../../aa-3-returns-01.json")
-	aasac05 = JSON.parsefile("../../aa-3-returns-05.json")
-	aasac1 = JSON.parsefile("../../aa-3-returns-1.json")
-	aavsmcf = JSON.parsefile("../../instance3-returns-temp=1.json")
-	aavsmcf2 = JSON.parsefile("../../instance3-returns-temp=2.json")
-	aavsmcf4 = JSON.parsefile("../../instance3-returns-temp=4.json")
-	aavsmcf8 = JSON.parsefile("../../instance3-returns-temp=8.json")
-	aavsmc = JSON.parsefile("../../instance3-returns.json")
-
-	p = density(aavsmcf, normalize=:pdf, bins=20, label="vsmc(1)", trim=true, bandwidth=10, lw=4, legend=:topleft)
-	#density!(aavsmcf2, normalize=:pdf, bins=20, label="vsmc(2)", trim=true, bandwidth=10, lw=4)
-	density!(aavsmcf4, normalize=:pdf, bins=20, label="vsmc(4)", trim=true, bandwidth=10, lw=4)
-	#density!(aavsmcf8, normalize=:pdf, bins=20, label="vsmc(8)", trim=true, bandwidth=10, lw=4)
-	#density!(aavsmc, normalize=:pdf, bins=20, label="vsmc", trim=true, bandwidth=10, lw=4)
-	if true
-		density!(aasac0, normalize=:pdf, bins=20, label="ac", ls=:dot, trim=true, bandwidth=10, lw=4)
-		density!(aasac01, normalize=:pdf, bins=20, label="sac(0.1)", ls=:dot, trim=true, bandwidth=10, lw=4)
-		density!(aasac05, normalize=:pdf, bins=20, label="sac(0.5)", ls=:dot, trim=true, bandwidth=10, lw=4)
-	end
-	p
-end
-
-# ╔═╡ 980d0b8d-15f1-46f9-89d7-525ba24ba006
-
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
 
 [compat]
 JSON = "~0.21.4"
+StatsBase = "~0.34.9"
 StatsPlots = "~0.15.7"
 """
 
@@ -243,7 +316,7 @@ PLUTO_MANIFEST_TOML_CONTENTS = """
 
 julia_version = "1.12.1"
 manifest_format = "2.0"
-project_hash = "96c67fbd5f6cfeb2110983569188ad469ff2219e"
+project_hash = "6ab1a49e8a7f8bd85bc49a2896784b85bd571832"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -1673,20 +1746,21 @@ version = "1.9.2+0"
 
 # ╔═╡ Cell order:
 # ╠═96ac9a90-fa9f-11f0-b606-794f299bcaf3
+# ╠═9a8d808d-714e-49db-99c2-0d796772e9de
+# ╠═11086fef-5bec-4185-878b-b2d482e98d83
+# ╠═2b0aae7a-19be-4ce3-9120-43f3837f72db
 # ╟─16b12ea8-0d9e-486c-803b-ff687fdb2912
 # ╠═11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6
 # ╟─1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
+# ╠═152054d2-7c1f-4f3a-8998-78993828d369
 # ╠═8f8c79aa-7977-411e-89de-7ce19c785aea
 # ╟─6bb87eb0-1106-4bf5-a5e7-66be29422dc2
+# ╠═5ab726dc-69a7-42ae-943d-481e7f113f44
 # ╠═d12f07cb-5d1f-4caf-8ade-103780886896
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
 # ╟─570b8ac1-3c68-4dca-acf4-8c20d136e698
-# ╟─a74a694a-db6f-43b7-9521-b2315c25164b
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
-# ╟─725f588e-3b37-4ed1-abca-32ce3d9c0833
-# ╠═41f3767d-cd24-489b-9e1f-951d24b62140
-# ╠═4161933d-bcdf-4836-9644-b11f27d13a79
-# ╠═980d0b8d-15f1-46f9-89d7-525ba24ba006
+# ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

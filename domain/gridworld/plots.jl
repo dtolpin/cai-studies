@@ -110,9 +110,9 @@ md"""
 """
 
 # ╔═╡ 152054d2-7c1f-4f3a-8998-78993828d369
-let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
-	vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
+	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
 
 	lw=3
 	
@@ -135,10 +135,10 @@ let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
 end
 
 # ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
-let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
-	vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
-
+	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
+	
 	alpha=0.75
 	lw=2
 

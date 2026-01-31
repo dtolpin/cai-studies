@@ -121,7 +121,7 @@ let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
 		reduce(vcat, vis),
 		reduce(vcat, vsmc))
 	
-	p = plot(size=(600, 200), xlabel="reward", ylabel="CCDF",
+	p = plot(size=(600, 200), xlabel="return", ylabel="CCDF",
 			 legend=:bottomleft, 	
 			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid, label="VSMC")
@@ -141,22 +141,22 @@ let vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
 
 	alpha=0.75
 	lw=2
-	
-	p = density(vsmc, trim=true, 
-			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw,
-		     xlabel="reward", ylabel="density",
+
+	p = plot(xlabel="return", ylabel="PDF",
 			 legend=:topleft, 	
-			 size=(600, 200), 
-			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+			 size=(600, 200),
+			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	density!(p, vsmc, trim=true, 
+			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 	density!(p, vis, trim=true, 
 			 label=permutedims([["VIS"]; fill("", length(vis)-1)]),
 			 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
 	density!(p, vsa, trim=true,
 			 label=permutedims([["VSA"]; fill("", length(vsa)-1)]),
 			 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
-	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-density.png")
-	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-density.pdf")
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-pdf.png")
+	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-pdf.pdf")
 	p
 end
 
@@ -199,21 +199,21 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 	alpha=0.75
 	lw=2
 	
-	p = density(vsmc, trim=true, 
-			 label=permutedims([["deterministic, T=1"]; fill("", length(vsmc)-1)]), 
-			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw,
-		     xlabel="reward", ylabel="density",
+	p = plot(xlabel="return", ylabel="PDF",
 			 legend=:topleft, 	
-			 size=(600, 200), 
-			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+			 size=(600, 200),
+			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	density!(p, vsmc, trim=true, 
+			 label=permutedims([["deterministic, T=1"]; fill("", length(vsmc)-1)]), 
+			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 	density!(p, ndpa, trim=true, 
 			 label=permutedims([["mixture, T=1"]; fill("", length(ndpa)-1)]),
 			 bandwidth=0.5, lc=2, ls=:dot, alpha=alpha, lw=lw)
-density!(p, ndpb, trim=true, 
+    density!(p, ndpb, trim=true, 
 			 label=permutedims([["mixture, T=0.1"]; fill("", length(ndpb)-1)]),
 			 bandwidth=0.5, lc=3, ls=:dash, alpha=alpha, lw=lw)
-	savefig(p, DIR*"gw-3-vsmc-ndp-returns-density.png")
-	savefig(p, DIR*"gw-3-vsmc-ndp-returns-density.pdf")
+	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.png")
+	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.pdf")
 	p
 end
 
@@ -225,28 +225,27 @@ md"""
 # ╔═╡ 8ce8685d-6a63-4da1-82d0-e9007a66aa41
 let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	nsd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns-nsd.json"))
-
-	bw = 0.16
-	lw = 2
-
+	
 	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
 
-	pa = plot(size=(200, 200), legend=:topleft)
-	histogram!(pa, mean(sd, dims=1)', bandwidth=bw, lw=lw,
-				label="shared", ls=:solid,
-				xlabel="expected return", ylabel="density",
-			    legend=:topleft, c=1, normalize=:pdf)
-	histogram!(pa, mean(nsd, dims=1)', bandwidth=bw, lw=lw,  
-			 label="independent", ls=:dot, c=2, normalize=:pdf)
+	pa = plot(size=(200, 200), 
+			  xlabel="expected return", ylabel="PDF",
+		      legend=:topleft)
+	histogram!(pa, mean(sd, dims=1)', 
+				label="shared",
+				c=1, normalize=:pdf)
+	histogram!(pa, mean(nsd, dims=1)',
+			 label="independent",
+			  c=2, normalize=:pdf, bins=:auto)
 
 	pb = plot(size=(200, 200), legend=:topleft, ylim=(0, 0.7))
 	boxplot!(pb,
 		["swamp" "timeout" "goal"],
-		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', color=1,
+		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', c=1,
 		label=["shared" nothing nothing], xlabel="outcome", ylabel="probability")
 	boxplot!(
 		["swamp" "timeout" "goal"],
-		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', color=2,
+		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', c=2,
 		label=["independent" nothing nothing])
 
 	savefig(pa, DIR*"gw-5-expected-returns.png")
@@ -275,7 +274,7 @@ let ps = []
 		p = density(vsmc, trim=true, 
 				 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				 bandwidth=0.5, lc="#0C0", alpha=alpha, lw=lw,
-			     xlabel="reward", ylabel="density",
+			     xlabel="reward", ylabel="PDF",
 				 legend=:topleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
@@ -285,8 +284,8 @@ let ps = []
 		density!(p, sacb, trim=true,
 				 label=permutedims([["SAC(α=$a)"]; fill("", length(sacb)-1)]),
 				 bandwidth=0.5, lc="#C00", ls=:dot, alpha=alpha, lw=lw)
-		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a.png")
-		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a.pdf")
+		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a-pdf.png")
+		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-alpha=$a-pdf.pdf")
 		push!(ps, p)
 	end
 	plot(ps...; layout=(2, 1), size=(600, 400))
@@ -296,31 +295,6 @@ end
 md"""
 ## Academic Advising
 """
-
-# ╔═╡ 4161933d-bcdf-4836-9644-b11f27d13a79
-let
-	aasac0 = JSON.parsefile("../../aa-3-returns-0.json")
-	aasac01 = JSON.parsefile("../../aa-3-returns-01.json")
-	aasac05 = JSON.parsefile("../../aa-3-returns-05.json")
-	aasac1 = JSON.parsefile("../../aa-3-returns-1.json")
-	aavsmcf = JSON.parsefile("../../instance3-returns-temp=1.json")
-	aavsmcf2 = JSON.parsefile("../../instance3-returns-temp=2.json")
-	aavsmcf4 = JSON.parsefile("../../instance3-returns-temp=4.json")
-	aavsmcf8 = JSON.parsefile("../../instance3-returns-temp=8.json")
-	aavsmc = JSON.parsefile("../../instance3-returns.json")
-
-	p = density(aavsmcf, normalize=:pdf, bins=20, label="vsmc(1)", trim=true, bandwidth=10, lw=4, legend=:topleft)
-	#density!(aavsmcf2, normalize=:pdf, bins=20, label="vsmc(2)", trim=true, bandwidth=10, lw=4)
-	density!(aavsmcf4, normalize=:pdf, bins=20, label="vsmc(4)", trim=true, bandwidth=10, lw=4)
-	#density!(aavsmcf8, normalize=:pdf, bins=20, label="vsmc(8)", trim=true, bandwidth=10, lw=4)
-	#density!(aavsmc, normalize=:pdf, bins=20, label="vsmc", trim=true, bandwidth=10, lw=4)
-	if true
-		density!(aasac0, normalize=:pdf, bins=20, label="ac", ls=:dot, trim=true, bandwidth=10, lw=4)
-		density!(aasac01, normalize=:pdf, bins=20, label="sac(0.1)", ls=:dot, trim=true, bandwidth=10, lw=4)
-		density!(aasac05, normalize=:pdf, bins=20, label="sac(0.5)", ls=:dot, trim=true, bandwidth=10, lw=4)
-	end
-	p
-end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
@@ -1788,6 +1762,5 @@ version = "1.9.2+0"
 # ╟─570b8ac1-3c68-4dca-acf4-8c20d136e698
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
-# ╠═4161933d-bcdf-4836-9644-b11f27d13a79
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

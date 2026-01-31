@@ -61,13 +61,13 @@ class Args:
     """the replay memory buffer size"""
     gamma: float = 1.00
     """the discount factor gamma (1.0 = no discounting)"""
-    tau: float = 0.005
-    """target smoothing coefficient (default: 0.005)"""
+    tau: float = 1.0
+    """target smoothing coefficient"""
     batch_size: int = 64
     """the batch size of sample from the replay memory"""
     learning_starts: int = 2000
     """timestep to start learning"""
-    policy_lr: float = 3e-5
+    policy_lr: float = 3e-4
     """the learning rate of the policy network optimizer"""
     q_lr: float = 3e-4
     """the learning rate of the Q network optimizer"""

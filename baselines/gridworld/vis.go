@@ -12,7 +12,12 @@ import (
 	"strings"
 )
 
+var (
+    OUTPUT = ""
+)
+
 func init() {
+    flag.StringVar(&OUTPUT, "o", OUTPUT, "output PNG file")
 	flag.Parse()
 }
 
@@ -55,13 +60,15 @@ func main() {
 	default:
 		log.Fatalf("Two arguments expected, %d supplied", flag.NArg())
 	}
-	name = name
 
 	img := render.Grid(gw.Grid)
 	img = render.Visits(img, r.Visits, 0, 0)
 	img = render.Guide(img, r.Actions)
 
-	imgFile, err := os.Create(name + "-visits.png")
+    if OUTPUT == "" {
+        OUTPUT = name + "-visits.png"
+    }
+	imgFile, err := os.Create(OUTPUT)
 	if err != nil {
 		log.Fatal(err)
 	}

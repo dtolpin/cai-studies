@@ -20,9 +20,8 @@ for alpha in $ALPHA; do
         for run in runs/GridWorld-${ins}*; do
             if [ -e ${run}/sac.cleanrl_model ]; then
                 echo ${run}
-                python eval_sac.py --env-id GridWorld-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI
-                go run vis.go ../../domain/gridworld/instances/${ins}.json results_sac_GridWorld-${ins}-v0.json
-                mv results_sac_GridWorld-${ins}-v0-visits.png gw-${ins}-visits-sac-$i.png
+                python eval_sac.py --env-id GridWorld-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output gw-${ins}-results-sac-$i.json
+                go run vis.go -o gw-${ins}-visits-sac-$i.png ../../domain/gridworld/instances/${ins}.json gw-${ins}-results-sac-$i.json 
                 jq '.returns' results_sac_GridWorld-${ins}-v0.json > gw-${ins}-returns-sac-$i.json
             fi &
             i=$((i+1))
@@ -30,7 +29,7 @@ for alpha in $ALPHA; do
         wait
         ../../mergw -o results/gw-${ins}-visits-sac-alpha=$alpha.png gw-${ins}-visits-sac-*.png
         jq -s '.' gw-${ins}-returns-sac-*.json > results/gw-${ins}-returns-sac-alpha=$alpha.json
-		rm *.json *.png
+		# rm *.json *.png
     done
 done
 mv merged/* .

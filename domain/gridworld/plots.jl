@@ -268,20 +268,21 @@ let ps = []
 		sacb = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=0.50.json")
 		sacc = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=0.25.json")
 
+		# temporary workaround
 		saca = saca[1:24]
 		sacb = sacb[1:24]
 		sacc = sacc[1:24]
-		print(size(vsmc), size(saca), size(sacb), size(sacc))
+		
 		alpha=0.75
 		lw=2
-		
-		p = density(vsmc, trim=true, 
-				 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				 bandwidth=0.5, lc=1, alpha=alpha, lw=lw,
-			     xlabel="reward", ylabel="PDF",
+
+		p = plot(xlabel="reward", ylabel="PDF",
 				 legend=:topleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		density!(vsmc, trim=true, 
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 		density!(p, saca, trim=true, 
 				 label=permutedims([["SAC(α=1)"]; fill("", length(saca)-1)]),
 				 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)

@@ -13,11 +13,11 @@ import (
 )
 
 var (
-    OUTPUT = ""
+	OUTPUT = ""
 )
 
 func init() {
-    flag.StringVar(&OUTPUT, "o", OUTPUT, "output PNG file")
+	flag.StringVar(&OUTPUT, "o", OUTPUT, "output PNG file")
 	flag.Parse()
 }
 
@@ -65,9 +65,9 @@ func main() {
 	img = render.Visits(img, r.Visits, 0, 0)
 	img = render.Guide(img, r.Actions)
 
-    if OUTPUT == "" {
-        OUTPUT = name + "-visits.png"
-    }
+	if OUTPUT == "" {
+		OUTPUT = name + "-visits.png"
+	}
 	imgFile, err := os.Create(OUTPUT)
 	if err != nil {
 		log.Fatal(err)

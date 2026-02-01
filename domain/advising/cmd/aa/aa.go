@@ -14,7 +14,7 @@ import (
 	"gonum.org/v1/plot/plotter"
 	"gonum.org/v1/plot/vg"
 	"log"
-    "math"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"

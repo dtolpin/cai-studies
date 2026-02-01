@@ -28,9 +28,9 @@ type LocVar struct {
 
 func (l *LocVar) Set(s string) error {
 	_, err := fmt.Fscanf(strings.NewReader(s), "%d,%d", &l.i, &l.j)
-    // 0,0 is the default
-    l.i++
-    l.j++
+	// 0,0 is the default
+	l.i++
+	l.j++
 	return err
 }
 
@@ -63,9 +63,8 @@ var (
 	LRWIDTH = 64
 
 	RSCALE = 1.0
-	PSUCC  = 0.0             // default, taken from the instance
+	PSUCC  = 0.0           // default, taken from the instance
 	L0     = &LocVar{0, 0} // default, taken from the instance
-
 
 	IMGPATH = "."
 
@@ -130,8 +129,8 @@ func init() {
 		"show guide on visit maps")
 
 	flag.Parse()
-    L0.i--
-    L0.j--
+	L0.i--
+	L0.j--
 
 	if MINRATE == 0.0 {
 		if DECAY == 0.0 {

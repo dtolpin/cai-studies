@@ -12,7 +12,7 @@ while [ $i -le $NRUNS ] ; do
 		( ./gw -cosinelr \
 			-niter $NITER \
 			-imgpath $DIR \
-            -temp $T
+            -temp $T \
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/gw-$ins-$i.log
 		for a in visits final-visits returns final-returns; do

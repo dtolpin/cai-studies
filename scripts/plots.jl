@@ -27,9 +27,6 @@ function ccdf!(p, x, ys; label=:auto, ls=:auto, lc=:auto, lw=:auto)
 	end
 end
 
-# ╔═╡ 11086fef-5bec-4185-878b-b2d482e98d83
-round(1.3)
-
 # ╔═╡ 2b0aae7a-19be-4ce3-9120-43f3837f72db
 """
 Plots CCDF with quantile bands across runs.
@@ -102,7 +99,7 @@ md"""
 """
 
 # ╔═╡ 11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6
-DIR = "../../results/"
+DIR = "../results/"
 
 # ╔═╡ 1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
 md"""
@@ -260,6 +257,44 @@ md"""
 ### SAC
 """
 
+# ╔═╡ c1055046-c34b-47e2-944c-39226210de75
+let ps = []
+	for ins in ["3", "4"]
+		vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
+		saca = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=1.00.json")
+		sacb = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=0.50.json")
+		sacc = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=0.25.json")
+		
+		lw=3
+		
+		x = vcat(reduce(vcat, vsmc),
+				reduce(vcat, saca),
+				reduce(vcat, sacb),
+				reduce(vcat, sacc))
+
+		p = plot(xlabel="reward", ylabel="CCDF",
+				 legend=:bottomleft, 	
+				 size=(600, 200), 
+				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		ccdf_quantile!(p, x, vsmc,
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				 lc=1, lw=lw)
+		ccdf_quantile!(p, x, saca,
+				 label=permutedims([["SAC(α=1)"]; fill("", length(saca)-1)]),
+				 lc=2, lw=lw)
+		ccdf_quantile!(p, x, sacb,
+				 label=permutedims([["SAC(α=0.5)"]; fill("", length(sacb)-1)]),
+				 lc=3, lw=lw)
+		ccdf_quantile!(p, x, sacc,
+				 label=permutedims([["SAC(α=0.25)"]; fill("", length(sacc)-1)]),
+				 lc=4, lw=lw)
+		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.png")
+		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(2, 1), size=(600, 400))
+end
+
 # ╔═╡ 17839601-c158-4df9-93d4-c2cbcce5e675
 let ps = []
 	for ins in ["3", "4"]
@@ -268,11 +303,6 @@ let ps = []
 		sacb = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=0.50.json")
 		sacc = JSON.parsefile(DIR * "gw-$ins-returns-sac-alpha=0.25.json")
 
-		# temporary workaround
-		saca = saca[1:24]
-		sacb = sacb[1:24]
-		sacc = sacc[1:24]
-		
 		alpha=0.75
 		lw=2
 
@@ -1755,7 +1785,6 @@ version = "1.9.2+0"
 # ╔═╡ Cell order:
 # ╠═96ac9a90-fa9f-11f0-b606-794f299bcaf3
 # ╠═9a8d808d-714e-49db-99c2-0d796772e9de
-# ╠═11086fef-5bec-4185-878b-b2d482e98d83
 # ╠═2b0aae7a-19be-4ce3-9120-43f3837f72db
 # ╟─16b12ea8-0d9e-486c-803b-ff687fdb2912
 # ╠═11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6
@@ -1768,6 +1797,7 @@ version = "1.9.2+0"
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
 # ╟─570b8ac1-3c68-4dca-acf4-8c20d136e698
+# ╠═c1055046-c34b-47e2-944c-39226210de75
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
 # ╟─00000000-0000-0000-0000-000000000001

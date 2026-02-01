@@ -20,9 +20,9 @@ for alpha in $ALPHA; do
         for run in runs/GridWorld-${ins}*; do
             if [ -e ${run}/sac.cleanrl_model ]; then
                 echo ${run}
-                python eval_sac.py --env-id GridWorld-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output gw-${ins}-merged-sac-$i.json
-                go run vis.go -o gw-${ins}-visits-sac-$i.png ../../domain/gridworld/instances/${ins}.json gw-${ins}-merged-sac-$i.json 
-                jq '.returns' gw-${ins}-merged-sac-$i.json > gw-${ins}-returns-sac-$i.json
+                python eval_sac.py --env-id GridWorld-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output gw-${ins}-results-sac-$i.json
+                go run vis.go -o gw-${ins}-visits-sac-$i.png ../../domain/gridworld/instances/${ins}.json gw-${ins}-results-sac-$i.json 
+                jq '.returns' gw-${ins}-results-sac-$i.json > gw-${ins}-returns-sac-$i.json
             fi &
             i=$((i+1))
         done

@@ -28,6 +28,9 @@ type LocVar struct {
 
 func (l *LocVar) Set(s string) error {
 	_, err := fmt.Fscanf(strings.NewReader(s), "%d,%d", &l.i, &l.j)
+    // 0,0 is the default
+    l.i++
+    l.j++
 	return err
 }
 
@@ -61,7 +64,8 @@ var (
 
 	RSCALE = 1.0
 	PSUCC  = 0.0             // default, taken from the instance
-	L0     = &LocVar{-1, -1} // default, taken from the instance
+	L0     = &LocVar{0, 0} // default, taken from the instance
+
 
 	IMGPATH = "."
 
@@ -84,9 +88,9 @@ func init() {
 	flag.Float64Var(&RATE, "rate", RATE,
 		"learning rate")
 	flag.Float64Var(&MINRATE, "minrate", MINRATE,
-		"minimum learning rate")
+		"minimum learning rate (default depens on rate and decay)")
 	flag.Float64Var(&DECAY, "decay", DECAY,
-		"learning rate decay")
+		"learning rate decay (default depens on rate and minrate)")
 	flag.BoolVar(&COSINELR, "cosinelr", COSINELR,
 		"cosine annealing")
 	flag.IntVar(&NPARTICLES, "nparticles", NPARTICLES,
@@ -94,9 +98,9 @@ func init() {
 	flag.IntVar(&MPARTICLES, "mparticles", MPARTICLES,
 		"number of evaluation particles")
 	flag.IntVar(&MBINS, "mbins", MBINS,
-		"number of bins in the return histogram")
+		"number of bins in the return histogram (default depends on  nparticles)")
 	flag.Float64Var(&TEMP, "temp", TEMP,
-		"annealing temperature, between 0 and 1")
+		"annealing temperature")
 	flag.Float64Var(&ANNEALING, "annealing", ANNEALING,
 		"annealing decay")
 	flag.Float64Var(&MINESS, "miness", MINESS,
@@ -116,8 +120,8 @@ func init() {
 	flag.Float64Var(&RSCALE, "rscale", RSCALE,
 		"reward scale")
 	flag.Float64Var(&PSUCC, "psucc", PSUCC,
-		fmt.Sprintf("action success probability", PSUCC))
-	flag.Var(L0, "startloc", "initial location")
+		fmt.Sprintf("action success probability (default taken from instance)"))
+	flag.Var(L0, "startloc", "initial location (default taken from instance)")
 	flag.StringVar(&IMGPATH, "imgpath", IMGPATH,
 		"path to instance renditions")
 	flag.BoolVar(&SAVEGRID, "savegrid", SAVEGRID,
@@ -126,6 +130,9 @@ func init() {
 		"show guide on visit maps")
 
 	flag.Parse()
+    L0.i--
+    L0.j--
+
 	if MINRATE == 0.0 {
 		if DECAY == 0.0 {
 			MINRATE = 0.1 * RATE

@@ -31,7 +31,7 @@ R_CELL = {
     Cell.DIRT: -0.5,
     Cell.WALL: -1.0,
     Cell.SWAMP: -5.0,
-    Cell.GOAL: 2.0,
+    Cell.GOAL: 5.0,
 }
 
 R_ACTION = {

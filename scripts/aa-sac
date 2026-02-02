@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+ALPHA=${ALPHA:-"1.00"}
+INS=${INS:-"1 3"}
+NTS=${NTS:-100000}
+NRUNS=${NRUNS:-25}
+NEPI=${NEPI:-10000}
+
+mkdir merged
+for alpha in $ALPHA; do
+    for ins in $INS; do
+        rm -rf runs
+        i=1
+        while [ $i -le $NRUNS ]; do
+            python sac.py --env-id AcademicAdvising-$ins-v0 --save-model --total-timesteps $NTS --alpha $alpha &
+            i=$((i + 1))
+        done
+        wait
+        i=1
+        for run in runs/AcademicAdvising-${ins}*; do
+            if [ -e ${run}/sac.cleanrl_model ]; then
+                echo ${run}
+                python eval_sac.py --env-id AcademicAdvising-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output aa-${ins}-results-sac-$i.json
+                jq '.returns' aa-${ins}-results-sac-$i.json > aa-${ins}-returns-sac-$i.json
+            fi &
+            i=$((i+1))
+        done
+        wait
+        jq -s '.' aa-${ins}-returns-sac-*.json > merged/aa-${ins}-returns-sac-alpha=$alpha.json
+		rm *.json
+    done
+done
+mv merged/* .
+rmdir merged

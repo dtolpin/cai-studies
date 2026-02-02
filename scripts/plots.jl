@@ -165,7 +165,7 @@ md"""
 # ╔═╡ 5ab726dc-69a7-42ae-943d-481e7f113f44
 let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=1.00.json") 
-	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.10.json") 
+	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.25.json") 
 
 	lw=3
 	
@@ -182,7 +182,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 	ccdf_quantile!(p, x, ndpa, lc=2, lw=lw, ls=:dash, 
 				   label="mixture, T=1")
 	ccdf_quantile!(p, x, ndpb, lc=3, lw=lw, ls=:dot,
-				   label="mixture, T=0.1")
+				   label="mixture, T=0.25")
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-ccdf.png")
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-ccdf.pdf")
 	p
@@ -191,7 +191,7 @@ end
 # ╔═╡ d12f07cb-5d1f-4caf-8ade-103780886896
 let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
 	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=1.00.json") 
-	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.10.json") 
+	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.25.json") 
 
 	alpha=0.75
 	lw=2
@@ -207,7 +207,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 			 label=permutedims([["mixture, T=1"]; fill("", length(ndpa)-1)]),
 			 bandwidth=0.5, lc=2, ls=:dot, alpha=alpha, lw=lw)
     density!(p, ndpb, trim=true, 
-			 label=permutedims([["mixture, T=0.1"]; fill("", length(ndpb)-1)]),
+			 label=permutedims([["mixture, T=0.25"]; fill("", length(ndpb)-1)]),
 			 bandwidth=0.5, lc=3, ls=:dash, alpha=alpha, lw=lw)
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.png")
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.pdf")
@@ -273,10 +273,10 @@ let ps = []
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		ccdf_quantile!(p, x, vsmc,
-				label=permutedims([["VSMC(T=1)"]; fill("", length(vsmc)-1)]), 
+				label=permutedims([["VSMC, T=1"]; fill("", length(vsmc)-1)]), 
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
-				 label=permutedims([["SAC(α=1)"]; fill("", length(sac)-1)]),
+				 label=permutedims([["SAC, α=1"]; fill("", length(sac)-1)]),
 				 lc=3, lw=lw)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
@@ -299,10 +299,10 @@ let ps = []
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		density!(vsmc, trim=true, 
-				label=permutedims([["VSMC(T=1)"]; fill("", length(vsmc)-1)]), 
+				label=permutedims([["VSMC, T=1"]; fill("", length(vsmc)-1)]), 
 				bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
-				 label=permutedims([["SAC(α=1)"]; fill("", length(sac)-1)]),
+				 label=permutedims([["SAC, α=1"]; fill("", length(sac)-1)]),
 				 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.pdf")

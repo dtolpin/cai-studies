@@ -316,10 +316,38 @@ md"""
 ## Academic Advising
 """
 
+# ╔═╡ 26a2fba1-19aa-4515-9a4f-644614de2b58
+let ps = []
+	for ins in ["1" , "3"]
+		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
+		
+		lw=3
+		
+		x = vcat(reduce(vcat, vsmc),
+				reduce(vcat, sac))
+
+		p = plot(xlabel="reward", ylabel="CCDF",
+				 legend=:bottomleft, 	
+				 size=(600, 200), 
+				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		ccdf_quantile!(p, x, vsmc,
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				 lc=1, lw=lw)
+		ccdf_quantile!(p, x, sac,
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
+				 lc=3, lw=lw, ls=:dot)
+		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.png")
+		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(2, 1), size=(600, 400))
+end
+
 # ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
 let ps = []
 	for ins in ["1", "3"]
-		#vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
+		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
 
 		alpha=0.75
@@ -330,11 +358,9 @@ let ps = []
 				 legend=:topleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-		if false
 		density!(vsmc, trim=true, 
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
-		end
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
 				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
@@ -1816,6 +1842,7 @@ version = "1.9.2+0"
 # ╠═c1055046-c34b-47e2-944c-39226210de75
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
+# ╠═26a2fba1-19aa-4515-9a4f-644614de2b58
 # ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
 # ╠═f9125018-3aa5-43a5-bb22-a682661fb441
 # ╟─00000000-0000-0000-0000-000000000001

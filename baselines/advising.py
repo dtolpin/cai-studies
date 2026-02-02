@@ -66,8 +66,12 @@ class AcademicAdvisingEnv(gym.Env):
         if self.state is None:
             raise RuntimeError("Environment not reset. " "Call reset() before step().")
         self.cur_step += 1
+        truncated = self.cur_step >= self.horizon
 
         reward = 0.0
+        if self.is_complete(self.state):
+            return self.state, reward, true, truncated, {}
+
         for ic in self.actions[action]:
             if self.state[2 * ic] == 1.0:
                 reward += COST_RETAKE_COURSE

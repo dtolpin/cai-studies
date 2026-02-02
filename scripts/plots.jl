@@ -6,6 +6,7 @@ using InteractiveUtils
 
 # ╔═╡ 96ac9a90-fa9f-11f0-b606-794f299bcaf3
 begin
+	using Printf
 	using StatsBase, Statistics
 	using StatsPlots
 	using JSON
@@ -291,6 +292,17 @@ let ps = []
 		vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "gw-$ins-returns-sac.json")
 
+		@info @sprintf("ins %s mean: vsmc: %.2f sac: %.2f",
+					    ins,
+					  	mean(reduce(vcat, vsmc) |> vec),
+					  	mean(reduce(vcat, sac) |> vec))
+		for q in [0.05, 0.95]
+			@info @sprintf("ins=%s q=%f: vsmc: %.2f sac: %.2f", ins, q,
+						   quantile(reduce(vcat, vsmc) |> vec, q),
+						   quantile(reduce(vcat, sac) |> vec, q))
+		end
+
+		
 		alpha=0.75
 		lw=2
 
@@ -350,9 +362,19 @@ let ps = []
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
 
+		@info @sprintf("ins %s mean: vsmc: %.2f sac: %.2f",
+					    ins,
+					  	mean(reduce(vcat, vsmc) |> vec),
+					  	mean(reduce(vcat, sac) |> vec))
+		for q in [0.05, 0.95]
+			@info @sprintf("ins=%s q=%f: vsmc: %.2f sac: %.2f", ins, q,
+						   quantile(reduce(vcat, vsmc) |> vec, q),
+						   quantile(reduce(vcat, sac) |> vec, q))
+		end
+
 		alpha=0.75
 		lw=2
-		bandwidth=5
+		bandwidth=10
 
 		p = plot(xlabel="reward", ylabel="PDF",
 				 legend=:topleft, 	
@@ -380,6 +402,7 @@ md"""
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
@@ -396,7 +419,7 @@ PLUTO_MANIFEST_TOML_CONTENTS = """
 
 julia_version = "1.12.1"
 manifest_format = "2.0"
-project_hash = "6ab1a49e8a7f8bd85bc49a2896784b85bd571832"
+project_hash = "1baaa7e3d2268727564fc50292db24e0f5eb9f33"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]

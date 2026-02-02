@@ -316,6 +316,35 @@ md"""
 ## Academic Advising
 """
 
+# ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
+let ps = []
+	for ins in ["1"] # , "3"]
+		#vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
+
+		alpha=0.75
+		lw=2
+		bandwidth=5
+
+		p = plot(xlabel="reward", ylabel="PDF",
+				 legend=:topleft, 	
+				 size=(600, 200), 
+				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		if false
+		density!(vsmc, trim=true, 
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
+		end
+		density!(p, sac, trim=true,
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
+				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
+		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.png")
+		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(2, 1), size=(600, 400))
+end
+
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
@@ -1782,5 +1811,6 @@ version = "1.9.2+0"
 # ╠═c1055046-c34b-47e2-944c-39226210de75
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
+# ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

@@ -277,7 +277,7 @@ let ps = []
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=3, lw=lw)
+				 lc=3, lw=lw, ls=:dot)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
@@ -318,7 +318,7 @@ md"""
 
 # ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
 let ps = []
-	for ins in ["1"] # , "3"]
+	for ins in ["1", "3"]
 		#vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
 
@@ -344,6 +344,11 @@ let ps = []
 	end
 	plot(ps...; layout=(2, 1), size=(600, 400))
 end
+
+# ╔═╡ f9125018-3aa5-43a5-bb22-a682661fb441
+md"""
+## Toy Text Domains
+"""
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
@@ -1812,5 +1817,6 @@ version = "1.9.2+0"
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
 # ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
+# ╠═f9125018-3aa5-43a5-bb22-a682661fb441
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

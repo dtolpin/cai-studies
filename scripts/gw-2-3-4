@@ -3,6 +3,7 @@
 DIR=${DIR:-.}
 NRUNS=${NRUNS:-25}
 NITER=${NITER:-100000}
+RATE=${RATE:-2e-%}
 T=${T:-""}
 I0=${I0:-1}
 
@@ -11,8 +12,9 @@ while [ $i -le $NRUNS ] ; do
 	for ins in 2 3 4; do
 		( ./gw -cosinelr \
 			-niter $NITER \
-			-imgpath $DIR \
+            -rate $RATE \
             -temp $T \
+			-imgpath $DIR \
 			./domain/gridworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/gw-$ins-$i.log
 		for a in visits final-visits returns final-returns; do

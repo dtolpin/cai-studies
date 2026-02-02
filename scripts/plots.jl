@@ -292,16 +292,31 @@ let ps = []
 		vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "gw-$ins-returns-sac.json")
 
-		@info @sprintf("ins %s mean: vsmc: %.2f sac: %.2f",
-					    ins,
-					  	mean(reduce(vcat, vsmc) |> vec),
-					  	mean(reduce(vcat, sac) |> vec))
-		for q in [0.05, 0.95]
-			@info @sprintf("ins=%s q=%f: vsmc: %.2f sac: %.2f", ins, q,
-						   quantile(reduce(vcat, vsmc) |> vec, q),
-						   quantile(reduce(vcat, sac) |> vec, q))
+	vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		
+		info = "ins $ins:\n"
+		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
+					  	mean(vsmcvec),
+					  	mean(sacvec))
+		for q in [0.000, 0.05, 0.95, 1]
+			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
+						   quantile(vsmcvec, q),
+						   quantile(sacvec, q))
 		end
 
+		q = 0.05
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
+		q = 0.95
+		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
+
+		@info info
 		
 		alpha=0.75
 		lw=2
@@ -362,16 +377,32 @@ let ps = []
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
 
-		@info @sprintf("ins %s mean: vsmc: %.2f sac: %.2f",
-					    ins,
-					  	mean(reduce(vcat, vsmc) |> vec),
-					  	mean(reduce(vcat, sac) |> vec))
+		vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		info = "ins $ins:\n"
+		info
+		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
+					  	mean(vsmcvec),
+					  	mean(sacvec))
 		for q in [0.000, 0.05, 0.95, 1]
-			@info @sprintf("ins=%s q=%.2f: vsmc: %.2f sac: %.2f", ins, q,
-						   quantile(reduce(vcat, vsmc) |> vec, q),
-						   quantile(reduce(vcat, sac) |> vec, q))
+			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
+						   quantile(vsmcvec, q),
+						   quantile(sacvec, q))
 		end
 
+		q = 0.05
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
+		q = 0.95
+		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
+
+		@info info
+		
 		alpha=0.75
 		lw=2
 		bandwidth=10

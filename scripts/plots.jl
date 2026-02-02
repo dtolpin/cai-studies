@@ -44,7 +44,7 @@ function ccdf_quantile!(
     lw = 2,
     qlo = 0.1,
     qhi = 0.9,
-	qxlo = 0.05,
+	qxlo = 0.0,
     fillalpha = 0.25,
 )
 
@@ -178,7 +178,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 			 legend=:bottomleft, 	
 			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid,
-				   label="deterministic, T=1")
+				   label="deterministic")
 	ccdf_quantile!(p, x, ndpa, lc=2, lw=lw, ls=:dash, 
 				   label="mixture, T=1")
 	ccdf_quantile!(p, x, ndpb, lc=3, lw=lw, ls=:dot,
@@ -201,7 +201,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 			 size=(600, 200),
 			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	density!(p, vsmc, trim=true, 
-			 label=permutedims([["deterministic, T=1"]; fill("", length(vsmc)-1)]), 
+			 label=permutedims([["deterministic"]; fill("", length(vsmc)-1)]), 
 			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 	density!(p, ndpa, trim=true, 
 			 label=permutedims([["mixture, T=1"]; fill("", length(ndpa)-1)]),
@@ -273,10 +273,10 @@ let ps = []
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		ccdf_quantile!(p, x, vsmc,
-				label=permutedims([["VSMC, T=1"]; fill("", length(vsmc)-1)]), 
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
-				 label=permutedims([["SAC, α=1"]; fill("", length(sac)-1)]),
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
 				 lc=3, lw=lw)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
@@ -299,10 +299,10 @@ let ps = []
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		density!(vsmc, trim=true, 
-				label=permutedims([["VSMC, T=1"]; fill("", length(vsmc)-1)]), 
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
-				 label=permutedims([["SAC, α=1"]; fill("", length(sac)-1)]),
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
 				 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.pdf")

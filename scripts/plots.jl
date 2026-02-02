@@ -366,8 +366,8 @@ let ps = []
 					    ins,
 					  	mean(reduce(vcat, vsmc) |> vec),
 					  	mean(reduce(vcat, sac) |> vec))
-		for q in [0.05, 0.95]
-			@info @sprintf("ins=%s q=%f: vsmc: %.2f sac: %.2f", ins, q,
+		for q in [0.000, 0.05, 0.95, 1]
+			@info @sprintf("ins=%s q=%.2f: vsmc: %.2f sac: %.2f", ins, q,
 						   quantile(reduce(vcat, vsmc) |> vec, q),
 						   quantile(reduce(vcat, sac) |> vec, q))
 		end

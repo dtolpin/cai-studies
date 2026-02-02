@@ -6,6 +6,7 @@ NTS=${NTS:-100000}
 NRUNS=${NRUNS:-25}
 NEPI=${NEPI:-10000}
 
+cd `dirname $0`/../baselines
 mkdir merged
 for alpha in $ALPHA; do
     for ins in $INS; do

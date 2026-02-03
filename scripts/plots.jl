@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.20
+# v0.20.21
 
 using Markdown
 using InteractiveUtils
@@ -11,21 +11,6 @@ begin
 	using StatsPlots
 	using JSON
 	using Statistics
-end
-
-# ╔═╡ 9a8d808d-714e-49db-99c2-0d796772e9de
-"""Plots CCDF of ys over x in p.
-"""
-function ccdf!(p, x, ys; label=:auto, ls=:auto, lc=:auto, lw=:auto)
-
-	alpha = 0.5
-	
-	x = Float64.(sort(unique(x)))
-	for y in ys
-		ecdf_fn = ecdf(Float64.(y))
-		plot!(p, x, 1 .- ecdf_fn.(x), label=label, ls=ls, lc=lc, lw=lw, alpha=alpha)
-		label=nothing
-	end
 end
 
 # ╔═╡ 2b0aae7a-19be-4ce3-9120-43f3837f72db
@@ -448,7 +433,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.1"
+julia_version = "1.12.4"
 manifest_format = "2.0"
 project_hash = "1baaa7e3d2268727564fc50292db24e0f5eb9f33"
 
@@ -680,7 +665,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.6.0"
+version = "1.7.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -954,7 +939,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.11.1+1"
+version = "8.15.0+0"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -1087,7 +1072,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.5.20"
+version = "2025.11.4"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -1150,7 +1135,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.1+0"
+version = "3.5.4+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -1205,7 +1190,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.0"
+version = "1.12.1"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -1855,9 +1840,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "Libdl"]
+deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.5.0+2"
+version = "17.7.0+0"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1880,7 +1865,6 @@ version = "1.9.2+0"
 
 # ╔═╡ Cell order:
 # ╠═96ac9a90-fa9f-11f0-b606-794f299bcaf3
-# ╠═9a8d808d-714e-49db-99c2-0d796772e9de
 # ╠═2b0aae7a-19be-4ce3-9120-43f3837f72db
 # ╟─16b12ea8-0d9e-486c-803b-ff687fdb2912
 # ╠═11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6

@@ -175,7 +175,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 		reduce(vcat, ndpa),
 		reduce(vcat, ndpb))
 	
-	p = plot(size=(600, 200), xlabel="reward", ylabel="CCDF",
+	p = plot(size=(600, 200), xlabel="return", ylabel="CCDF",
 			 legend=:bottomleft, 	
 			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid,
@@ -269,7 +269,7 @@ let ps = []
 		x = vcat(reduce(vcat, vsmc),
 				reduce(vcat, sac))
 
-		p = plot(xlabel="reward", ylabel="CCDF",
+		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
@@ -321,7 +321,7 @@ let ps = []
 		alpha=0.75
 		lw=2
 
-		p = plot(xlabel="reward", ylabel="PDF",
+		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:topleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
@@ -354,7 +354,7 @@ let ps = []
 		x = vcat(reduce(vcat, vsmc),
 				reduce(vcat, sac))
 
-		p = plot(xlabel="reward", ylabel="CCDF",
+		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
@@ -405,9 +405,9 @@ let ps = []
 		
 		alpha=0.75
 		lw=2
-		bandwidth=10
+		bandwidth=7
 
-		p = plot(xlabel="reward", ylabel="PDF",
+		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:topleft, 	
 				 size=(600, 200), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)

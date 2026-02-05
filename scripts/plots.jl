@@ -431,7 +431,7 @@ md"""
 
 # ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
 let ps = []
-	for ins in ["tt"]
+	for ins in ["ff", "ft", "tf", "tt"]
 		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
 

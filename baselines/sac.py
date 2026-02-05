@@ -19,6 +19,8 @@ from torch.utils.tensorboard import SummaryWriter
 import register_gridworld
 # Register Academic Advising environments
 import register_advising
+# Register BlackJack environments
+import register_blackjack
 
 
 @dataclass

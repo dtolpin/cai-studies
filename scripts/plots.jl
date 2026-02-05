@@ -429,6 +429,59 @@ md"""
 ## Toy Text Domains
 """
 
+# ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
+let ps = []
+	for ins in ["tt"]
+		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
+
+		vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		info = "ins $ins:\n"
+		info
+		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
+					  	mean(vsmcvec),
+					  	mean(sacvec))
+		for q in [0.000, 0.05, 0.95, 1]
+			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
+						   quantile(vsmcvec, q),
+						   quantile(sacvec, q))
+		end
+
+		q = 0.05
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
+		q = 0.95
+		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
+
+		@info info
+		
+		alpha=0.75
+		lw=2
+		bandwidth=7
+
+		p = plot(xlabel="return", ylabel="PDF",
+				 legend=:topleft, 	
+				 size=(600, 200), 
+				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		density!(vsmc, trim=true, 
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
+		density!(p, sac, trim=true,
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
+				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(2, 1), size=(600, 400))
+end
+
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
@@ -1899,5 +1952,6 @@ version = "1.9.2+0"
 # ╠═26a2fba1-19aa-4515-9a4f-644614de2b58
 # ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
 # ╟─f9125018-3aa5-43a5-bb22-a682661fb441
+# ╠═6db67070-5ed6-47fe-90cf-1e5f394265c0
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

@@ -431,27 +431,28 @@ md"""
 
 # ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
 let ps = []
-	INS = ["ff"] #, "ft", "tf", "ff"]
+	INS = ["ff"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=1.00.json")
+		sac01 = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=0.10.json")
 
 		vsmcvec = reduce(vcat, vsmc) |> vec
 		sacvec = reduce(vcat, sac) |> vec
+		sac01vec = reduce(vcat, sac01) |> vec
 		
-		info = "ins $ins:\n"
-		info
-		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
+		info = @sprintf("ins %s: mean: vsmc: %.2f sac: %.2f sac (α=0.1): %.2f\n",
+						ins,
 					  	mean(vsmcvec),
-					  	mean(sacvec))
+					  	mean(sacvec),
+					    mean(sac01vec))
 		@info info
 		
-		alpha=0.75
 		lw=2
 		bandwidth=0.1
 
 		p = plot(xlabel="outcome", ylabel="probability",
-				 legend=:topleft, 	
+				 legend=:top, 	
 				 size=(600, 200), 
 				 ylim=(0, 1),
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
@@ -469,6 +470,13 @@ let ps = []
 				  [mean(x .== 1) for x in sac]']', 
 				 c=2, lc=2,
 		        label=["sac" nothing nothing])
+		boxplot!(p,
+				 ["loss" "draw" "win"],
+				 [[mean(x .== -1) for x in sac01]'; 
+				  [mean(x .== 0) for x in sac01]'; 
+				  [mean(x .== 1) for x in sac01]']', 
+				 c=3, lc=3,
+		        label=["sac, α=0.1" nothing nothing])
 	
 		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.pdf")

@@ -426,7 +426,7 @@ end
 
 # ╔═╡ f9125018-3aa5-43a5-bb22-a682661fb441
 md"""
-## Toy Text Domains
+## Blackjack
 """
 
 # ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
@@ -444,23 +444,6 @@ let ps = []
 		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
 					  	mean(vsmcvec),
 					  	mean(sacvec))
-		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
-						   quantile(vsmcvec, q),
-						   quantile(sacvec, q))
-		end
-
-		q = 0.05
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
-		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
-
 		@info info
 		
 		alpha=0.75

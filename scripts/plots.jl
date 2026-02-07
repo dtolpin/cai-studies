@@ -51,7 +51,7 @@ function ccdf_quantile!(
 
     # Common x grid
     x = Float64.(sort(unique(x)))
-	x = x[x .> quantile(x, qxlo)]
+	x = x[x .≥ quantile(x, qxlo)]
 	
     # Compute CCDFs for all runs on common grid
     ccdfs = Matrix{Float64}(undef, length(x), length(ys))
@@ -278,7 +278,7 @@ let ps = []
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=3, lw=lw, ls=:dot)
+				 lc=2, lw=lw, ls=:dot)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
@@ -330,7 +330,7 @@ let ps = []
 				bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
+				 bandwidth=0.5, lc=2, ls=:dot, alpha=alpha, lw=lw)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
@@ -363,7 +363,7 @@ let ps = []
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=3, lw=lw, ls=:dot)
+				 lc=2, lw=lw, ls=:dot)
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
@@ -416,7 +416,7 @@ let ps = []
 				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
+				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
@@ -426,60 +426,55 @@ end
 
 # ╔═╡ f9125018-3aa5-43a5-bb22-a682661fb441
 md"""
-## Toy Text Domains
+## Blackjack
 """
 
 # ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
 let ps = []
-	for ins in ["ff", "ft", "tf", "tt"]
+	INS = ["ff"] #, "ft", "tf", "ff"]
+	for ins in INS
 		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
-		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
+		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=1.00.json")
 
 		vsmcvec = reduce(vcat, vsmc) |> vec
 		sacvec = reduce(vcat, sac) |> vec
+		
 		info = "ins $ins:\n"
 		info
 		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
 					  	mean(vsmcvec),
 					  	mean(sacvec))
-		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
-						   quantile(vsmcvec, q),
-						   quantile(sacvec, q))
-		end
-
-		q = 0.05
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
-		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
-
 		@info info
 		
 		alpha=0.75
 		lw=2
-		bandwidth=7
+		bandwidth=0.1
 
-		p = plot(xlabel="return", ylabel="PDF",
+		p = plot(xlabel="outcome", ylabel="probability",
 				 legend=:topleft, 	
 				 size=(600, 200), 
+				 ylim=(0, 1),
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-		density!(vsmc, trim=true, 
-				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
-		density!(p, sac, trim=true,
-				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
+		boxplot!(p,
+				 ["loss" "draw" "win"],
+				 [[mean(x .== -1) for x in vsmc]'; 
+				  [mean(x .== 0) for x in vsmc]'; 
+				  [mean(x .== 1) for x in vsmc]']', 
+				 c=1, lc=1,
+		        label=["vsmc" nothing nothing])
+	    boxplot!(p,
+				 ["loss" "draw" "win"],
+				 [[mean(x .== -1) for x in sac]'; 
+				  [mean(x .== 0) for x in sac]'; 
+				  [mean(x .== 1) for x in sac]']', 
+				 c=2, lc=2,
+		        label=["sac" nothing nothing])
+	
 		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(2, 1), size=(600, 400))
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
 end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001

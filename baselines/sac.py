@@ -21,6 +21,8 @@ import register_gridworld
 import register_advising
 # Register BlackJack environments
 import register_blackjack
+# Register Cliffwalking environments
+import register_cliffwalking
 
 
 @dataclass

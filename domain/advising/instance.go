@@ -6,5 +6,5 @@ type Instance struct {
 	Prerequisites    map[int][]int `json:"PREREQUISITES"`
 	Requirements     []int         `json:"PROGRAM_REQUIREMENTS"`
 	MaxNondefActions int           `json:"max-nondef-actions"`
-	Horizon          int           `json:"max-horizon"`
+	Horizon          int           `json:"horizon"`
 }

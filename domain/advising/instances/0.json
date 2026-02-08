@@ -3,5 +3,5 @@
     "PREREQUISITES":{"1":[0]},
     "PROGRAM_REQUIREMENTS":[1,2,3],
 	"max-nondef-actions":1,
-	"max-horizon": 8
+	"horizon": 8
 }

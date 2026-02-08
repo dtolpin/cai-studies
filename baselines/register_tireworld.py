@@ -1,31 +1,37 @@
-def generate_level_3_instance():
-    """
-    Generates a 10-node triangle (Level 3).
-    Layout:
-           0        (Start)
-          1 2
-         3 4 5
-        6 7 8 9     (9 is Goal)
-    """
-    # Adjacency list: each node connects to those below it
-    # and those to its right (simplified grid-like triangle)
-    adj = {
-        0: [1, 2],
-        1: [3, 4], 2: [4, 5],
-        3: [6, 7], 4: [7, 8], 5: [8, 9],
-        6: [], 7: [], 8: [], 9: [] # Terminal row
-    }
-    
-    # Spare tires: Placed along the outer edges (0, 1, 3, 6, 7, 8, 9)
-    # The 'middle' nodes (2, 4, 5) have NO spares.
-    spares = {i: False for i in range(10)}
-    for edge_node in [0, 1, 3, 6, 7, 8]:
-        spares[edge_node] = True
-        
-    start_node = 0
-    goal_node = 9
-    
-    return TriangleTireworldEnv(adj, spares, start_node, goal_node, flat_prob=0.3)
+import gymnasium as gym
+from tireworld import TriangleTireworldEnv
 
-# To use with CleanRL:
-env = generate_level_3_instance()
+"""
+Register Triangle Tireworld environments with Gymnasium.
+Import this module before using the environments.
+"""
+
+def register_tireworld_envs():
+    gym.register(
+        id="TriangleTireworld-0-v0",
+        entry_point="tireworld:TriangleTireworldEnv",
+        kwargs={
+            "adj_list": {
+                0: [1, 3],
+                1: [2, 4],
+                2: [],
+                3: [1, 5],
+                4: [2],
+                5: [4]
+            }, 
+            "spare_tires": [3, 4, 5],
+            "start_node": 0,
+            "goal_node": 2,
+            "flat_prob": 0.4
+        },
+        max_episode_steps=40
+    )
+
+
+# Auto-register default environments when this module is imported
+try:
+    register_tireworld_envs()
+    print("Triangle Tireworld environments registered successfully!")
+except gym.error.Error:
+    # Already registered
+    pass

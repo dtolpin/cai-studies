@@ -494,7 +494,7 @@ md"""
 
 # ╔═╡ 958c3ddc-36b7-4a0c-b601-17c33a947693
 let ps = []
-	INS = ["1", "3"]
+	INS=["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
@@ -528,7 +528,7 @@ end
 
 # ╔═╡ e253e272-cd03-4dda-802a-2ca8906bf17f
 let ps = []
-	INS=["1", "3"]
+	INS=["1"] # , "2", "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
@@ -567,7 +567,7 @@ let ps = []
 		
 		alpha=0.75
 		lw=2
-		bandwidth=7
+		bandwidth=0.5
 
 		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:topleft, 	
@@ -581,7 +581,7 @@ let ps = []
 				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
 		density!(p, sac01, trim=true,
 				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
-				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
+				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
 		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)

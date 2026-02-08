@@ -2,7 +2,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
-MOVE_COST = -0.1
+MOVE_COST = -1
 GOAL_REWARD = 10
 
 

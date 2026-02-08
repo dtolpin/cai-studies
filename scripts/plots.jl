@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.20
+# v0.20.21
 
 using Markdown
 using InteractiveUtils
@@ -345,7 +345,8 @@ md"""
 
 # ╔═╡ 26a2fba1-19aa-4515-9a4f-644614de2b58
 let ps = []
-	for ins in ["1" , "3"]
+	INS = ["1", "3"]
+	for ins in INS
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
 		
@@ -368,12 +369,13 @@ let ps = []
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(2, 1), size=(600, 400))
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
 end
 
 # ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
 let ps = []
-	for ins in ["1", "3"]
+	INS=["1", "3"]
+	for ins in INS
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
 
@@ -421,7 +423,7 @@ let ps = []
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(2, 1), size=(600, 400))
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
 end
 
 # ╔═╡ f9125018-3aa5-43a5-bb22-a682661fb441
@@ -485,6 +487,108 @@ let ps = []
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
 end
 
+# ╔═╡ f150d2d2-66f1-4f1f-81cd-a43792a59a32
+md"""
+## Triangle Tireworld
+"""
+
+# ╔═╡ 958c3ddc-36b7-4a0c-b601-17c33a947693
+let ps = []
+	INS = ["1", "3"]
+	for ins in INS
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
+		sac01 = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=0.10.json")
+		
+		lw=3
+		
+		x = vcat(reduce(vcat, vsmc),
+				reduce(vcat, sac),
+				reduce(vcat, sac01))
+
+		p = plot(xlabel="return", ylabel="CCDF",
+				 legend=:bottomleft, 	
+				 size=(600, 200), 
+				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		ccdf_quantile!(p, x, vsmc,
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				 lc=1, lw=lw)
+		ccdf_quantile!(p, x, sac,
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
+				 lc=2, lw=lw, ls=:dot)
+	    ccdf_quantile!(p, x, sac,
+				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
+				 lc=3, lw=lw, ls=:dot)
+		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-ccdf.png")
+		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-ccdf.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+end
+
+# ╔═╡ e253e272-cd03-4dda-802a-2ca8906bf17f
+let ps = []
+	INS=["1", "3"]
+	for ins in INS
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
+		sac01 = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=0.10.json")
+
+		vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		sac01vec = reduce(vcat, sac01) |> vec 
+		info = "ins $ins:\n"
+		info
+		info *= @sprintf("mean: vsmc: %.2f sac: %.2f sac(0.1): %.2f\n",
+					  	mean(vsmcvec),
+					  	mean(sacvec),
+						mean(sac01vec))
+		for q in [0.000, 0.05, 0.95, 1]
+			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f sac(0.1): %.2f\n", q,
+						   quantile(vsmcvec, q),
+						   quantile(sacvec, q),
+						   quantile(sac01vec, q))
+		end
+
+		q = 0.05
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f sac(0.1): %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]),
+					   mean(sac01vec[sac01vec .≤ quantile(sac01vec, q)]))
+		q = 0.95
+		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f sac(0.1): %.2f\n",
+					   q,
+					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
+					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]),
+				       mean(sac01vec[sac01vec .≥ quantile(sac01vec, q)]))
+
+		@info info
+		
+		alpha=0.75
+		lw=2
+		bandwidth=7
+
+		p = plot(xlabel="return", ylabel="PDF",
+				 legend=:topleft, 	
+				 size=(600, 200), 
+				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+		density!(vsmc, trim=true, 
+				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
+				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
+		density!(p, sac, trim=true,
+				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
+				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
+		density!(p, sac01, trim=true,
+				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
+				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
+		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.png")
+		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+end
+
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
@@ -504,7 +608,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.1"
+julia_version = "1.12.4"
 manifest_format = "2.0"
 project_hash = "1baaa7e3d2268727564fc50292db24e0f5eb9f33"
 
@@ -736,7 +840,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.6.0"
+version = "1.7.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1010,7 +1114,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.11.1+1"
+version = "8.15.0+0"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -1143,7 +1247,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.5.20"
+version = "2025.11.4"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -1206,7 +1310,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.1+0"
+version = "3.5.4+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -1261,7 +1365,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.0"
+version = "1.12.1"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -1911,9 +2015,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "Libdl"]
+deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.5.0+2"
+version = "17.7.0+0"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1956,5 +2060,8 @@ version = "1.9.2+0"
 # ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
 # ╟─f9125018-3aa5-43a5-bb22-a682661fb441
 # ╠═6db67070-5ed6-47fe-90cf-1e5f394265c0
+# ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
+# ╠═958c3ddc-36b7-4a0c-b601-17c33a947693
+# ╠═e253e272-cd03-4dda-802a-2ca8906bf17f
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

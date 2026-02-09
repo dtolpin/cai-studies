@@ -52,8 +52,6 @@ class TriangleTireworldEnv(gym.Env):
         return self._get_obs(), {}
 
     def step(self, action):
-        r = MOVE_COST
-
         if not self.has_spare and self.spares[self.node]:
             self.has_spare = True
             self.spares[self.node] = 0.0

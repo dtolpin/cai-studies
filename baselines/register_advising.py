@@ -78,6 +78,7 @@ def register_advising_envs():
         },
     )
 
+
 # Auto-register default environments when this module is imported
 try:
     register_advising_envs()

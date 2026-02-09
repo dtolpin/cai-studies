@@ -13,39 +13,40 @@ def register_blackjack_envs():
     gym.register(
         id="Blackjack-ff-v2",
         entry_point="blackjack:BlackjackEnv",
-		max_episode_steps=6,
+        max_episode_steps=6,
         kwargs={
             "sab": False,
             "natural": False,
-        }
+        },
     )
     gym.register(
         id="Blackjack-ft-v2",
         entry_point="blackjack:BlackjackEnv",
-		max_episode_steps=6,
+        max_episode_steps=6,
         kwargs={
             "sab": False,
             "natural": True,
-        }
+        },
     )
     gym.register(
         id="Blackjack-tf-v2",
         entry_point="blackjack:BlackjackEnv",
-		max_episode_steps=6,
+        max_episode_steps=6,
         kwargs={
             "sab": True,
             "natural": False,
-        }
+        },
     )
     gym.register(
         id="Blackjack-tt-v2",
         entry_point="blackjack:BlackjackEnv",
-		max_episode_steps=6,
+        max_episode_steps=6,
         kwargs={
             "sab": True,
             "natural": True,
-        }
+        },
     )
+
 
 # Auto-register default environments when this module is imported
 try:

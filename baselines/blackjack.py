@@ -168,7 +168,7 @@ class BlackjackEnv(gym.Env):
             low=np.array([0.0, 0.0, 0.0], dtype=np.float32),
             high=np.array([1.0, 1.0, 1.0], dtype=np.float32),
             shape=(3,),
-            dtype=np.float32
+            dtype=np.float32,
         )
 
         # Flag to payout 1.5 on a "natural" blackjack win, like casino rules
@@ -220,7 +220,7 @@ class BlackjackEnv(gym.Env):
         # Optimization: Compute sum and usable ace in one pass per step, not two.
         player_sum, player_usable_ace = _hand_sum_and_usable_ace(self.player)
         dealer_card = self.dealer[0]
-        
+
         # Convert to our representation
         if player_usable_ace:
             # If ace is usable, player_sum includes +10, so subtract to get raw sum
@@ -229,18 +229,20 @@ class BlackjackEnv(gym.Env):
         else:
             player_sum_without_ace = player_sum
             whether_ace_is_present = 0.0
-        
+
         # Normalize values to [0, 1]
         # player_sum_without_ace: ranges 2-21
         normalized_sum = (player_sum_without_ace - 2) / 19.0
-        
+
         # whether_ace_is_present: already 0 or 1
         normalized_ace = whether_ace_is_present
-        
+
         # dealer_card: ranges 1-10
         normalized_dealer = (dealer_card - 1) / 9.0
-        
-        return np.array([normalized_sum, normalized_ace, normalized_dealer], dtype=np.float32)
+
+        return np.array(
+            [normalized_sum, normalized_ace, normalized_dealer], dtype=np.float32
+        )
 
     def reset(
         self,
@@ -291,15 +293,15 @@ class BlackjackEnv(gym.Env):
         player_sum_without_ace = int(obs[0] * 19 + 2)
         whether_ace_is_present = int(obs[1])
         dealer_card_value = int(obs[2] * 9 + 1)
-        
+
         # Reconstruct player_sum for display
         if whether_ace_is_present:
             player_sum = player_sum_without_ace + 10
         else:
             player_sum = player_sum_without_ace
-        
+
         usable_ace = whether_ace_is_present
-        
+
         screen_width, screen_height = 600, 500
         card_img_height = screen_height // 3
         card_img_width = int(card_img_height * 142 / 197)

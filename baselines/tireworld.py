@@ -4,6 +4,7 @@ import numpy as np
 
 RMOVE = -1
 RGOAL = 10
+RSTUCK = -10
 
 
 class TriangleTireworldEnv(gym.Env):
@@ -19,7 +20,8 @@ class TriangleTireworldEnv(gym.Env):
         self.num_nodes = len(roads)
         self.start_spares = np.array(
             [node_index in spares for node_index in range(self.num_nodes)],
-            dtype=np.float32)
+            dtype=np.float32,
+        )
         self.start = start
         self.goal = goal
         self.flat_prob = flat_prob
@@ -64,7 +66,7 @@ class TriangleTireworldEnv(gym.Env):
             if self.has_spare:
                 self.has_spare = False
             else:
-                return self._get_obs(), RMOVE, True, False, {}
+                return self._get_obs(), RMOVE + RSTUCK, True, False, {}
 
         self.node = neighbors[action]
 

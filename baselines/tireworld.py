@@ -52,36 +52,24 @@ class TriangleTireworldEnv(gym.Env):
         return self._get_obs(), {}
 
     def step(self, action):
-        neighbors = self.roads[self.node]
+        r = MOVE_COST
 
-        # Goal reached
-        if self.node == self.goal:
-            return self._get_obs(), 0, True, False, {"msg": "At Goal"}
-
-        # Invalid Action Handling
-        if action >= len(neighbors):
-            # Penalty for trying to move to a non-existent neighbor
-            return self._get_obs(), MOVE_COST, False, False, {"msg": "Invalid Move"}
-
-        # Move to new location
-        self.node = neighbors[action]
-
-        # Probability of a Flat Tire
-        if self.np_random.random() < self.flat_prob:
-            if self.has_spare:
-                self.has_spare = False
-            else:
-                # Dead End
-                return self._get_obs(), MOVE_COST, True, False, {"msg": "Dead End"}
-
-        # Pickup Spare Tire (if car is empty and node has one)
         if not self.has_spare and self.spares[self.node]:
             self.has_spare = True
             self.spares[self.node] = 0.0
 
-        # Check Goal
-        if self.node == self.goal:
-            return self._get_obs(), GOAL_REWARD, True, False, {"msg": "Goal Reached"}
+        neighbors = self.roads[self.node]
 
-        # Step Penalty to encourage efficiency
+        if action >= len(neighbors):
+            return self._get_obs(), MOVE_COST, False, False, {}
+        if self.np_random.random() < self.flat_prob:
+            if self.has_spare:
+                self.has_spare = False
+            else:
+                return self._get_obs(), MOVE_COST, True, False, {}
+
+        self.node = neighbors[action]
+
+        if self.node == self.goal:
+            return self._get_obs(), MOVE_COST + GOAL_REWARD, True, False, {}
         return self._get_obs(), MOVE_COST, False, False, {}

@@ -11,7 +11,7 @@ def register_blackjack_envs():
     """Register all Blackjack environment variants."""
 
     gym.register(
-        id="Blackjack-ff-v2",
+        id="Blackjack-ff-v0",
         entry_point="blackjack:BlackjackEnv",
         max_episode_steps=6,
         kwargs={
@@ -20,7 +20,7 @@ def register_blackjack_envs():
         },
     )
     gym.register(
-        id="Blackjack-ft-v2",
+        id="Blackjack-ft-v0",
         entry_point="blackjack:BlackjackEnv",
         max_episode_steps=6,
         kwargs={
@@ -29,7 +29,7 @@ def register_blackjack_envs():
         },
     )
     gym.register(
-        id="Blackjack-tf-v2",
+        id="Blackjack-tf-v0",
         entry_point="blackjack:BlackjackEnv",
         max_episode_steps=6,
         kwargs={
@@ -38,7 +38,7 @@ def register_blackjack_envs():
         },
     )
     gym.register(
-        id="Blackjack-tt-v2",
+        id="Blackjack-tt-v0",
         entry_point="blackjack:BlackjackEnv",
         max_episode_steps=6,
         kwargs={

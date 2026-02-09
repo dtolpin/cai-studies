@@ -13,7 +13,7 @@ for ins in $INS; do
         rm -rf runs
         i=1
         while [ $i -le $NRUNS ]; do
-            python sac.py --env-id TriangleTireworld-$ins-v0 --save-model --q-lr 1e-4 --policy-lr 1e-4 --total-timesteps $NTS --alpha $alpha 2>&1 | tee tw-${ins}-sac-alpha=$alpha-$i.log &
+            python sac.py --env-id TriangleTireworld-$ins-v0 --save-model --q-lr 1e-4 --policy-lr 1e-4 --total-timesteps $NTS --alpha $alpha &
             i=$((i + 1))
         done
         wait

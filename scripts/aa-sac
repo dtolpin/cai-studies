@@ -8,12 +8,12 @@ NEPI=${NEPI:-10000}
 
 cd `dirname $0`/../baselines
 mkdir merged
-for alpha in $ALPHA; do
-    for ins in $INS; do
+for ins in $INS; do
+    for alpha in $ALPHA; do
         rm -rf runs
         i=1
         while [ $i -le $NRUNS ]; do
-            python sac.py --env-id AcademicAdvising-$ins-v0 --save-model --total-timesteps $NTS --alpha $alpha &
+            python sac.py --env-id AcademicAdvising-$ins-v0 --save-model --total-timesteps $NTS --alpha $alpha | tee aa-${ins}-sac-alpha=$alpha-$i.log &
             i=$((i + 1))
         done
         wait
@@ -21,7 +21,7 @@ for alpha in $ALPHA; do
         for run in runs/AcademicAdvising-${ins}*; do
             if [ -e ${run}/sac.cleanrl_model ]; then
                 echo ${run}
-                python eval_sac.py --env-id AcademicAdvising-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output aa-${ins}-results-sac-$i.json
+                python eval_sac.py --env-id AcademicAdvising-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output aa-${ins}-results-sac-$i.json 2>&1
                 jq '.returns' aa-${ins}-results-sac-$i.json > aa-${ins}-returns-sac-$i.json
             fi &
             i=$((i+1))

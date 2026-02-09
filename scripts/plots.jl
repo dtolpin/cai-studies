@@ -383,9 +383,9 @@ let ps = []
 		sacvec = reduce(vcat, sac) |> vec
 		info = "ins $ins:\n"
 		info
-		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
-					  	mean(vsmcvec),
-					  	mean(sacvec))
+		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
+					  	mean(vsmcvec), std(mean.(vsmc)),
+					  	mean(sacvec), std(mean.(sac)))
 		for q in [0.000, 0.05, 0.95, 1]
 			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
 						   quantile(vsmcvec, q),

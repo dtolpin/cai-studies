@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-ALPHA=${ALPHA:-"1.00"}
+ALPHA=${ALPHA:-"1.00 0.10"}
 INS=${INS:-"1 3"}
-NTS=${NTS:-1000000}
+NTS=${NTS:-100000}
 NRUNS=${NRUNS:-25}
 NEPI=${NEPI:-10000}
 

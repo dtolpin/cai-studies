@@ -13,7 +13,7 @@ def register_tireworld_envs():
         entry_point="tireworld:TriangleTireworldEnv",
         kwargs={
             "roads": {0: [1, 3], 1: [2, 4], 2: [], 3: [1, 5], 4: [2], 5: [4]},
-            "spares": [3, 4, 5],
+            "spares": [0, 3, 4, 5],
             "start": 0,
             "goal": 2,
             "flat_prob": 0.4,

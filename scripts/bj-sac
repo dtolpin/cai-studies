@@ -2,14 +2,14 @@
 
 ALPHA=${ALPHA:-"1.00 0.10"}
 INS=${INS:-"ff ft tf tt"}
-NTS=${NTS:-1000000}
+NTS=${NTS:-100000}
 NRUNS=${NRUNS:-25}
 NEPI=${NEPI:-10000}
 
 cd `dirname $0`/../baselines
 mkdir merged
-for alpha in $ALPHA; do
-    for ins in $INS; do
+for ins in $INS; do
+	for alpha in $ALPHA; do
         rm -rf runs
         i=1
         while [ $i -le $NRUNS ]; do

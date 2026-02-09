@@ -165,9 +165,10 @@ def main():
     )
     parser.add_argument(
         "--seed",
-        type=int, 
+        type=int,
         default=int.from_bytes(os.urandom(4), byteorder="big"),
-        help="Random seed")
+        help="Random seed",
+    )
     parser.add_argument(
         "--deterministic",
         action="store_true",

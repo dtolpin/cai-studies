@@ -2,8 +2,8 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
-MOVE_COST = -1
-GOAL_REWARD = 10
+RMOVE = -1
+RGOAL = 10
 
 
 class TriangleTireworldEnv(gym.Env):
@@ -59,15 +59,15 @@ class TriangleTireworldEnv(gym.Env):
         neighbors = self.roads[self.node]
 
         if action >= len(neighbors):
-            return self._get_obs(), MOVE_COST, False, False, {}
+            return self._get_obs(), RMOVE, False, False, {}
         if self.np_random.random() < self.flat_prob:
             if self.has_spare:
                 self.has_spare = False
             else:
-                return self._get_obs(), MOVE_COST, True, False, {}
+                return self._get_obs(), RMOVE, True, False, {}
 
         self.node = neighbors[action]
 
         if self.node == self.goal:
-            return self._get_obs(), MOVE_COST + GOAL_REWARD, True, False, {}
-        return self._get_obs(), MOVE_COST, False, False, {}
+            return self._get_obs(), RMOVE + RGOAL, True, False, {}
+        return self._get_obs(), RMOVE, False, False, {}

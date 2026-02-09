@@ -2,6 +2,7 @@
 Evaluate a trained SAC policy and save trajectory returns to JSON.
 """
 
+import os
 import json
 import argparse
 import numpy as np
@@ -98,7 +99,9 @@ def main():
     parser.add_argument(
         "--n-episodes", type=int, default=10000, help="Number of episodes to evaluate"
     )
-    parser.add_argument("--seed", type=int, default=0, help="Random seed")
+    parser.add_argument("--seed", type=int,
+                        default=int.from_bytes(os.urandom(4), byteorder="big"),
+                        help="Random seed")
     parser.add_argument(
         "--device", type=str, default="cuda", help="Device to use (cuda or cpu)"
     )

@@ -206,10 +206,10 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 	density!(p, ndpa, trim=true, 
 			 label=permutedims([["mixture, T=1"]; fill("", length(ndpa)-1)]),
-			 bandwidth=0.5, lc=2, ls=:dot, alpha=alpha, lw=lw)
+			 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
     density!(p, ndpb, trim=true, 
 			 label=permutedims([["mixture, T=0.25"]; fill("", length(ndpb)-1)]),
-			 bandwidth=0.5, lc=3, ls=:dash, alpha=alpha, lw=lw)
+			 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.png")
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.pdf")
 	p
@@ -278,7 +278,7 @@ let ps = []
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=2, lw=lw, ls=:dot)
+				 lc=2, lw=lw, ls=:dash)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
@@ -330,7 +330,7 @@ let ps = []
 				bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=0.5, lc=2, ls=:dot, alpha=alpha, lw=lw)
+				 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
@@ -364,7 +364,7 @@ let ps = []
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=2, lw=lw, ls=:dot)
+				 lc=2, lw=lw, ls=:dash)
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
@@ -418,7 +418,7 @@ let ps = []
 				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
+				 bandwidth=bandwidth, lc=2, ls=:dash, alpha=alpha, lw=lw)
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
@@ -515,7 +515,7 @@ let ps = []
 				 lc=1, lw=lw)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=2, lw=lw, ls=:dot)
+				 lc=2, lw=lw, ls=:dash)
 	    ccdf_quantile!(p, x, sac01,
 				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
 				 lc=3, lw=lw, ls=:dot)
@@ -578,7 +578,7 @@ let ps = []
 				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=bandwidth, lc=2, ls=:dot, alpha=alpha, lw=lw)
+				 bandwidth=bandwidth, lc=2, ls=:dash, alpha=alpha, lw=lw)
 		density!(p, sac01, trim=true,
 				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
 				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)

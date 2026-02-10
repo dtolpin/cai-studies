@@ -299,6 +299,9 @@ let ps = []
 		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
 					  	mean(mean.(vsmc)), std(mean.(vsmc)),
 					  	mean(mean.(sac)), std(mean.(sac)))
+		info *= @sprintf("std: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
+					  	mean(std.(vsmc)), std(std.(vsmc)),
+					  	mean(std.(sac)), std(std.(sac)))
 		for q in [0.000, 0.05, 0.95, 1]
 			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
 						   quantile(vsmcvec, q),

@@ -13,15 +13,15 @@ for ins in $INS; do
         rm -rf runs
         i=1
         while [ $i -le $NRUNS ]; do
-            python sac.py --env-id Blackjack-$ins-v0 --save-model --total-timesteps $NTS --alpha $alpha &
+            python sac.py --env-id Blackjack-$ins --save-model --total-timesteps $NTS --alpha $alpha &
             i=$((i + 1))
         done
         wait
         i=1
-        for run in runs/BlackJack-${ins}*; do
+        for run in runs/Blackjack-${ins}*; do
             if [ -e ${run}/sac.cleanrl_model ]; then
                 echo ${run}
-                python eval_sac.py --env-id BlackJack-${ins}-v0 --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output bj-${ins}-results-sac-$i.json
+                python eval_sac.py --env-id Blackjack-${ins} --model-path ${run}/sac.cleanrl_model --n-episodes $NEPI --output bj-${ins}-results-sac-$i.json
                 jq '.returns' bj-${ins}-results-sac-$i.json > bj-${ins}-returns-sac-$i.json
             fi &
             i=$((i+1))

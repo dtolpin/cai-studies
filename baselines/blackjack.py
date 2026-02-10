@@ -226,8 +226,8 @@ class BlackjackEnv(gym.Env):
             whether_ace_is_present = 0.0
 
         # Normalize values to [0, 1]
-        # player_sum_without_ace: ranges 2-21
-        normalized_sum = (player_sum_without_ace - 2) / 19.0
+        # player_sum_without_ace: ranges 2-30
+        normalized_sum = (player_sum_without_ace - 2) / 28.0
 
         # whether_ace_is_present: already 0 or 1
         normalized_ace = whether_ace_is_present

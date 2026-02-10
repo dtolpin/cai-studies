@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.20
+# v0.20.21
 
 using Markdown
 using InteractiveUtils
@@ -296,9 +296,9 @@ let ps = []
 		sacvec = reduce(vcat, sac) |> vec
 		
 		info = "ins $ins:\n"
-		info *= @sprintf("mean: vsmc: %.2f sac: %.2f\n",
-					  	mean(vsmcvec),
-					  	mean(sacvec))
+		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
+					  	mean(mean.(vsmc)), std(mean.(vsmc)),
+					  	mean(mean.(sac)), std(mean.(sac)))
 		for q in [0.000, 0.05, 0.95, 1]
 			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
 						   quantile(vsmcvec, q),
@@ -433,7 +433,7 @@ md"""
 
 # ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
 let ps = []
-	INS = ["ff"]
+	INS = ["ff", "ft", "tf", "tt"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
@@ -443,11 +443,11 @@ let ps = []
 		sacvec = reduce(vcat, sac) |> vec
 		sac01vec = reduce(vcat, sac01) |> vec
 		
-		info = @sprintf("ins %s: mean: vsmc: %.2f sac: %.2f sac (α=0.1): %.2f\n",
+		info = @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
 						ins,
-					  	mean(vsmcvec),
-					  	mean(sacvec),
-					    mean(sac01vec))
+					  	mean(mean.(vsmc)), std(mean.(vsmc)),
+					  	mean(mean.(sac)), std(mean.(sac)),
+					    mean(mean.(sac01)), std(mean.(sac01)))
 		@info info
 		
 		lw=2
@@ -608,7 +608,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.1"
+julia_version = "1.12.4"
 manifest_format = "2.0"
 project_hash = "1baaa7e3d2268727564fc50292db24e0f5eb9f33"
 
@@ -840,7 +840,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.6.0"
+version = "1.7.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1114,7 +1114,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.11.1+1"
+version = "8.15.0+0"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -1247,7 +1247,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.5.20"
+version = "2025.11.4"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -1310,7 +1310,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.1+0"
+version = "3.5.4+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -1365,7 +1365,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.0"
+version = "1.12.1"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -2015,9 +2015,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "Libdl"]
+deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.5.0+2"
+version = "17.7.0+0"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]

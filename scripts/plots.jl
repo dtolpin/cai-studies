@@ -436,7 +436,7 @@ let ps = []
 	INS = ["ff"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
-		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=1.00.json")
+		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
 		sac01 = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=0.10.json")
 
 		vsmcvec = reduce(vcat, vsmc) |> vec
@@ -496,8 +496,8 @@ md"""
 let ps = []
 	INS=["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
-		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
-		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
+		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
 		sac01 = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=0.10.json")
 		
 		lw=3
@@ -530,8 +530,8 @@ end
 let ps = []
 	INS=["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
-		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
-		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=1.00.json")
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
+		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
 		sac01 = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=0.10.json")
 
 		vsmcvec = reduce(vcat, vsmc) |> vec

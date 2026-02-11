@@ -76,8 +76,7 @@ func (aa *T) isComplete(state []float64) bool {
 	return true
 }
 
-func (aa *T) Reward(state []float64, action int, state_ []float64) float64 {
-	r := 0.0
+func (aa *T) Reward(state []float64, action int, state_ []float64) (r float64) {
 	if aa.isComplete(state) {
 		return r
 	}
@@ -97,8 +96,8 @@ func (aa *T) Reward(state []float64, action int, state_ []float64) float64 {
 	return r
 }
 
-func (aa *T) Step(state []float64, action int) []float64 {
-	state_ := make([]float64, len(state))
+func (aa *T) Step(state []float64, action int) (state_ []float64) {
+	state_ = make([]float64, len(state))
 	copy(state_, state)
 	for _, ic := range aa.actions[action] {
 		state_[2*ic] = 1.0

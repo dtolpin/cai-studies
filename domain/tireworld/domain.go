@@ -1,0 +1,140 @@
+package tireworld
+
+import (
+	"bitbucket.org/dtolpin/gocai/simu"
+	"math/rand"
+)
+
+const (
+	rMove  = -1.0
+	rGoal  = 10.0
+	rStuck = -10.0
+)
+
+type T struct {
+	nNodes   int
+	nActions int
+
+	roads    map[int][]int
+	goal     int
+	flatProb float64
+
+	s0 []float64
+}
+
+func New(ins *Instance) *T {
+	return &T{}
+}
+
+func (tw *T) curNode(state []float64) int {
+	node := 0
+	for state[node] == 0.0 {
+		node++
+	}
+	return node
+}
+
+func (tw *T) Reward(
+    state []float64, action int, state_ []float64,
+) (r float64) {
+	node := tw.curNode(state)
+	if node == tw.goal || state[tw.nNodes] == 1.0 {
+		return r // absorbed
+	}
+
+	r += rMove
+	node_ := tw.curNode(state_)
+	switch {
+	case node_ == tw.goal:
+		r += rGoal
+	case state_[tw.nNodes] == 1.0: // has flat
+		r += rStuck
+	}
+	return r
+}
+
+func (tw *T) Step(state []float64, action int) (state_ []float64) {
+	node := tw.curNode(state)
+	if node == tw.goal || state[tw.nNodes] == 1.0 {
+		return state // absorbed
+	}
+
+	neighbors := tw.roads[node]
+	if action >= len(neighbors) {
+		return state // invalid action
+	}
+
+	state_ = make([]float64, len(state))
+	copy(state_, state)
+	if rand.Float64() < tw.flatProb {
+		state_[tw.nNodes] = 1.0        // got flat
+		if state[tw.nNodes+1] == 1.0 { // spare onboard
+			// fix flat
+			state_[tw.nNodes] = 0.0
+			state_[tw.nNodes+1] = 0.0
+		} else {
+			return state_ // stuck
+		}
+	}
+
+	// move to next node
+	node_ := neighbors[action]
+	state_[node] = 0.0
+	state_[node_] = 1.0
+
+	if state_[tw.nNodes+1] == 0 && // no spare onboard
+		state_[tw.nNodes+2+node_] == 1.0 { // spare available
+		// load spare
+		state_[tw.nNodes+2+node_] = 0.0
+		state_[tw.nNodes+1] = 1.0
+	}
+
+	return state_
+}
+
+type TSKey struct {
+	node   int
+	flat   bool
+	spare  bool
+	spares [2]int64
+}
+
+func (tw *T) SKey(state []float64) TSKey {
+	node := tw.curNode(state)
+	flat := state[tw.nNodes] == 1.0
+	spare := state[tw.nNodes+1] == 1.0
+	spares := [2]int64{}
+	iword := 0
+	ibit := 0
+	for i := range tw.nNodes {
+		spares[iword] = spares[iword] * 2
+		if state[tw.nNodes+2+i] == 1 {
+			spares[iword] += 1.0
+		}
+		ibit++
+		if ibit == 64 {
+			iword++
+			ibit = 0
+		}
+	}
+	return TSKey{
+		node,
+		flat,
+		spare,
+		spares,
+	}
+}
+
+func (tw *T) StateSize() int {
+	return tw.nNodes + 2 + tw.nNodes
+}
+
+func (tw *T) NActions() int {
+	return tw.nActions
+}
+
+// Ensure that T implements simu.MDP
+var (
+	tw T
+	_  simu.MDP[TSKey] = &tw
+)

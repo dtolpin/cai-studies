@@ -9,7 +9,7 @@ import (
 	"log"
 	"os"
 	"regexp"
-    "slices"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -37,7 +37,7 @@ func main() {
 	locationRe := regexp.MustCompile(`^\s*location\s*:\s*\{(.*)\}`)
 	roadRe := regexp.MustCompile(`^\s*road\((.*),(.*)\);`)
 	spareRe := regexp.MustCompile(`^\s*spare-in\((.*)\);`)
-    startRe := regexp.MustCompile(`^\s*vehicle-at\((.*)\);`)
+	startRe := regexp.MustCompile(`^\s*vehicle-at\((.*)\);`)
 	goalRe := regexp.MustCompile(`^\s*goal-location\((.*)\);`)
 	flatProbRe := regexp.MustCompile(`^\s*FLAT-PROB\s*=\s*(.*);`)
 	horizonRe := regexp.MustCompile(`^\s*horizon\s*=\s*(.*);`)
@@ -67,9 +67,9 @@ func main() {
 
 		if matches := spareRe.FindStringSubmatch(line); matches != nil {
 			spare := nodeMap[strings.TrimSpace(matches[1])]
-            if !slices.Contains(instance.Spares, spare) {
-                instance.Spares = append(instance.Spares, spare)
-            }
+			if !slices.Contains(instance.Spares, spare) {
+				instance.Spares = append(instance.Spares, spare)
+			}
 			continue
 		}
 

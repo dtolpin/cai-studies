@@ -3,8 +3,9 @@ all: build
 TESTPACKAGES=simu \
 	vsmc vsmc/model vsmc/trace \
 	domain/gridworld domain/gridworld/render \
-	domain/advising
-PACKAGES=$(TESTPACKGES) vsmc/model/ad
+	domain/advising \
+    domain/tireworld 
+PACKAGES=$(TESTPACKAGES) vsmc/model/ad
 
 .PHONY: fmt build test clean
 

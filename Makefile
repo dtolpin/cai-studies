@@ -18,6 +18,7 @@ build: test
 	go build ./domain/gridworld/cmd/gw/
 	go build ./domain/gridworld/cmd/mergw/
 	go build ./domain/advising/cmd/aa/
+	go build ./domain/tireworld/cmd/tw/
 
 test: vsmc/model/ad/model.go 
 	for package in $(TESTPACKAGES); do $(GO) test ./$$package; done

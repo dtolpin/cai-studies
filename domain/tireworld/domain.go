@@ -23,7 +23,34 @@ type T struct {
 }
 
 func New(ins *Instance) *T {
-	return &T{}
+    nNodes := len(ins.Nodes)
+    nActions := 0
+    for _, neighbors := range ins.Roads {
+        if len(neighbors) > nActions {
+            nActions = len(neighbors)
+        }
+    }
+    roads := ins.Roads
+    goal := ins.Goal
+    flatProb := ins.FlatProb
+
+    s0 := make([]float64, nNodes + 2 + nNodes)
+    s0[ins.Start] = 1
+    for _, i := range ins.Spares {
+        s0[nNodes + 2 + i] = 1.0
+    }
+
+    if s0[nNodes + 2] == 1.0 {
+        // load the spare in the start node immediately
+        s0[nNodes + 2] = 0.0
+        s0[nNodes + 1] = 1.0
+    }
+
+	return &T{nNodes, nActions, roads, goal, flatProb, s0}
+}
+
+func(tw *T) S0() []float64 {
+    return tw.s0
 }
 
 func (tw *T) curNode(state []float64) int {

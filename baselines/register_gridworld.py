@@ -46,7 +46,14 @@ def register_gridworld_envs():
             "width": 4,
             "height": 4,
             "landscape": {
-                3: [[0, 2], [0, 3], [1, 3], [2, 0], [3, 0], [3, 1]],  # Walls
+                3: [
+                    [0, 2],
+                    [0, 3],
+                    [1, 3],
+                    [2, 0],
+                    [3, 0],
+                    [3, 1],
+                ],  # Walls
                 5: [[3, 3]],  # Goal
             },
             "p_succ": 0.8,
@@ -56,7 +63,9 @@ def register_gridworld_envs():
     )
 
 
-def register_from_json(env_id: str, json_config: str, max_episode_steps: int = 20):
+def register_from_json(
+    env_id: str, json_config: str, max_episode_steps: int = 20
+):
     """
     Register a Grid World environment from JSON configuration.
 
@@ -108,7 +117,9 @@ if __name__ == "__main__":
     json_config = '{"Grid":[[0,0,0,0],[0,3,3,0],[0,3,3,0],[0,0,0,5]],"PSucc":0.9,"RScale":1,"S0":[-0.75,-0.75],"Xmin":-0.75,"Xmax":0.75,"Dx":0.5,"Ymin":-0.75,"Ymax":0.75,"Dy":0.5}'
 
     try:
-        register_from_json("GridWorld-FromJSON-v0", json_config, max_episode_steps=20)
+        register_from_json(
+            "GridWorld-FromJSON-v0", json_config, max_episode_steps=20
+        )
         print("Custom environment registered from JSON!")
     except gym.error.Error:
         print("Environment already registered")

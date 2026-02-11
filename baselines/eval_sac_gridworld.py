@@ -45,7 +45,9 @@ def evaluate_policy(
     env.observation_space.seed(seed)
 
     # Load the trained actor
-    device = torch.device(device if torch.cuda.is_available() else "cpu")
+    device = torch.device(
+        device if torch.cuda.is_available() else "cpu"
+    )
 
     # Create a dummy vectorized env just to get the shapes for Actor initialization
     class DummyVecEnv:
@@ -58,7 +60,9 @@ def evaluate_policy(
 
     # Load saved weights
     saved_data = torch.load(model_path, map_location=device)
-    actor.load_state_dict(saved_data[0])  # First element is actor state dict
+    actor.load_state_dict(
+        saved_data[0]
+    )  # First element is actor state dict
     actor.eval()
 
     # Collect episode returns
@@ -81,7 +85,9 @@ def evaluate_policy(
                 if deterministic:
                     # Greedy action selection
                     logits = actor(obs_tensor)
-                    action = torch.argmax(logits, dim=1).cpu().numpy()[0]
+                    action = (
+                        torch.argmax(logits, dim=1).cpu().numpy()[0]
+                    )
                 else:
                     # Stochastic action selection
                     action, _, _ = actor.get_action(obs_tensor)
@@ -158,10 +164,16 @@ def main():
         help="Path to saved model (.cleanrl_model file)",
     )
     parser.add_argument(
-        "--env-id", type=str, default="GridWorld-3-v0", help="Environment ID"
+        "--env-id",
+        type=str,
+        default="GridWorld-3-v0",
+        help="Environment ID",
     )
     parser.add_argument(
-        "--n-episodes", type=int, default=10000, help="Number of episodes to evaluate"
+        "--n-episodes",
+        type=int,
+        default=10000,
+        help="Number of episodes to evaluate",
     )
     parser.add_argument(
         "--seed",
@@ -175,10 +187,16 @@ def main():
         help="Use deterministic (greedy) action selection",
     )
     parser.add_argument(
-        "--device", type=str, default="cuda", help="Device to use (cuda or cpu)"
+        "--device",
+        type=str,
+        default="cuda",
+        help="Device to use (cuda or cpu)",
     )
     parser.add_argument(
-        "--output", type=str, default=None, help="Output JSON file path"
+        "--output",
+        type=str,
+        default=None,
+        help="Output JSON file path",
     )
     parser.add_argument("--xmin", type=float, default=-0.75)
     parser.add_argument("--dx", type=float, default=0.5)
@@ -218,7 +236,11 @@ def main():
     print(f"{'='*50}\n")
 
     # Save results to JSON
-    results = {"returns": returns, "visits": visits, "actions": actions}
+    results = {
+        "returns": returns,
+        "visits": visits,
+        "actions": actions,
+    }
 
     with open(args.output, "w") as f:
         json.dump(results, f, indent=2)

@@ -38,7 +38,9 @@ def evaluate_policy(
     env.observation_space.seed(seed)
 
     # Load the trained actor
-    device = torch.device(device if torch.cuda.is_available() else "cpu")
+    device = torch.device(
+        device if torch.cuda.is_available() else "cpu"
+    )
 
     # Create a dummy vectorized env just to get the shapes for Actor initialization
     class DummyVecEnv:
@@ -51,7 +53,9 @@ def evaluate_policy(
 
     # Load saved weights
     saved_data = torch.load(model_path, map_location=device)
-    actor.load_state_dict(saved_data[0])  # First element is actor state dict
+    actor.load_state_dict(
+        saved_data[0]
+    )  # First element is actor state dict
     actor.eval()
 
     # Collect episode returns
@@ -94,10 +98,16 @@ def main():
         help="Path to saved model (.cleanrl_model file)",
     )
     parser.add_argument(
-        "--env-id", type=str, default="AcademicAdvising-1-v0", help="Environment ID"
+        "--env-id",
+        type=str,
+        default="AcademicAdvising-1-v0",
+        help="Environment ID",
     )
     parser.add_argument(
-        "--n-episodes", type=int, default=10000, help="Number of episodes to evaluate"
+        "--n-episodes",
+        type=int,
+        default=10000,
+        help="Number of episodes to evaluate",
     )
     parser.add_argument(
         "--seed",
@@ -106,10 +116,16 @@ def main():
         help="Random seed",
     )
     parser.add_argument(
-        "--device", type=str, default="cuda", help="Device to use (cuda or cpu)"
+        "--device",
+        type=str,
+        default="cuda",
+        help="Device to use (cuda or cpu)",
     )
     parser.add_argument(
-        "--output", type=str, default=None, help="Output JSON file path"
+        "--output",
+        type=str,
+        default=None,
+        help="Output JSON file path",
     )
     args = parser.parse_args()
 

@@ -192,7 +192,11 @@ class BlackjackEnv(gym.Env):
             while sum_hand(self.dealer) < 17:
                 self.dealer.append(draw_card(self.np_random))
             reward = cmp(score(self.player), score(self.dealer))
-            if self.sab and is_natural(self.player) and not is_natural(self.dealer):
+            if (
+                self.sab
+                and is_natural(self.player)
+                and not is_natural(self.dealer)
+            ):
                 # Player automatically wins. Rules consistent with S&B
                 reward = 1.0
             elif (
@@ -213,7 +217,9 @@ class BlackjackEnv(gym.Env):
         All values normalized to [0, 1] range.
         """
         # Optimization: Compute sum and usable ace in one pass per step, not two.
-        player_sum, player_usable_ace = _hand_sum_and_usable_ace(self.player)
+        player_sum, player_usable_ace = _hand_sum_and_usable_ace(
+            self.player
+        )
         dealer_card = self.dealer[0]
 
         # Convert to our representation
@@ -236,7 +242,8 @@ class BlackjackEnv(gym.Env):
         normalized_dealer = (dealer_card - 1) / 9.0
 
         return np.array(
-            [normalized_sum, normalized_ace, normalized_dealer], dtype=np.float32
+            [normalized_sum, normalized_ace, normalized_dealer],
+            dtype=np.float32,
         )
 
     def reset(

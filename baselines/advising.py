@@ -36,12 +36,21 @@ class AcademicAdvisingEnv(gym.Env):
     metadata = {"render_modes": None}
 
     def __init__(
-        self, courses, prerequisites, requirements, max_nondef_actions, horizon
+        self,
+        courses,
+        prerequisites,
+        requirements,
+        max_nondef_actions,
+        horizon,
     ):
         super().__init__()
         self.ncourses = len(courses)
-        self.actions = _make_actions(self.ncourses, max_nondef_actions)
-        self.prereqs = [prerequisites.get(ic, []) for ic in range(self.ncourses)]
+        self.actions = _make_actions(
+            self.ncourses, max_nondef_actions
+        )
+        self.prereqs = [
+            prerequisites.get(ic, []) for ic in range(self.ncourses)
+        ]
         self.requirs = requirements
         self.horizon = horizon
 
@@ -49,7 +58,10 @@ class AcademicAdvisingEnv(gym.Env):
 
         self.action_space = spaces.Discrete(len(self.actions))
         self.observation_space = spaces.Box(
-            low=0.0, high=1.0, shape=(2 * self.ncourses,), dtype=np.float32
+            low=0.0,
+            high=1.0,
+            shape=(2 * self.ncourses,),
+            dtype=np.float32,
         )
 
         self.state = None
@@ -64,7 +76,10 @@ class AcademicAdvisingEnv(gym.Env):
     def step(self, action):
         """Execute one step in the environment."""
         if self.state is None:
-            raise RuntimeError("Environment not reset. " "Call reset() before step().")
+            raise RuntimeError(
+                "Environment not reset. "
+                "Call reset() before step()."
+            )
         self.cur_step += 1
 
         reward = 0.0
@@ -83,7 +98,11 @@ class AcademicAdvisingEnv(gym.Env):
                 for jc in self.prereqs[ic]:
                     if self.state[2 * jc + 1] == 1.0:
                         npassed += 1
-                p_pass += (1 - p_pass) * npassed / (len(self.prereqs[ic]) + 1)
+                p_pass += (
+                    (1 - p_pass)
+                    * npassed
+                    / (len(self.prereqs[ic]) + 1)
+                )
             if np.random.random() < p_pass:
                 self.state[2 * ic + 1] = 1.0
 

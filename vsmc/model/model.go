@@ -38,10 +38,11 @@ func (m *LtE) Observe(allogits []float64) float64 {
 			logweights[ip] += m.Rewards[is][ip]
 			logits, allogits = allogits[:nActions], allogits[nActions:]
 			if m.Proposed[is][ip] {
-				// An action is sampled only on the first
-				// encounter of the state per particle; otherwise, the
-				// previously sampled action is reused.
-				logZ := D.LogSumExp(logits)
+                // An action is sampled only on the first
+                // encounter of the state per particle;
+                // otherwise, the previously sampled action is
+                // reused.
+                logZ := D.LogSumExp(logits)
 				logprob := logits[m.Actions[is][ip]] - logZ
 				logweights[ip] += m.Temp * (priorLogprob - logprob)
 				logqs[is] += logprob

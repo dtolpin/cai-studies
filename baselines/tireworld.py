@@ -3,8 +3,9 @@ from gymnasium import spaces
 import numpy as np
 
 RMOVE = -1
+RINVL = -5
 RGOAL = 10
-RSTUCK = -10
+RSTCK = -10
 
 
 class TriangleTireworldEnv(gym.Env):
@@ -19,7 +20,10 @@ class TriangleTireworldEnv(gym.Env):
         self.roads = roads
         self.num_nodes = len(roads)
         self.start_spares = np.array(
-            [node_index in spares for node_index in range(self.num_nodes)],
+            [
+                node_index in spares
+                for node_index in range(self.num_nodes)
+            ],
             dtype=np.float32,
         )
         self.start = start
@@ -27,8 +31,7 @@ class TriangleTireworldEnv(gym.Env):
         self.flat_prob = flat_prob
 
         # Action: Move to one of the potential neighbors
-        self.max_neighbors = max(len(v) for v in roads.values())
-        self.action_space = spaces.Discrete(self.max_neighbors)
+        self.action_space = spaces.Discrete(self.num_nodes)
 
         # Observation: [One-hot Loc (num_nodes)] + [Has Spare (1)] + [Spare Map (num_nodes)]
         obs_shape = self.num_nodes + 1 + self.num_nodes
@@ -42,7 +45,9 @@ class TriangleTireworldEnv(gym.Env):
         loc_one_hot[self.node] = 1.0
 
         # 2. Inventory Bit
-        inventory = np.array([1.0 if self.has_spare else 0.0], dtype=np.float32)
+        inventory = np.array(
+            [1.0 if self.has_spare else 0.0], dtype=np.float32
+        )
 
         return np.concatenate([loc_one_hot, inventory, self.spares])
 
@@ -60,15 +65,21 @@ class TriangleTireworldEnv(gym.Env):
 
         neighbors = self.roads[self.node]
 
-        if action >= len(neighbors):
-            return self._get_obs(), RMOVE, False, False, {}
+        if action not in neighbors:
+            return self._get_obs(), RINVL, False, False, {}
         if self.np_random.random() < self.flat_prob:
             if self.has_spare:
                 self.has_spare = False
             else:
-                return self._get_obs(), RMOVE + RSTUCK, True, False, {}
+                return (
+                    self._get_obs(),
+                    RMOVE + RSTCK,
+                    True,
+                    False,
+                    {},
+                )
 
-        self.node = neighbors[action]
+        self.node = action
 
         if self.node == self.goal:
             return self._get_obs(), RMOVE + RGOAL, True, False, {}

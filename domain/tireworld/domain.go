@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	rMove  = -1.0
+	rMove  = -0.1
 	rGoal  = 10.0
 	rStuck = -10.0
 )

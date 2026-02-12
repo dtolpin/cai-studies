@@ -3,6 +3,7 @@ package tireworld
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
 	"math/rand"
+    "slices"
 )
 
 const (
@@ -24,12 +25,7 @@ type T struct {
 
 func New(ins *Instance) *T {
 	nNodes := len(ins.Nodes)
-	nActions := 0
-	for _, neighbors := range ins.Roads {
-		if len(neighbors) > nActions {
-			nActions = len(neighbors)
-		}
-	}
+	nActions := nNodes
 	roads := ins.Roads
 	goal := ins.Goal
 	flatProb := ins.FlatProb
@@ -53,6 +49,28 @@ func (tw *T) S0() []float64 {
 	return tw.s0
 }
 
+// MaskedProbs returns modifies in place and returns action
+// probabilities so that actions to non-neighbors have zero
+// probabilities
+func (tw *T) MaskedProbs(state, probs []float64) []float64 {
+    node := tw.curNode(state)
+    neighbors := tw.roads[node]
+    if len(neighbors) == 0 {
+        return probs // fringe node
+    }
+
+    probs_ := make([]float64, len(probs))
+    sum := 0.0
+    for _, i := range neighbors {
+        probs_[i] = probs[i]
+        sum += probs_[i]
+    }
+    for i := range probs {
+        probs_[i] /= sum
+    }
+    return probs_
+}
+
 func (tw *T) curNode(state []float64) int {
 	node := 0
 	for state[node] == 0.0 {
@@ -60,6 +78,7 @@ func (tw *T) curNode(state []float64) int {
 	}
 	return node
 }
+
 
 func (tw *T) Reward(
 	state []float64, action int, state_ []float64,
@@ -87,8 +106,8 @@ func (tw *T) Step(state []float64, action int) (state_ []float64) {
 	}
 
 	neighbors := tw.roads[node]
-	if action >= len(neighbors) {
-		return state // invalid action
+	if !slices.Contains(neighbors, action) {
+		return state // unrealisable action
 	}
 
 	state_ = make([]float64, len(state))
@@ -105,7 +124,7 @@ func (tw *T) Step(state []float64, action int) (state_ []float64) {
 	}
 
 	// move to next node
-	node_ := neighbors[action]
+	node_ := action
 	state_[node] = 0.0
 	state_[node_] = 1.0
 

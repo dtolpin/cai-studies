@@ -11,6 +11,9 @@ import gymnasium as gym
 from gymnasium import spaces
 from sac import Actor
 
+import tireworld
+tireworld.RINVL = 0  # no penalty for invalid action on evaluation
+
 
 def evaluate_policy(
     model_path: str,

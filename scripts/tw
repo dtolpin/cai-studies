@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+INS=${INS:-"1 2 3 4 5 6 7 8 9 10"}
+DIR=${DIR:-.}
+NRUNS=${NRUNS:-25}
+NITER=${NITER:-100000}
+RATE=${RATE:-1e-4}
+T=${T:-1}
+I0=${I0:-1}
+
+i=$I0
+while [ $i -le $NRUNS ] ; do
+	for ins in $INS; do
+		( ./tw -cosinelr \
+			-niter $NITER \
+            -rate $RATE \
+            -temp $T \
+			-imgpath $DIR \
+			./domain/tireworld/instances/$ins.json 2>&1 \
+			| tee  $DIR/tw-$ins-$i.log
+		for a in returns final-returns; do
+			mv $DIR/$ins-$a.json $DIR/tw-$ins-$a-$i.json
+		done ) &
+	done
+	wait
+	i=$((i + 1))
+done
+
+for ins in $INS; do
+	for a in returns final-returns; do
+        if [ "$T" = 1 ]; then
+            jq -s '.' $DIR/tw-$ins-$a-{?,??}.json > $DIR/tw-$ins-$a.json
+        else
+            jq -s '.' $DIR/tw-$ins-$a-{?,??}.json > $DIR/tw-$ins-$a-temp=$T.json
+        fi
+	done
+done

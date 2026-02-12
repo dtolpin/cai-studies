@@ -3,7 +3,7 @@ package tireworld
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
 	"math/rand"
-    "slices"
+	"slices"
 )
 
 const (
@@ -53,22 +53,22 @@ func (tw *T) S0() []float64 {
 // probabilities so that actions to non-neighbors have zero
 // probabilities
 func (tw *T) MaskedProbs(state, probs []float64) []float64 {
-    node := tw.curNode(state)
-    neighbors := tw.roads[node]
-    if len(neighbors) == 0 {
-        return probs // fringe node
-    }
+	node := tw.curNode(state)
+	neighbors := tw.roads[node]
+	if len(neighbors) == 0 {
+		return probs // fringe node
+	}
 
-    probs_ := make([]float64, len(probs))
-    sum := 0.0
-    for _, i := range neighbors {
-        probs_[i] = probs[i]
-        sum += probs_[i]
-    }
-    for i := range probs {
-        probs_[i] /= sum
-    }
-    return probs_
+	probs_ := make([]float64, len(probs))
+	sum := 0.0
+	for _, i := range neighbors {
+		probs_[i] = probs[i]
+		sum += probs_[i]
+	}
+	for i := range probs {
+		probs_[i] /= sum
+	}
+	return probs_
 }
 
 func (tw *T) curNode(state []float64) int {
@@ -78,7 +78,6 @@ func (tw *T) curNode(state []float64) int {
 	}
 	return node
 }
-
 
 func (tw *T) Reward(
 	state []float64, action int, state_ []float64,

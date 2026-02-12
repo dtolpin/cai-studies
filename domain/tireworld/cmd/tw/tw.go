@@ -166,16 +166,16 @@ func evaluate(tw *tireworld.T, guide vsmc.Guide, mparticles, horizon int, fname 
 	return er
 }
 
-// Guide is a guide that returns masked probabilities 
+// Guide is a guide that returns masked probabilities
 // so that only actions to neighbors are chosen
 type Guide struct {
-    *vsmc.MLPGuide
-    tw *tireworld.T
+	*vsmc.MLPGuide
+	tw *tireworld.T
 }
 
 func (g *Guide) Probs(state []float64) (probs []float64) {
-    probs = g.MLPGuide.Probs(state)
-    return g.tw.MaskedProbs(state, probs)
+	probs = g.MLPGuide.Probs(state)
+	return g.tw.MaskedProbs(state, probs)
 }
 
 func main() {

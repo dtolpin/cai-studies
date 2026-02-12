@@ -2,7 +2,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
-RMOVE = -1
+RMOVE = -0.1
 RINVL = -5
 RGOAL = 10
 RSTCK = -10

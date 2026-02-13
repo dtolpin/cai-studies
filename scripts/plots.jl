@@ -274,10 +274,10 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 						    left_margin=2Plots.mm, 
 						    bottom_margin=3Plots.mm)
 
-	savefig(pa, DIR*"gw-5-expected-returns.png")
-	savefig(pa, DIR*"gw-5-expected-returns.pdf")
-	savefig(pb, DIR*"gw-5-outcomes.png")
-	savefig(pb, DIR*"gw-5-outcomes.pdf")
+	savefig(pa, DIR*"gw-5-nsd-returns.png")
+	savefig(pa, DIR*"gw-5-nsd-returns.pdf")
+	savefig(pb, DIR*"gw-5-nsd-outcomes.png")
+	savefig(pb, DIR*"gw-5-nsd-outcomes.pdf")
 	plot(pa, pb; size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 end
 

@@ -274,10 +274,10 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 						    left_margin=2Plots.mm, 
 						    bottom_margin=3Plots.mm)
 
-	savefig(pa, DIR*"gw-5-expected-returns.png")
-	savefig(pa, DIR*"gw-5-expected-returns.pdf")
-	savefig(pb, DIR*"gw-5-outcomes.png")
-	savefig(pb, DIR*"gw-5-outcomes.pdf")
+	savefig(pa, DIR*"gw-5-nsd-returns.png")
+	savefig(pa, DIR*"gw-5-nsd-returns.pdf")
+	savefig(pb, DIR*"gw-5-nsd-outcomes.png")
+	savefig(pb, DIR*"gw-5-nsd-outcomes.pdf")
 	plot(pa, pb; size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 end
 
@@ -513,8 +513,8 @@ let ps = []
 		               left_margin=2Plots.mm, 
 		               bottom_margin=3Plots.mm)
 			
-		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes.png")
-		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes.pdf")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-outcomes.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-outcomes.pdf")
 		push!(ps, p)
 	end
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+DIR=${DIR:-.}
+NRUNS=${NRUNS:-25}
+NITER=${NITER:-100000}
+RATE=${RATE:-1e-5}
+T=${T:-"1 0.1"}
+
+while [ $i -le $NRUNS ] ; do
+	for ins in $INS; do
+		( ./bj -cosinelr \
+			-niter $NITER \
+            -rate $RATE \
+            -temp $T \
+			-imgpath $DIR \
+			| tee  $DIR/bj-$i.log
+		for a in returns final-returns; do
+			mv $DIR/$a.json $DIR/bj-$a-$i.json
+		done ) &
+	done
+	wait
+	i=$((i + 1))
+done
+
+for a in returns final-returns; do
+	if [ "$T" = 1 ]; then
+		jq -s '.' $DIR/bj-$a-{?,??}.json > $DIR/bj-$a.json
+	else
+		jq -s '.' $DIR/bj-$a-{?,??}.json > $DIR/bj-$a-temp=$T.json
+	fi
+done

@@ -13,7 +13,7 @@ def register_blackjack_envs():
     gym.register(
         id="Blackjack-ff-v0",
         entry_point="blackjack:BlackjackEnv",
-        max_episode_steps=20,
+        max_episode_steps=12,
         kwargs={
             "sab": False,
             "natural": False,
@@ -22,7 +22,7 @@ def register_blackjack_envs():
     gym.register(
         id="Blackjack-ft-v0",
         entry_point="blackjack:BlackjackEnv",
-        max_episode_steps=20,
+        max_episode_steps=12,
         kwargs={
             "sab": False,
             "natural": True,
@@ -31,7 +31,7 @@ def register_blackjack_envs():
     gym.register(
         id="Blackjack-tf-v0",
         entry_point="blackjack:BlackjackEnv",
-        max_episode_steps=20,
+        max_episode_steps=12,
         kwargs={
             "sab": True,
             "natural": False,
@@ -40,7 +40,7 @@ def register_blackjack_envs():
     gym.register(
         id="Blackjack-tt-v0",
         entry_point="blackjack:BlackjackEnv",
-        max_episode_steps=20,
+        max_episode_steps=12,
         kwargs={
             "sab": True,
             "natural": True,

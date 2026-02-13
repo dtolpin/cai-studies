@@ -23,13 +23,13 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 1e-4
+	RATE     = 1e-5
 	MINRATE  = 0.0 // default, depends on DECAY and NITER
 	DECAY    = 0.0 // default, depends on NITER
 	COSINELR = false
 
-	NSTEPS     = 20
-	NPARTICLES = 10
+	NSTEPS     = 12 // longest possible
+	NPARTICLES = 5
 	MPARTICLES = 1000
 	MBINS      = 20
 

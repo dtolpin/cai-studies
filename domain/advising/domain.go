@@ -141,7 +141,4 @@ func (aa *T) NActions() int {
 }
 
 // Ensure that T implements simu.MDP
-var (
-	aa T
-	_  simu.MDP[int64] = &aa
-)
+var _  simu.MDP[int64] = &T{}

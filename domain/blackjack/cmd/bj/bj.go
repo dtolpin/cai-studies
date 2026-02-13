@@ -172,7 +172,7 @@ func main() {
 	}
 
 	bj := blackjack.New()
-	name := "blackjack"
+	name := "bj"
 	log.Printf("instance %s: %+v", name, *bj)
 
 	// Guide

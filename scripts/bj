@@ -4,21 +4,20 @@ DIR=${DIR:-.}
 NRUNS=${NRUNS:-25}
 NITER=${NITER:-100000}
 RATE=${RATE:-1e-5}
-T=${T:-"1 0.1"}
+T=${T:-1}
+I0=${I0:-1}
 
+i=$I0
 while [ $i -le $NRUNS ] ; do
-	for ins in $INS; do
-		( ./bj -cosinelr \
-			-niter $NITER \
-            -rate $RATE \
-            -temp $T \
-			-imgpath $DIR \
-			| tee  $DIR/bj-$i.log
-		for a in returns final-returns; do
-			mv $DIR/$a.json $DIR/bj-$a-$i.json
-		done ) &
-	done
-	wait
+    ./bj -cosinelr \
+        -niter $NITER \
+        -rate $RATE \
+        -temp $T \
+        -imgpath $DIR \
+        | tee  $DIR/bj-$i.log
+    for a in bj-returns bj-final-returns; do
+        mv $DIR/$a.json $DIR/$bj-$i.json
+    done 
 	i=$((i + 1))
 done
 

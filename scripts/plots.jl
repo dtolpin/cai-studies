@@ -301,7 +301,7 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 		pb = groupedboxplot(outcomes, probabilities, 
 						    group=algorithms,
 						    outliers=false,
-							ylim=(0, 0.7),
+							ylim=(0, 1),
 						    xlabel="outcome", 
 						    ylabel="probability",
 						    c=[1 2 3],
@@ -602,13 +602,71 @@ let ps = []
 						   ylabel="probability",
 						   legend=:bottomleft,
 						   c=[1 2 3], lc=[1 2 3],
-						   w=3,
+						   w=1,
 						   size=(600, 200), 
 						   left_margin=2Plots.mm, 
 						   bottom_margin=3Plots.mm)
 	
 		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-side-by-side.png")
 		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-side-by-side.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+end
+
+# ╔═╡ ed904aa4-b07e-4c05-b7e8-0bc490de195d
+let ps = []
+	INS = ["ff"]
+	for ins in INS
+		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
+		sac01 = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=0.10.json")
+
+		vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		sac01vec = reduce(vcat, sac01) |> vec
+		
+		info = @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
+						ins,
+					  	mean(mean.(vsmc)), std(mean.(vsmc)),
+					  	mean(mean.(sac)), std(mean.(sac)),
+					    mean(mean.(sac01)), std(mean.(sac01)))
+		@info info
+		
+		dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
+
+		# Calculate means and standard errors for each outcome-algorithm combination
+		# Calculate means and standard errors for each outcome-algorithm combination
+		outcomes_unique = ["loss", "draw", "win"]
+		n_algs = length(dls)
+		means_matrix = zeros(n_algs, length(outcomes_unique))  # Swapped dimensions
+		sems_matrix = zeros(n_algs, length(outcomes_unique))
+		
+		for (j, (data, label)) in enumerate(dls)
+		    for (i, outcome) in enumerate(outcomes_unique)
+		        value = outcome == "loss" ? -1 : (outcome == "draw" ? 0 : 1)
+		        probs = [mean(x .== value) for x in data]
+		        means_matrix[j, i] = mean(probs)
+		        sems_matrix[j, i] = 3 * std(probs) / sqrt(length(probs))
+		    end
+		end
+		
+		p = groupedbar(outcomes_unique, means_matrix',
+					   ylim=(0, 1),
+		               yerror=sems_matrix',
+		               xlabel="outcome", 
+		               ylabel="probability",
+		               legend=:top,
+		               label=reshape([l for (d, l) in dls], 1, :), 
+					   ls=[:solid :dash  :dot],
+		               lw=1.5, alpha=0.9,
+		               bar_width=0.8,
+		               size=(600, 200), 
+		               left_margin=2Plots.mm, 
+		               bottom_margin=3Plots.mm)
+			
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-bars.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-bars.pdf")
 		push!(ps, p)
 	end
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
@@ -2202,6 +2260,7 @@ version = "1.9.2+0"
 # ╟─f9125018-3aa5-43a5-bb22-a682661fb441
 # ╠═6db67070-5ed6-47fe-90cf-1e5f394265c0
 # ╠═1b396535-8c58-4fdf-b24d-f8c6ef1019cc
+# ╠═ed904aa4-b07e-4c05-b7e8-0bc490de195d
 # ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
 # ╠═958c3ddc-36b7-4a0c-b601-17c33a947693
 # ╠═e253e272-cd03-4dda-802a-2ca8906bf17f

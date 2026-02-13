@@ -9,6 +9,7 @@ begin
 	using Printf
 	using StatsBase, Statistics
 	using StatsPlots
+	using CategoricalArrays
 	using JSON
 	using Statistics
 end
@@ -239,17 +240,80 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	pb = plot(size=(200, 200), legend=:topleft, ylim=(0, 0.7))
 	boxplot!(pb,
 		["swamp" "timeout" "goal"],
-		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', c=1,
+		[mean(sd .< -2, dims=1); mean(sd .> -2 .&& sd .< 2, dims=1); mean(sd .> 2, dims=1)]', 
+	    outliers=false, 
+		c=1,
 		label=["shared" nothing nothing], xlabel="outcome", ylabel="probability")
 	boxplot!(
 		["swamp" "timeout" "goal"],
-		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& sd .< 2, dims=1); mean(nsd .> 2, dims=1)]', c=2,
+		[mean(nsd .< -2, dims=1); mean(nsd .> -2 .&& nsd .< 2, dims=1); mean(nsd .> 2, dims=1)]',
+		outliers=false,
+		c=2,
 		label=["independent" nothing nothing])
 
 	savefig(pa, DIR*"gw-5-expected-returns.png")
 	savefig(pa, DIR*"gw-5-expected-returns.pdf")
 	savefig(pb, DIR*"gw-5-outcomes.png")
 	savefig(pb, DIR*"gw-5-outcomes.pdf")
+	plot(pa, pb; size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+end
+
+# ╔═╡ b606cb89-7741-443c-b6cf-e1cd9914754c
+let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
+	nsd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns-nsd.json"))
+	
+	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
+
+	pa = plot(size=(300, 200), 
+			  xlabel="expected return", ylabel="PDF",
+		      legend=:topleft)
+	histogram!(pa, mean(sd, dims=1)', 
+				label="shared",
+				c=1, normalize=:pdf)
+	histogram!(pa, mean(nsd, dims=1)',
+			 label="independent",
+			  c=2, normalize=:pdf, bins=:auto)
+
+		outcomes = String[]
+		probabilities = Float64[]
+		algorithms = String[]
+		
+		dls = [(sd, "shared"), (nsd, "independent")]
+		for (data, label) in dls
+			for outcome in ["swamp", "timeout", "goal"]
+				if outcome == "swamp"
+				    probs = mean(data .< -2, dims=1)
+				elseif outcome == "timeout"
+					probs = mean(data .> -2 .&& data .< 2, dims=1)
+				else
+					probs = mean(data .> 2, dims=1)
+				end
+				append!(outcomes, fill(outcome, length(probs)))
+				append!(probabilities, probs)
+				append!(algorithms, fill(label, length(probs)))
+			end
+	    end
+		algorithms = categorical(
+			algorithms, 
+			levels=[l for (d, l) in dls],
+			ordered=true)
+
+		pb = groupedboxplot(outcomes, probabilities, 
+						    group=algorithms,
+						    outliers=false,
+							ylim=(0, 1),
+						    xlabel="outcome", 
+						    ylabel="probability",
+						    c=[1 2 3],
+						    size=(300, 200), 
+						    legend=:topleft,
+						    left_margin=2Plots.mm, 
+						    bottom_margin=3Plots.mm)
+
+	savefig(pa, DIR*"gw-5-expected-returns.png")
+	savefig(pa, DIR*"gw-5-expected-returns.pdf")
+	savefig(pb, DIR*"gw-5-outcomes-side-by-side.png")
+	savefig(pb, DIR*"gw-5-outcomes-side-by-side.pdf")
 	plot(pa, pb; size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 end
 
@@ -436,7 +500,7 @@ md"""
 
 # ╔═╡ 6db67070-5ed6-47fe-90cf-1e5f394265c0
 let ps = []
-	INS = ["ff", "ft", "tf", "tt"]
+	INS = ["ff"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
@@ -453,38 +517,156 @@ let ps = []
 					    mean(mean.(sac01)), std(mean.(sac01)))
 		@info info
 		
-		lw=2
-		bandwidth=0.1
+		lw=1
 
 		p = plot(xlabel="outcome", ylabel="probability",
-				 legend=:top, 	
+				 legend=:bottomleft, 	
 				 size=(600, 200), 
-				 ylim=(0, 1),
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		boxplot!(p,
 				 ["loss" "draw" "win"],
 				 [[mean(x .== -1) for x in vsmc]'; 
 				  [mean(x .== 0) for x in vsmc]'; 
 				  [mean(x .== 1) for x in vsmc]']', 
-				 c=1, lc=1,
-		        label=["vsmc" nothing nothing])
+				 outliers=false,
+			     c=1, lc=1, lw=lw,
+		         label=["VSMC" nothing nothing])
 	    boxplot!(p,
 				 ["loss" "draw" "win"],
 				 [[mean(x .== -1) for x in sac]'; 
 				  [mean(x .== 0) for x in sac]'; 
 				  [mean(x .== 1) for x in sac]']', 
-				 c=2, lc=2,
-		        label=["sac" nothing nothing])
+				 outliers=false,
+				 c=2, lc=2, lw=lw,
+		        label=["SAC" nothing nothing])
 		boxplot!(p,
 				 ["loss" "draw" "win"],
 				 [[mean(x .== -1) for x in sac01]'; 
 				  [mean(x .== 0) for x in sac01]'; 
 				  [mean(x .== 1) for x in sac01]']', 
-				 c=3, lc=3,
-		        label=["sac, α=0.1" nothing nothing])
+				 outliers=false,
+				 c=3, lc=3, lw=lw,
+		         label=["SAC, α=0.1" nothing nothing])
 	
-		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.png")
-		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-pdf.pdf")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+end
+
+# ╔═╡ 1b396535-8c58-4fdf-b24d-f8c6ef1019cc
+let ps = []
+	INS = ["ff"]
+	for ins in INS
+		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
+		sac01 = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=0.10.json")
+
+		vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		sac01vec = reduce(vcat, sac01) |> vec
+		
+		info = @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
+						ins,
+					  	mean(mean.(vsmc)), std(mean.(vsmc)),
+					  	mean(mean.(sac)), std(mean.(sac)),
+					    mean(mean.(sac01)), std(mean.(sac01)))
+		@info info
+		
+		# Prepare data for grouped boxplot
+		# Create vectors for outcomes, probabilities, and algorithms
+		outcomes = String[]
+		probabilities = Float64[]
+		algorithms = String[]
+		
+		dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
+		for (data, label) in dls
+			for outcome in ["loss", "draw", "win"]
+				value = outcome == "loss" ? -1 : (outcome == "draw" ? 0 : 1)
+				probs = [mean(x .== value) for x in data]
+				append!(outcomes, fill(outcome, length(probs)))
+				append!(probabilities, probs)
+				append!(algorithms, fill(label, length(probs)))
+			end
+	    end
+		algorithms = categorical(
+			algorithms, 
+			levels=[l for (d, l) in dls],
+			ordered=true)
+
+		p = groupedboxplot(outcomes, probabilities, 
+						   group=algorithms,
+						   outliers=false,
+						   xlabel="outcome", 
+						   ylabel="probability",
+						   legend=:bottomleft,
+						   c=[1 2 3], lc=[1 2 3],
+						   w=1,
+						   size=(600, 200), 
+						   left_margin=2Plots.mm, 
+						   bottom_margin=3Plots.mm)
+	
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-side-by-side.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-side-by-side.pdf")
+		push!(ps, p)
+	end
+	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+end
+
+# ╔═╡ ed904aa4-b07e-4c05-b7e8-0bc490de195d
+let ps = []
+	INS = ["ff"]
+	for ins in INS
+		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
+		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
+		sac01 = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=0.10.json")
+
+		vsmcvec = reduce(vcat, vsmc) |> vec
+		sacvec = reduce(vcat, sac) |> vec
+		sac01vec = reduce(vcat, sac01) |> vec
+		
+		info = @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
+						ins,
+					  	mean(mean.(vsmc)), std(mean.(vsmc)),
+					  	mean(mean.(sac)), std(mean.(sac)),
+					    mean(mean.(sac01)), std(mean.(sac01)))
+		@info info
+		
+		dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
+
+		# Calculate means and standard errors for each outcome-algorithm combination
+		# Calculate means and standard errors for each outcome-algorithm combination
+		outcomes_unique = ["loss", "draw", "win"]
+		n_algs = length(dls)
+		means_matrix = zeros(n_algs, length(outcomes_unique))  # Swapped dimensions
+		sems_matrix = zeros(n_algs, length(outcomes_unique))
+		
+		for (j, (data, label)) in enumerate(dls)
+		    for (i, outcome) in enumerate(outcomes_unique)
+		        value = outcome == "loss" ? -1 : (outcome == "draw" ? 0 : 1)
+		        probs = [mean(x .== value) for x in data]
+		        means_matrix[j, i] = mean(probs)
+		        sems_matrix[j, i] = 3 * std(probs) / sqrt(length(probs))
+		    end
+		end
+		
+		p = groupedbar(outcomes_unique, means_matrix',
+					   ylim=(0, 1),
+		               yerror=sems_matrix',
+		               xlabel="outcome", 
+		               ylabel="probability",
+		               legend=:top,
+		               label=reshape([l for (d, l) in dls], 1, :), 
+					   ls=[:solid :dash  :dot],
+		               lw=1.5, alpha=0.9,
+		               bar_width=0.8,
+		               size=(600, 200), 
+		               left_margin=2Plots.mm, 
+		               bottom_margin=3Plots.mm)
+			
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-bars.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes-bars.pdf")
 		push!(ps, p)
 	end
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
@@ -583,6 +765,7 @@ end
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
+CategoricalArrays = "324d7699-5711-5eae-9e2f-1d82baa6b597"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
@@ -590,6 +773,7 @@ StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
 
 [compat]
+CategoricalArrays = "~0.10.8"
 JSON = "~0.21.4"
 StatsBase = "~0.34.9"
 StatsPlots = "~0.15.7"
@@ -601,7 +785,7 @@ PLUTO_MANIFEST_TOML_CONTENTS = """
 
 julia_version = "1.12.1"
 manifest_format = "2.0"
-project_hash = "1baaa7e3d2268727564fc50292db24e0f5eb9f33"
+project_hash = "bf57ba9b6a26b961b902bc9ddeb5e50d788dea59"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -677,6 +861,24 @@ deps = ["Artifacts", "Bzip2_jll", "CompilerSupportLibraries_jll", "Fontconfig_jl
 git-tree-sha1 = "fde3bf89aead2e723284a8ff9cdf5b551ed700e8"
 uuid = "83423d85-b0ee-5818-9007-b63ccbeb887a"
 version = "1.18.5+0"
+
+[[deps.CategoricalArrays]]
+deps = ["DataAPI", "Future", "Missings", "Printf", "Requires", "Statistics", "Unicode"]
+git-tree-sha1 = "1568b28f91293458345dabba6a5ea3f183250a61"
+uuid = "324d7699-5711-5eae-9e2f-1d82baa6b597"
+version = "0.10.8"
+
+    [deps.CategoricalArrays.extensions]
+    CategoricalArraysJSONExt = "JSON"
+    CategoricalArraysRecipesBaseExt = "RecipesBase"
+    CategoricalArraysSentinelArraysExt = "SentinelArrays"
+    CategoricalArraysStructTypesExt = "StructTypes"
+
+    [deps.CategoricalArrays.weakdeps]
+    JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+    RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
+    SentinelArrays = "91c51154-3ec4-41a3-a24f-3f23e20d615c"
+    StructTypes = "856f2bd8-1eba-4b0a-8007-ebc267875bd4"
 
 [[deps.ChainRulesCore]]
 deps = ["Compat", "LinearAlgebra"]
@@ -919,6 +1121,11 @@ deps = ["Artifacts", "JLLWrappers", "Libdl"]
 git-tree-sha1 = "7a214fdac5ed5f59a22c2d9a885a16da1c74bbc7"
 uuid = "559328eb-81f9-559d-9380-de523a88c83c"
 version = "1.0.17+0"
+
+[[deps.Future]]
+deps = ["Random"]
+uuid = "9fa8497b-333b-5362-9e8d-4d0656e87820"
+version = "1.11.0"
 
 [[deps.GLFW_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "Libglvnd_jll", "Xorg_libXcursor_jll", "Xorg_libXi_jll", "Xorg_libXinerama_jll", "Xorg_libXrandr_jll", "libdecor_jll", "xkbcommon_jll"]
@@ -2043,6 +2250,7 @@ version = "1.9.2+0"
 # ╠═d12f07cb-5d1f-4caf-8ade-103780886896
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═8ce8685d-6a63-4da1-82d0-e9007a66aa41
+# ╠═b606cb89-7741-443c-b6cf-e1cd9914754c
 # ╟─570b8ac1-3c68-4dca-acf4-8c20d136e698
 # ╠═c1055046-c34b-47e2-944c-39226210de75
 # ╠═17839601-c158-4df9-93d4-c2cbcce5e675
@@ -2051,6 +2259,8 @@ version = "1.9.2+0"
 # ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
 # ╟─f9125018-3aa5-43a5-bb22-a682661fb441
 # ╠═6db67070-5ed6-47fe-90cf-1e5f394265c0
+# ╠═1b396535-8c58-4fdf-b24d-f8c6ef1019cc
+# ╠═ed904aa4-b07e-4c05-b7e8-0bc490de195d
 # ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
 # ╠═958c3ddc-36b7-4a0c-b601-17c33a947693
 # ╠═e253e272-cd03-4dda-802a-2ca8906bf17f

@@ -15,16 +15,16 @@ while [ $i -le $NRUNS ] ; do
         -temp $T \
         -imgpath $DIR \
         | tee  $DIR/bj-$i.log
-    for a in bj-returns bj-final-returns; do
-        mv $DIR/$a.json $DIR/$bj-$i.json
+    for a in returns final-returns; do
+        mv $DIR/ff-$a.json $DIR/bj-ff-$a-$i.json
     done 
 	i=$((i + 1))
 done
 
 for a in returns final-returns; do
 	if [ "$T" = 1 ]; then
-		jq -s '.' $DIR/bj-$a-{?,??}.json > $DIR/bj-$a.json
+		jq -s '.' $DIR/bj-ff-$a-{?,??}.json > $DIR/bj-ff-$a.json
 	else
-		jq -s '.' $DIR/bj-$a-{?,??}.json > $DIR/bj-$a-temp=$T.json
+		jq -s '.' $DIR/bj-ff-$a-{?,??}.json > $DIR/bj-ff-$a-temp=$T.json
 	fi
 done

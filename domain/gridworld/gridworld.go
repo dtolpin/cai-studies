@@ -192,4 +192,4 @@ func (gw *T) StateSize() int {
 }
 
 // Ensure that T implements simu.MDP
-var _  simu.MDP[int] = &T{}
+var _ simu.MDP[int] = &T{}

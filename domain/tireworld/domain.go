@@ -178,4 +178,4 @@ func (tw *T) NActions() int {
 }
 
 // Ensure that T implements simu.MDP
-var _  simu.MDP[TSKey] = &T{}
+var _ simu.MDP[TSKey] = &T{}

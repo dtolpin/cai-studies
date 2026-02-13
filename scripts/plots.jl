@@ -497,17 +497,15 @@ md"""
 
 # ╔═╡ 958c3ddc-36b7-4a0c-b601-17c33a947693
 let ps = []
-	INS=["1"] # , "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+	INS=["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
-		sac01 = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=0.10.json")
 		
 		lw=3
 		
 		x = vcat(reduce(vcat, vsmc),
-				reduce(vcat, sac),
-				reduce(vcat, sac01))
+				reduce(vcat, sac))
 
 		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
@@ -519,9 +517,7 @@ let ps = []
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
 				 lc=2, lw=lw, ls=:dash)
-	    ccdf_quantile!(p, x, sac01,
-				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
-				 lc=3, lw=lw, ls=:dot)
+				
 		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
@@ -531,46 +527,41 @@ end
 
 # ╔═╡ e253e272-cd03-4dda-802a-2ca8906bf17f
 let ps = []
-	INS=["1"] #, "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
+	INS=["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
-		sac01 = JSON.parsefile(DIR * "tw-$ins-returns-sac-alpha=0.10.json")
 
 		vsmcvec = reduce(vcat, vsmc) |> vec
-		sacvec = reduce(vcat, sac) |> vec
-		sac01vec = reduce(vcat, sac01) |> vec 
+		sacvec = reduce(vcat, sac) |> vec 
 		info = "ins $ins:\n"
 		info
-		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f sac(0.1): %.2f±%.2f\n",
+		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
 					  	mean(vsmcvec), std(mean.(vsmc)),
-					  	mean(sacvec), std(mean.(sac)),
-						mean(sac01vec), std(mean.(sac01)))
+					  	mean(sacvec), std(mean.(sac)))
 		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f sac(0.1): %.2f\n", q,
-						   quantile(vsmcvec, q),
-						   quantile(sacvec, q),
-						   quantile(sac01vec, q))
+			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n",
+							q,
+						   	quantile(vsmcvec, q),
+						   	quantile(sacvec, q))
 		end
 
 		q = 0.05 
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f sac(0.1): %.2f\n",
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
 					   q,
 					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]),
-					   mean(sac01vec[sac01vec .≤ quantile(sac01vec, q)]))
+					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
 		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f sac(0.1): %.2f\n",
+		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
 					   q,
 					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]),
-				       mean(sac01vec[sac01vec .≥ quantile(sac01vec, q)]))
+					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
 
 		@info info
 		
 		alpha=0.75
 		lw=2
-		bandwidth=1
+		bandwidth=0.5
 
 		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:top, 	
@@ -582,9 +573,6 @@ let ps = []
 		density!(p, sac, trim=true,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
 				 bandwidth=bandwidth, lc=2, ls=:dash, alpha=alpha, lw=lw)
-		density!(p, sac01, trim=true,
-				 label=permutedims([["SAC, α=0.1"]; fill("", length(sac01)-1)]),
-				 bandwidth=bandwidth, lc=3, ls=:dot, alpha=alpha, lw=lw)
 		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)

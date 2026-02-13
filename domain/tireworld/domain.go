@@ -49,9 +49,8 @@ func (tw *T) S0() []float64 {
 	return tw.s0
 }
 
-// MaskedProbs returns modifies in place and returns action
-// probabilities so that actions to non-neighbors have zero
-// probabilities
+// MaskedProbs masks and re-normalizes action probabilities so
+// that actions to non-neighbors have zero probabilities
 func (tw *T) MaskedProbs(state, probs []float64) []float64 {
 	node := tw.curNode(state)
 	neighbors := tw.roads[node]
@@ -179,7 +178,4 @@ func (tw *T) NActions() int {
 }
 
 // Ensure that T implements simu.MDP
-var (
-	tw T
-	_  simu.MDP[TSKey] = &tw
-)
+var _  simu.MDP[TSKey] = &T{}

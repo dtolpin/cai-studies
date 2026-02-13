@@ -513,8 +513,8 @@ let ps = []
 		               left_margin=2Plots.mm, 
 		               bottom_margin=3Plots.mm)
 			
-		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes.png")
-		savefig(p, DIR*"bj-$ins-vsmc-sac-returns-outcomes.pdf")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-outcomes.png")
+		savefig(p, DIR*"bj-$ins-vsmc-sac-outcomes.pdf")
 		push!(ps, p)
 	end
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))

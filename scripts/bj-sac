@@ -2,7 +2,7 @@
 
 ALPHA=${ALPHA:-"1.00 0.10"}
 INS=${INS:-"ff ft tf tt"}
-NTS=${NTS:-100000}
+NTS=${NTS:-1000000}
 NRUNS=${NRUNS:-25}
 NEPI=${NEPI:-10000}
 

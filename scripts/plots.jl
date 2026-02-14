@@ -120,7 +120,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 		reduce(vcat, vis),
 		reduce(vcat, vsmc))
 	
-	p = plot(size=(600, 200), xlabel="return", ylabel="CCDF",
+	p = plot(size=(250, 250), xlabel="return", ylabel="CCDF",
 			 legend=:bottomleft, 	
 			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid, label="VSMC")
@@ -166,7 +166,7 @@ md"""
 
 # ╔═╡ 5ab726dc-69a7-42ae-943d-481e7f113f44
 let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
-	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=1.00.json") 
+	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp.json") 
 	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.25.json") 
 
 	lw=3
@@ -176,7 +176,7 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 		reduce(vcat, ndpa),
 		reduce(vcat, ndpb))
 	
-	p = plot(size=(600, 200), xlabel="return", ylabel="CCDF",
+	p = plot(size=(250, 250), xlabel="return", ylabel="CCDF",
 			 legend=:bottomleft, 	
 			 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 	ccdf_quantile!(p, x, vsmc, lc=1, lw=lw, ls=:solid,
@@ -227,7 +227,7 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	
 	Dict(:sdmean => mean(sd), :sdsd => std(mean(sd, dims=1)))
 
-	pa = plot(size=(300, 200), 
+	pa = plot(size=(200, 250), 
 			  xlabel="expected return", ylabel="PDF",
 		      legend=:topleft)
 	histogram!(pa, mean(sd, dims=1)', 
@@ -268,7 +268,7 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 						    xlabel="outcome", 
 						    ylabel="probability",
 						    c=[1 2 3],
-						    size=(300, 200), 
+						    size=(200, 250), 
 						    legend=:topleft,
 							bar_width=0.75,
 						    left_margin=2Plots.mm, 
@@ -278,7 +278,7 @@ let sd = reduce(hcat, JSON.parsefile(DIR * "gw-5-returns.json"))
 	savefig(pa, DIR*"gw-5-nsd-returns.pdf")
 	savefig(pb, DIR*"gw-5-nsd-outcomes.png")
 	savefig(pb, DIR*"gw-5-nsd-outcomes.pdf")
-	plot(pa, pb; size=(600, 200), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+	plot(pa, pb; size=(400, 250), left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 end
 
 # ╔═╡ 570b8ac1-3c68-4dca-acf4-8c20d136e698
@@ -299,7 +299,7 @@ let ps = []
 
 		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
-				 size=(600, 200), 
+				 size=(250, 250), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		ccdf_quantile!(p, x, vsmc,
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
@@ -311,7 +311,7 @@ let ps = []
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(2, 1), size=(600, 400))
+	plot(ps...; layout=(1, 2), size=(500, 250))
 end
 
 # ╔═╡ 17839601-c158-4df9-93d4-c2cbcce5e675
@@ -610,12 +610,14 @@ let ps = []
 					   ls=[:solid :dash  :dot],
 		               lw=1.5, alpha=0.9,
 		               bar_width=0.8,
-		               size=(600, 200), 
+		               size=(350, 250), 
 		               left_margin=2Plots.mm, 
 		               bottom_margin=3Plots.mm)
 		push!(ps, p)
+		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.png")
+		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.pdf")
 	end
-	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+	plot(ps...; layout=(length(INS) ÷ 2, 2), size=(350 * 2, 250 * length(INS) ÷ 2))
 end
 	
 

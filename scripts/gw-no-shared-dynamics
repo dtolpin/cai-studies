@@ -2,7 +2,7 @@
 
 DIR=${DIR:-.}
 NRUNS=${NRUNS:-25}
-NITER=${NITER:-100000}
+NITER=${NITER:-50000}
 INS=${INS:-5}
 I0=${I0:-1}
 

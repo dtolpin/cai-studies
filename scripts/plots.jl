@@ -474,34 +474,38 @@ let ps = []
 		sacvec = reduce(vcat, sac) |> vec
 		sac01vec = reduce(vcat, sac01) |> vec
 		
-		info = @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
-						ins,
-					  	mean(mean.(vsmc)), std(mean.(vsmc)),
-					  	mean(mean.(sac)), std(mean.(sac)),
-					    mean(mean.(sac01)), std(mean.(sac01)))
-		@info info
-		
+	
 		dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
 
-		# Calculate means and standard errors for each outcome-algorithm combination
 		# Calculate means and standard errors for each outcome-algorithm combination
 		outcomes_unique = ["loss", "draw", "win"]
 		n_algs = length(dls)
 		means_matrix = zeros(n_algs, length(outcomes_unique))  # Swapped dimensions
-		sems_matrix = zeros(n_algs, length(outcomes_unique))
+		sds_matrix = zeros(n_algs, length(outcomes_unique))
 		
 		for (j, (data, label)) in enumerate(dls)
 		    for (i, outcome) in enumerate(outcomes_unique)
 		        value = outcome == "loss" ? -1 : (outcome == "draw" ? 0 : 1)
 		        probs = [mean(x .== value) for x in data]
 		        means_matrix[j, i] = mean(probs)
-		        sems_matrix[j, i] = 3 * std(probs) / sqrt(length(probs))
+		        sds_matrix[j, i] = std(probs) / 
+					sqrt(length(vsmc[1]) / length(data[1]))
 		    end
 		end
+
+		@info @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
+						ins,
+					  	mean(mean.(vsmc)), std(mean.(vsmc)) * 
+							sqrt(length(vsmc[1]) / length(sac[1])),
+					  	mean(mean.(sac)), std(mean.(sac)),
+					    mean(mean.(sac01)), std(mean.(sac01)))
+		
+		@info "means:" means_matrix
+		@info "sds:" sds_matrix
 		
 		p = groupedbar(outcomes_unique, means_matrix',
 					   ylim=(0, 1),
-		               yerror=sems_matrix',
+		               yerror=sds_matrix',
 		               xlabel="outcome", 
 		               ylabel="probability",
 		               legend=:top,
@@ -555,7 +559,7 @@ let ps = []
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
 end
 
-# ╔═╡ e253e272-cd03-4dda-802a-2ca8906bf17f
+# ╔═╡ 89123b43-f2f7-4181-aaf7-3790fa1ed246
 let ps = []
 	INS=["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
 	for ins in INS
@@ -564,51 +568,56 @@ let ps = []
 
 		vsmcvec = reduce(vcat, vsmc) |> vec
 		sacvec = reduce(vcat, sac) |> vec 
+
+		dls = [(vsmc, "VSMC"), (sac, "SAC")]
+		outcomes_unique = ["flat", "timeout", "goal"]
+		n_algs = length(dls)
+		means_matrix = zeros(n_algs, length(outcomes_unique))
+		sds_matrix = zeros(n_algs, length(outcomes_unique))
+		
+		for (j, (data, label)) in enumerate(dls)
+		    for (i, outcome) in enumerate(outcomes_unique)
+				if outcome == "flat"
+					probs = [mean(x .<= -6) for x in data]
+				elseif outcome == "goal"
+					probs = [mean(x .>= 6) for x in data]
+				else
+					probs = [mean(x .>= -6 .&& x .<= 6) for x in data]
+				end
+		        means_matrix[j, i] = mean(probs)
+		        sds_matrix[j, i] = std(probs) / 
+					sqrt(length(vsmc[1]) / length(data[1]))
+		    end
+		end
+
 		info = "ins $ins:\n"
 		info
 		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					  	mean(vsmcvec), std(mean.(vsmc)),
+					  	mean(vsmcvec), std(mean.(vsmc) * 
+							sqrt(length(vsmc[1]) / length(sac[1]))),
 					  	mean(sacvec), std(mean.(sac)))
-		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n",
-							q,
-						   	quantile(vsmcvec, q),
-						   	quantile(sacvec, q))
-		end
-
-		q = 0.05 
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
-		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
-
 		@info info
+		@info "means:" means_matrix
+		@info "sds:" sds_matrix
 		
-		alpha=0.75
-		lw=2
-		bandwidth=0.5
-
-		p = plot(xlabel="return", ylabel="PDF",
-				 legend=:top, 	
-				 size=(600, 200), 
-				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-		density!(vsmc, trim=true, 
-				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
-		density!(p, sac, trim=true,
-				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=bandwidth, lc=2, ls=:dash, alpha=alpha, lw=lw)
-		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.png")
-		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-pdf.pdf")
+		p = groupedbar(outcomes_unique, means_matrix',
+					   ylim=(0, 1),
+		               yerror=sds_matrix',
+		               xlabel="outcome", 
+		               ylabel="probability",
+		               legend=:top,
+		               label=reshape([l for (d, l) in dls], 1, :), 
+					   ls=[:solid :dash  :dot],
+		               lw=1.5, alpha=0.9,
+		               bar_width=0.8,
+		               size=(600, 200), 
+		               left_margin=2Plots.mm, 
+		               bottom_margin=3Plots.mm)
 		push!(ps, p)
 	end
 	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
 end
+	
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
@@ -2108,6 +2117,6 @@ version = "1.9.2+0"
 # ╠═ed904aa4-b07e-4c05-b7e8-0bc490de195d
 # ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
 # ╠═958c3ddc-36b7-4a0c-b601-17c33a947693
-# ╠═e253e272-cd03-4dda-802a-2ca8906bf17f
+# ╠═89123b43-f2f7-4181-aaf7-3790fa1ed246
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

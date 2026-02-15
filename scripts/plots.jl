@@ -467,13 +467,14 @@ let ps = []
 	vsmc = JSON.parsefile(DIR * "bj-returns.json")
 	sac = JSON.parsefile(DIR * "bj-returns-sac.json")
 	sac01 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.10.json")
+	sac001 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.01.json")
 
 	vsmcvec = reduce(vcat, vsmc) |> vec
 	sacvec = reduce(vcat, sac) |> vec
 	sac01vec = reduce(vcat, sac01) |> vec
-	
+	sac001vec = reduce(vcat, sac001) |> vec	
 
-	dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
+	dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1"), (sac001, "SAC, α=0.01")]
 
 	# Calculate means and standard errors for each outcome-algorithm combination
 	outcomes_unique = ["loss", "draw", "win"]
@@ -491,11 +492,12 @@ let ps = []
 		end
 	end
 
-	@info @sprintf("vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
+	@info @sprintf("vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f sac(α=0.01): %.2f±%.2f\n",
 					mean(mean.(vsmc)), std(mean.(vsmc)) * 
 						sqrt(length(vsmc[1]) / length(sac[1])),
 					mean(mean.(sac)), std(mean.(sac)),
-					mean(mean.(sac01)), std(mean.(sac01)))
+					mean(mean.(sac01)), std(mean.(sac01)),
+				    mean(mean.(sac001)), std(mean.(sac001)))
 	
 	@info "means:" means_matrix
 	@info "sds:" sds_matrix

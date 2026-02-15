@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-ALPHA=${ALPHA:-"1.00 0.10"}
+ALPHA=${ALPHA:-"1.00 0.25"}
 INS=${INS:-"ff ft tf tt"}
 NTS=${NTS:-1000000}
 NRUNS=${NRUNS:-25}

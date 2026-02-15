@@ -15,7 +15,7 @@ const (
 
 const (
 	stateSize = 4 // sum without ace, ace, dealer card, stuck
-	cardNorm  = 10.0
+	cardNorm  = 30.0
 )
 
 type T struct {
@@ -93,9 +93,13 @@ func (bj *T) Reward(
 				break
 			}
 		}
-		r = float64(
-			cmp.Compare(scoreHand(state_[0], state_[1]),
-				score))
+        if score > 21 {
+            r = 1
+        } else {
+            r = float64(
+                cmp.Compare(scoreHand(state_[0], state_[1]),
+                    score))
+        }
 	case 2.0: // stuck earlier
 	}
 
@@ -111,7 +115,7 @@ func (bj *T) Step(state []float64, action int) (state_ []float64) {
 		case Hit:
 			state_[0], state_[1] = bj.drawCard(state[0], state[1])
 			if scoreHand(state_[0], state_[1]) > 21 {
-				state[3] = 2.0
+				state_[3] = 2.0
 			}
 		case Stick:
 			state_[3] = 1.0

@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.20
+# v0.20.21
 
 using Markdown
 using InteractiveUtils
@@ -192,7 +192,7 @@ end
 
 # ╔═╡ d12f07cb-5d1f-4caf-8ade-103780886896
 let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
-	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=1.00.json") 
+	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp.json") 
 	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.25.json") 
 
 	alpha=0.75
@@ -464,64 +464,59 @@ md"""
 
 # ╔═╡ ed904aa4-b07e-4c05-b7e8-0bc490de195d
 let ps = []
-	INS = ["ff"]
-	for ins in INS
-		vsmc = JSON.parsefile(DIR * "bj-$ins-returns.json")
-		sac = JSON.parsefile(DIR * "bj-$ins-returns-sac.json")
-		sac01 = JSON.parsefile(DIR * "bj-$ins-returns-sac-alpha=0.10.json")
+	vsmc = JSON.parsefile(DIR * "bj-returns.json")
+	sac = JSON.parsefile(DIR * "bj-returns-sac.json")
+	sac01 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.10.json")
 
-		vsmcvec = reduce(vcat, vsmc) |> vec
-		sacvec = reduce(vcat, sac) |> vec
-		sac01vec = reduce(vcat, sac01) |> vec
-		
+	vsmcvec = reduce(vcat, vsmc) |> vec
+	sacvec = reduce(vcat, sac) |> vec
+	sac01vec = reduce(vcat, sac01) |> vec
 	
-		dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
 
-		# Calculate means and standard errors for each outcome-algorithm combination
-		outcomes_unique = ["loss", "draw", "win"]
-		n_algs = length(dls)
-		means_matrix = zeros(n_algs, length(outcomes_unique))  # Swapped dimensions
-		sds_matrix = zeros(n_algs, length(outcomes_unique))
-		
-		for (j, (data, label)) in enumerate(dls)
-		    for (i, outcome) in enumerate(outcomes_unique)
-		        value = outcome == "loss" ? -1 : (outcome == "draw" ? 0 : 1)
-		        probs = [mean(x .== value) for x in data]
-		        means_matrix[j, i] = mean(probs)
-		        sds_matrix[j, i] = std(probs) / 
-					sqrt(length(vsmc[1]) / length(data[1]))
-		    end
+	dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1")]
+
+	# Calculate means and standard errors for each outcome-algorithm combination
+	outcomes_unique = ["loss", "draw", "win"]
+	n_algs = length(dls)
+	means_matrix = zeros(n_algs, length(outcomes_unique))  # Swapped dimensions
+	sds_matrix = zeros(n_algs, length(outcomes_unique))
+	
+	for (j, (data, label)) in enumerate(dls)
+		for (i, outcome) in enumerate(outcomes_unique)
+			value = outcome == "loss" ? -1 : (outcome == "draw" ? 0 : 1)
+			probs = [mean(x .== value) for x in data]
+			means_matrix[j, i] = mean(probs)
+			sds_matrix[j, i] = std(probs) / 
+				sqrt(length(vsmc[1]) / length(data[1]))
 		end
-
-		@info @sprintf("ins %s: vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
-						ins,
-					  	mean(mean.(vsmc)), std(mean.(vsmc)) * 
-							sqrt(length(vsmc[1]) / length(sac[1])),
-					  	mean(mean.(sac)), std(mean.(sac)),
-					    mean(mean.(sac01)), std(mean.(sac01)))
-		
-		@info "means:" means_matrix
-		@info "sds:" sds_matrix
-		
-		p = groupedbar(outcomes_unique, means_matrix',
-					   ylim=(0, 1),
-		               yerror=sds_matrix',
-		               xlabel="outcome", 
-		               ylabel="probability",
-		               legend=:top,
-		               label=reshape([l for (d, l) in dls], 1, :), 
-					   ls=[:solid :dash  :dot],
-		               lw=1.5, alpha=0.9,
-		               bar_width=0.8,
-		               size=(600, 200), 
-		               left_margin=2Plots.mm, 
-		               bottom_margin=3Plots.mm)
-			
-		savefig(p, DIR*"bj-$ins-vsmc-sac-outcomes.png")
-		savefig(p, DIR*"bj-$ins-vsmc-sac-outcomes.pdf")
-		push!(ps, p)
 	end
-	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+
+	@info @sprintf("vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f\n",
+					mean(mean.(vsmc)), std(mean.(vsmc)) * 
+						sqrt(length(vsmc[1]) / length(sac[1])),
+					mean(mean.(sac)), std(mean.(sac)),
+					mean(mean.(sac01)), std(mean.(sac01)))
+	
+	@info "means:" means_matrix
+	@info "sds:" sds_matrix
+	
+	p = groupedbar(outcomes_unique, means_matrix',
+				   ylim=(0, 1),
+				   yerror=sds_matrix',
+				   xlabel="outcome", 
+				   ylabel="probability",
+				   legend=:top,
+				   label=reshape([l for (d, l) in dls], 1, :), 
+				   ls=[:solid :dash  :dot],
+				   lw=1.5, alpha=0.9,
+				   bar_width=0.8,
+				   size=(600, 200), 
+				   left_margin=2Plots.mm, 
+				   bottom_margin=3Plots.mm)
+		
+	savefig(p, DIR*"bj-vsmc-sac-outcomes.png")
+	savefig(p, DIR*"bj-vsmc-sac-outcomes.pdf")
+	p
 end
 
 # ╔═╡ f150d2d2-66f1-4f1f-81cd-a43792a59a32
@@ -642,7 +637,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.1"
+julia_version = "1.12.4"
 manifest_format = "2.0"
 project_hash = "bf57ba9b6a26b961b902bc9ddeb5e50d788dea59"
 
@@ -892,7 +887,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.6.0"
+version = "1.7.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1171,7 +1166,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.11.1+1"
+version = "8.15.0+0"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -1304,7 +1299,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.5.20"
+version = "2025.11.4"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -1367,7 +1362,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.1+0"
+version = "3.5.4+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -1422,7 +1417,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.0"
+version = "1.12.1"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -2072,9 +2067,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "Libdl"]
+deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.5.0+2"
+version = "17.7.0+0"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]

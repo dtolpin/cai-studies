@@ -6,6 +6,8 @@ import gymnasium as gym
 from gymnasium import spaces
 from gymnasium.error import DependencyNotInstalled
 
+CARD_NORM = 30.0
+
 
 def cmp(a, b):
     return float(a > b) - float(a < b)
@@ -233,13 +235,13 @@ class BlackjackEnv(gym.Env):
 
         # Normalize values to [0, 1]
         # player_sum_without_ace: ranges 2-30
-        normalized_sum = (player_sum_without_ace - 2) / 28.0
+        normalized_sum = player_sum_without_ace / CARD_NORM
 
         # whether_ace_is_present: already 0 or 1
         normalized_ace = whether_ace_is_present
 
         # dealer_card: ranges 1-10
-        normalized_dealer = (dealer_card - 1) / 9.0
+        normalized_dealer = dealer_card  / CARD_NORM
 
         return np.array(
             [normalized_sum, normalized_ace, normalized_dealer],

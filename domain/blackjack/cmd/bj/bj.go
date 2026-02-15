@@ -23,7 +23,7 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 1e-5
+	RATE     = 1e-3
 	MINRATE  = 0.0 // default, depends on DECAY and NITER
 	DECAY    = 0.0 // default, depends on NITER
 	COSINELR = false
@@ -129,7 +129,6 @@ func evaluate(bj *blackjack.T, guide vsmc.Guide, mparticles, horizon int, fname 
 		}
 		er += r
 		rs = append(rs, r)
-
 	}
 	er /= float64(mparticles)
 

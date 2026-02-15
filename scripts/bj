@@ -3,7 +3,7 @@
 DIR=${DIR:-.}
 NRUNS=${NRUNS:-25}
 NITER=${NITER:-50000}
-RATE=${RATE:-1e-5}
+RATE=${RATE:-1e-3}
 T=${T:-1}
 I0=${I0:-1}
 

@@ -509,7 +509,7 @@ let ps = []
 				   ylabel="probability",
 				   legend=:top,
 				   label=reshape([l for (d, l) in dls], 1, :), 
-				   ls=[:solid :dash  :dot],
+				   ls=[:solid :dash  :dot :dashdot],
 				   lw=1.5, alpha=0.9,
 				   bar_width=0.8,
 				   size=(600, 200), 

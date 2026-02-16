@@ -492,6 +492,11 @@ let ps = []
 		end
 	end
 
+	label = reshape([l for (d, l) in dls], 1, :)
+	label = [label ["optimal"]]
+	means_matrix = [means_matrix; [0.48 0.09 0.42]]
+	sds_matrix = [sds_matrix; [0 0 0]]
+	
 	@info @sprintf("vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f sac(α=0.01): %.2f±%.2f\n",
 					mean(mean.(vsmc)), std(mean.(vsmc)) * 
 						sqrt(length(vsmc[1]) / length(sac[1])),
@@ -508,9 +513,10 @@ let ps = []
 				   xlabel="outcome", 
 				   ylabel="probability",
 				   legend=:top,
-				   label=reshape([l for (d, l) in dls], 1, :), 
-				   ls=[:solid :dash  :dot :dashdot],
-				   lw=1.5, alpha=0.9,
+				   label=label, 
+				   ls=[:solid :dash  :dot :dashdot :solid],
+				   lw=[1.5 1.5 1.5 1.5 3], 
+				   alpha=0.9,
 				   bar_width=0.8,
 				   size=(600, 200), 
 				   left_margin=2Plots.mm, 

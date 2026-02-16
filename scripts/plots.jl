@@ -494,7 +494,7 @@ let ps = []
 
 	label = reshape([l for (d, l) in dls], 1, :)
 	label = [label ["optimal"]]
-	means_matrix = [means_matrix; [0.48 0.09 0.42]]
+	means_matrix = [means_matrix; [0.482 0.093 0.425]]
 	sds_matrix = [sds_matrix; [0 0 0]]
 	
 	@info @sprintf("vsmc: %.2f±%.2f sac: %.2f±%.2f sac (α=0.1): %.2f±%.2f sac(α=0.01): %.2f±%.2f\n",

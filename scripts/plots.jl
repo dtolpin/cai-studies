@@ -565,6 +565,7 @@ end
 # ╔═╡ 89123b43-f2f7-4181-aaf7-3790fa1ed246
 let ps = []
 	INS=["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
+	latex = ""
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
@@ -619,7 +620,13 @@ let ps = []
 		push!(ps, p)
 		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.png")
 		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.pdf")
+
+		latex *= @sprintf(" %2s & VSMC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
+						  ins, mean(mean.(vsmc)), std(mean.(vsmc)), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
+		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
+						   mean(mean.(sac)), std(mean.(sac)), means_matrix[2, 1], sds_matrix[2, 1], means_matrix[2, 2], sds_matrix[2, 2], means_matrix[2, 3], sds_matrix[2, 3])
 	end
+	@info latex
 	plot(ps...; layout=(length(INS) ÷ 2, 2), size=(350 * 2, 250 * length(INS) ÷ 2))
 end
 	

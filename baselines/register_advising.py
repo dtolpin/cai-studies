@@ -41,6 +41,38 @@ def register_advising_envs():
     )
 
     gym.register(
+        id="AcademicAdvising-2-v0",
+        entry_point="advising:AcademicAdvisingEnv",
+        kwargs={
+            "courses": [
+                "CS11",
+                "CS12",
+                "CS21",
+                "CS22",
+                "CS31",
+                "CS32",
+                "CS41",
+                "CS42",
+                "CS51",
+                "CS52"
+            ],
+            "prerequisites":{
+                0:[2,3,7,8],
+                1:[2,3,4,5,6,7],
+                2:[3,4,5,6],
+                3:[9],
+                4:[6],
+                5:[6,8,9],
+                6:[7],
+                7:[8,9]
+            },
+            "requirements":[1,2,4,5,7,8,9],
+            "max_nondef_actions": 2,
+            "horizon": 40,
+        },
+    )
+
+    gym.register(
         id="AcademicAdvising-3-v0",
         entry_point="advising:AcademicAdvisingEnv",
         kwargs={

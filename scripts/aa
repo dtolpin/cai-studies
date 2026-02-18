@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-INS=${INS:-"1 3"}
+INS=${INS:-"1 2 3"}
 DIR=${DIR:-.}
 NRUNS=${NRUNS:-25}
 NITER=${NITER:-50000}

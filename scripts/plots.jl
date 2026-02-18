@@ -354,7 +354,7 @@ let ps = []
 
 		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:topleft, 	
-				 size=(600, 200), 
+				 size=(250, 250), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		density!(vsmc, trim=true, 
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
@@ -366,7 +366,7 @@ let ps = []
 		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(2, 1), size=(600, 400))
+	plot(ps...; layout=(1, 3), size=(750, 250))
 end
 
 # ╔═╡ 6282c747-b8d5-4674-9acf-42c7ae0b552c
@@ -376,7 +376,7 @@ md"""
 
 # ╔═╡ 26a2fba1-19aa-4515-9a4f-644614de2b58
 let ps = []
-	INS = ["1", "3"]
+	INS = ["1", "2", "3"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
@@ -388,7 +388,7 @@ let ps = []
 
 		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
-				 size=(600, 200), 
+				 size=(250, 250), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		ccdf_quantile!(p, x, vsmc,
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
@@ -400,12 +400,12 @@ let ps = []
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+	plot(ps...; layout=(1, length(INS)), size=(250 * length(INS), 250))
 end
 
 # ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
 let ps = []
-	INS=["1", "3"]
+	INS=["1", "2", "3"]
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
@@ -415,24 +415,31 @@ let ps = []
 		info = "ins $ins:\n"
 		info
 		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					  	mean(vsmcvec), std(mean.(vsmc)),
-					  	mean(sacvec), std(mean.(sac)))
+					  	mean(mean.(vsmc)), std(mean.(vsmc)),
+					  	mean(mean.(sac)), std(mean.(sac)))
 		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
-						   quantile(vsmcvec, q),
-						   quantile(sacvec, q))
+			info *= @sprintf("q=%.2f: vsmc: %.2f±%.2f sac: %.2f±%.2f\n", q,
+						      mean([quantile(x, q) for x in vsmc]), 
+							  std([quantile(x, q) for x in vsmc]),
+							  mean([quantile(x, q) for x in sac]), 
+							  std([quantile(x, q) for x in sac]))
 		end
 
 		q = 0.05
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
+					     q,
+						 mean(mean.([x[x .≤ quantile(x, q)] for x in vsmc])),
+						 std(mean.([x[x .≤ quantile(x, q)] for x in vsmc])),
+						 mean(mean.([x[x .≤ quantile(x, q)] for x in sac])),
+						 std(mean.([x[x .≤ quantile(x, q)] for x in sac])))
+
 		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
+		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
+					     q,
+						 mean(mean.([x[x .≥ quantile(x, q)] for x in vsmc])),
+						 std(mean.([x[x .≥ quantile(x, q)] for x in vsmc])),
+						 mean(mean.([x[x .≥ quantile(x, q)] for x in sac])),
+						 std(mean.([x[x .≥ quantile(x, q)] for x in sac])))
 
 		@info info
 		
@@ -442,7 +449,7 @@ let ps = []
 
 		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:topleft, 	
-				 size=(600, 200), 
+				 size=(250, 250), 
 				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
 		density!(vsmc, trim=true, 
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
@@ -454,7 +461,7 @@ let ps = []
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
 	end
-	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
+	plot(ps...; layout=(1, length(INS)), size=(250 * length(INS), 250))
 end
 
 # ╔═╡ f9125018-3aa5-43a5-bb22-a682661fb441

@@ -420,7 +420,8 @@ let ps = []
 		for q in [0.000, 0.05, 0.95, 1]
 			info *= @sprintf("q=%.2f: vsmc: %.2f±%.2f sac: %.2f±%.2f\n", q,
 						      mean([quantile(x, q) for x in vsmc]), 
-							  std([quantile(x, q) for x in vsmc]),
+							  std([quantile(x, q) for x in vsmc])* 
+						sqrt(length(vsmc[1]) / length(sac[1])) ,
 							  mean([quantile(x, q) for x in sac]), 
 							  std([quantile(x, q) for x in sac]))
 		end
@@ -429,7 +430,8 @@ let ps = []
 		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
 					     q,
 						 mean(mean.([x[x .≤ quantile(x, q)] for x in vsmc])),
-						 std(mean.([x[x .≤ quantile(x, q)] for x in vsmc])),
+						 std(mean.([x[x .≤ quantile(x, q)] for x in vsmc])) * 
+						sqrt(length(vsmc[1]) / length(sac[1])),
 						 mean(mean.([x[x .≤ quantile(x, q)] for x in sac])),
 						 std(mean.([x[x .≤ quantile(x, q)] for x in sac])))
 
@@ -437,7 +439,8 @@ let ps = []
 		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
 					     q,
 						 mean(mean.([x[x .≥ quantile(x, q)] for x in vsmc])),
-						 std(mean.([x[x .≥ quantile(x, q)] for x in vsmc])),
+						 std(mean.([x[x .≥ quantile(x, q)] for x in vsmc])) * 
+						sqrt(length(vsmc[1]) / length(sac[1])),
 						 mean(mean.([x[x .≥ quantile(x, q)] for x in sac])),
 						 std(mean.([x[x .≥ quantile(x, q)] for x in sac])))
 

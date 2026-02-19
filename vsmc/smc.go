@@ -3,6 +3,7 @@ package vsmc
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	"maps"
 	"math"
 	"math/rand"
 	"slices"
@@ -127,11 +128,13 @@ func (smc *SMC[K]) Sweep(
 	var tMemMtx sync.Mutex
 
 	// Resampling aids
-	plogws := make([]float64, nParticles)       // log weights
-	pwghts := make([]float64, nParticles)       // weights
-	pprobs := make([]float64, nParticles)       // probabilities
-	pidxes := make([]int, nParticles)           // resampled indices
-	particles_ := make([][]float64, nParticles) // resampled particles
+	plogws := make([]float64, nParticles)           // log weights
+	pwghts := make([]float64, nParticles)           // weights
+	pprobs := make([]float64, nParticles)           // probabilities
+	pidxes := make([]int, nParticles)               // resampled indices
+	particles_ := make([][]float64, nParticles)     // resampled particles
+	pMem_ := make([]map[K]int, nParticles)          // resampled policy memories
+	tCnt_ := make([]map[tCntKey[K]]int, nParticles) // resampled transition counts
 
 	// sync channel, particles are advanced stepwise concurrently
 	wait := make(chan bool, nParticles)
@@ -235,8 +238,12 @@ func (smc *SMC[K]) Sweep(
 			resample(pprobs, pidxes)
 			for ip := range nParticles {
 				particles_[ip] = particles[pidxes[ip]]
+				pMem_[ip] = maps.Clone(pMem[ip])
+				tCnt_[ip] = maps.Clone(tCnt[ip])
 			}
 			particles_, particles = particles, particles_
+			pMem_, pMem = pMem, pMem_
+			tCnt_, tCnt = tCnt, tCnt_
 			for ip := range plogws {
 				plogws[ip] = 0.0
 			}

@@ -93,13 +93,13 @@ func (bj *T) Reward(
 				break
 			}
 		}
-        if score > 21 {
-            r = 1
-        } else {
-            r = float64(
-                cmp.Compare(scoreHand(state_[0], state_[1]),
-                    score))
-        }
+		if score > 21 {
+			r = 1
+		} else {
+			r = float64(
+				cmp.Compare(scoreHand(state_[0], state_[1]),
+					score))
+		}
 	case 2.0: // stuck earlier
 	}
 

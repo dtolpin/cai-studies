@@ -36,7 +36,7 @@ var (
 
 	TEMP      = 1.0
 	ANNEALING = 1.0
-	MINESS    = 0.2
+	MINESS    = 0.5
 	NODETPOL  = false
 	NOSHADYN  = false
 

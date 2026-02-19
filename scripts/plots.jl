@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.21
+# v0.20.20
 
 using Markdown
 using InteractiveUtils
@@ -389,7 +389,8 @@ let ps = []
 		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
 				 size=(250, 250), 
-				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+				 xrotation=30,
+				 left_margin=2Plots.mm, bottom_margin=6Plots.mm)
 		ccdf_quantile!(p, x, vsmc,
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				 lc=1, lw=lw)
@@ -406,6 +407,7 @@ end
 # ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
 let ps = []
 	INS=["1", "2", "3"]
+	latex = ""
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
@@ -431,16 +433,16 @@ let ps = []
 					     q,
 						 mean(mean.([x[x .≤ quantile(x, q)] for x in vsmc])),
 						 std(mean.([x[x .≤ quantile(x, q)] for x in vsmc])) * 
-						sqrt(length(vsmc[1]) / length(sac[1])),
+							sqrt(length(vsmc[1]) / length(sac[1])),
 						 mean(mean.([x[x .≤ quantile(x, q)] for x in sac])),
 						 std(mean.([x[x .≤ quantile(x, q)] for x in sac])))
 
 		q = 0.95
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
+		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
 					     q,
 						 mean(mean.([x[x .≥ quantile(x, q)] for x in vsmc])),
 						 std(mean.([x[x .≥ quantile(x, q)] for x in vsmc])) * 
-						sqrt(length(vsmc[1]) / length(sac[1])),
+							sqrt(length(vsmc[1]) / length(sac[1])),
 						 mean(mean.([x[x .≥ quantile(x, q)] for x in sac])),
 						 std(mean.([x[x .≥ quantile(x, q)] for x in sac])))
 
@@ -453,7 +455,8 @@ let ps = []
 		p = plot(xlabel="return", ylabel="PDF",
 				 legend=:topleft, 	
 				 size=(250, 250), 
-				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
+				 xrotation=30,
+				 left_margin=2Plots.mm, bottom_margin=6Plots.mm)
 		density!(vsmc, trim=true, 
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
@@ -463,7 +466,38 @@ let ps = []
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.png")
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
 		push!(ps, p)
+
+		latex *= @sprintf("  \\raisebox{-0.5\\normalbaselineskip}[0pt][0pt]{%2s} & VSMC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$\\\\\n",
+						  ins, 
+						  mean(mean.(vsmc)), 
+						  std(mean.(vsmc)) *
+							  sqrt(length(vsmc[1]) / length(sac[1])),
+						  mean([quantile(x, 0.05) for x in vsmc]), 
+						  std([quantile(x, 0.05) for x in vsmc]) * 	  
+							  sqrt(length(vsmc[1]) / length(sac[1])),
+						  mean(mean.([x[x .≤ quantile(x, 0.05)] for x in vsmc])),
+						  std(mean.([x[x .≤ quantile(x, 0.05)] for x in vsmc])) * 
+							sqrt(length(vsmc[1]) / length(sac[1])),
+						  mean([quantile(x, 0.95) for x in vsmc]), 
+						  std([quantile(x, 0.95) for x in vsmc]) * 	  
+							  sqrt(length(vsmc[1]) / length(sac[1])),
+						  mean(mean.([x[x .≥ quantile(x, 0.95)] for x in vsmc])),
+						  std(mean.([x[x .≥ quantile(x, 0.95)] for x in vsmc])) * 
+							sqrt(length(vsmc[1]) / length(sac[1])))
+			latex *= @sprintf("    & SAC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ \\\\\n",
+						  mean(mean.(sac)), 
+						  std(mean.(sac)),
+						  mean([quantile(x, 0.05) for x in sac]), 
+						  std([quantile(x, 0.05) for x in sac]),
+						  mean(mean.([x[x .≤ quantile(x, 0.05)] for x in sac])),
+						  std(mean.([x[x .≤ quantile(x, 0.05)] for x in sac])),
+						  mean([quantile(x, 0.95) for x in sac]), 
+						  std([quantile(x, 0.95) for x in sac]),
+						  mean(mean.([x[x .≥ quantile(x, 0.95)] for x in sac])),
+						 std(mean.([x[x .≥ quantile(x, 0.95)] for x in sac])))
+				
 	end
+	@info latex
 	plot(ps...; layout=(1, length(INS)), size=(250 * length(INS), 250))
 end
 
@@ -599,8 +633,8 @@ let ps = []
 					probs = [mean(x .>= -6 .&& x .<= 6) for x in data]
 				end
 		        means_matrix[j, i] = mean(probs)
-		        sds_matrix[j, i] = std(probs) / 
-					sqrt(length(vsmc[1]) / length(data[1]))
+		        sds_matrix[j, i] = std(probs) * 
+					sqrt(length(data[1]) / length(sac[1]))
 		    end
 		end
 
@@ -632,7 +666,7 @@ let ps = []
 		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.pdf")
 
 		latex *= @sprintf(" %2s & VSMC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
-						  ins, mean(mean.(vsmc)), std(mean.(vsmc)), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
+						  ins, mean(mean.(vsmc)), std(mean.(vsmc)) *sqrt(length(vsmc[1]) / length(sac[1])), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
 		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
 						   mean(mean.(sac)), std(mean.(sac)), means_matrix[2, 1], sds_matrix[2, 1], means_matrix[2, 2], sds_matrix[2, 2], means_matrix[2, 3], sds_matrix[2, 3])
 	end
@@ -662,7 +696,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.4"
+julia_version = "1.12.1"
 manifest_format = "2.0"
 project_hash = "bf57ba9b6a26b961b902bc9ddeb5e50d788dea59"
 
@@ -912,7 +946,7 @@ version = "0.9.5"
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
-version = "1.7.0"
+version = "1.6.0"
 
 [[deps.EpollShim_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -1191,7 +1225,7 @@ version = "0.6.4"
 [[deps.LibCURL_jll]]
 deps = ["Artifacts", "LibSSH2_jll", "Libdl", "OpenSSL_jll", "Zlib_jll", "nghttp2_jll"]
 uuid = "deac9b47-8bc7-5906-a0fe-35ac56dc84c0"
-version = "8.15.0+0"
+version = "8.11.1+1"
 
 [[deps.LibGit2]]
 deps = ["LibGit2_jll", "NetworkOptions", "Printf", "SHA"]
@@ -1324,7 +1358,7 @@ version = "1.11.0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.11.4"
+version = "2025.5.20"
 
 [[deps.MultivariateStats]]
 deps = ["Arpack", "Distributions", "LinearAlgebra", "SparseArrays", "Statistics", "StatsAPI", "StatsBase"]
@@ -1387,7 +1421,7 @@ version = "1.5.0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.4+0"
+version = "3.5.1+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -1442,7 +1476,7 @@ version = "0.44.2+0"
 [[deps.Pkg]]
 deps = ["Artifacts", "Dates", "Downloads", "FileWatching", "LibGit2", "Libdl", "Logging", "Markdown", "Printf", "Random", "SHA", "TOML", "Tar", "UUIDs", "p7zip_jll"]
 uuid = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
-version = "1.12.1"
+version = "1.12.0"
 weakdeps = ["REPL"]
 
     [deps.Pkg.extensions]
@@ -2092,9 +2126,9 @@ uuid = "1317d2d5-d96f-522e-a858-c73665f53c3e"
 version = "2022.0.0+0"
 
 [[deps.p7zip_jll]]
-deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
+deps = ["Artifacts", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.7.0+0"
+version = "17.5.0+2"
 
 [[deps.x264_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]

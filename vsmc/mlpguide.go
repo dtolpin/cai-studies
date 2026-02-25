@@ -65,3 +65,9 @@ func (g *MLPGuide) Probs(state []float64) (probs []float64) {
 
 	return probs
 }
+
+func (g *MLPGuide) Sample(state []float64, probs []float64) (
+	action int,
+) {
+	return Sample(probs)
+}

@@ -173,9 +173,10 @@ type Guide struct {
 	tw *tireworld.T
 }
 
-func (g *Guide) Probs(state []float64) (probs []float64) {
-	probs = g.MLPGuide.Probs(state)
-	return g.tw.MaskedProbs(state, probs)
+func (g *Guide) Sample(state []float64, probs []float64) (
+	action int,
+) {
+	return vsmc.Sample(g.tw.MaskedProbs(state, probs))
 }
 
 func main() {

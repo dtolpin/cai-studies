@@ -8,7 +8,6 @@ import (
 
 const (
 	rMove  = -0.1
-	rInvl  = -5.0
 	rGoal  = 10.0
 	rStuck = -10.0
 )
@@ -50,6 +49,37 @@ func (tw *T) S0() []float64 {
 	return tw.s0
 }
 
+// MaskedProbs masks and re-normalizes action probabilities so
+// that actions to non-neighbors have zero probabilities
+func (tw *T) MaskedProbs(state, probs []float64) []float64 {
+	node := tw.curNode(state)
+	neighbors := tw.roads[node]
+	if len(neighbors) == 0 {
+		return probs // fringe node
+	}
+
+	probs_ := make([]float64, len(probs))
+	sum := 0.0
+	for _, i := range neighbors {
+		probs_[i] = probs[i]
+		sum += probs_[i]
+	}
+
+	// If the guide assigns zero mass to all legal actions, fall back
+	// to a uniform distribution over neighbors.
+	if sum == 0 {
+		u := 1.0 / float64(len(neighbors))
+		for _, i := range neighbors {
+			probs_[i] = u
+		}
+		return probs_
+	}
+	for _, i := range neighbors {
+		probs_[i] /= sum
+	}
+	return probs_
+}
+
 func (tw *T) curNode(state []float64) int {
 	node := 0
 	for state[node] == 0.0 {
@@ -60,29 +90,10 @@ func (tw *T) curNode(state []float64) int {
 
 func (tw *T) Reward(
 	state []float64, action int, state_ []float64,
-) float64 {
-	return tw.reward(state, action, state_, rInvl)
-}
-
-func (tw *T) RewardEval(
-	state []float64, action int, state_ []float64,
-) float64 {
-	return tw.reward(state, action, state_, 0.0)
-}
-
-func (tw *T) reward(
-	state []float64, action int, state_ []float64,
-	rinvl float64,
 ) (r float64) {
 	node := tw.curNode(state)
 	if node == tw.goal || state[tw.nNodes] == 1.0 {
 		return r // absorbed
-	}
-
-	neighbors := tw.roads[node]
-	if !slices.Contains(neighbors, action) {
-		r += rinvl
-		return r // invalid action
 	}
 
 	r += rMove

@@ -24,7 +24,7 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 1E-5
+	RATE     = 1e-5
 	MINRATE  = 0.0 // default, depends on DECAY and NITER
 	DECAY    = 0.0 // default, depends on NITER
 	COSINELR = false

@@ -64,7 +64,17 @@ func (tw *T) MaskedProbs(state, probs []float64) []float64 {
 		probs_[i] = probs[i]
 		sum += probs_[i]
 	}
-	for i := range probs {
+
+	// If the guide assigns zero mass to all legal actions, fall back
+	// to a uniform distribution over neighbors.
+	if sum == 0 {
+		u := 1.0 / float64(len(neighbors))
+		for _, i := range neighbors {
+			probs_[i] = u
+		}
+		return probs_
+	}
+	for _, i := range neighbors {
 		probs_[i] /= sum
 	}
 	return probs_

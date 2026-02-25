@@ -125,7 +125,7 @@ func evaluate(tw *tireworld.T, guide vsmc.Guide, mparticles, horizon int, fname 
 			aprobs := guide.Probs(state)
 			action := int(distuv.NewCategorical(aprobs, nil).Rand())
 			state_ := tw.Step(state, action)
-			r += tw.Reward(state, action, state_)
+			r += tw.RewardEval(state, action, state_)
 			state = state_
 		}
 		er += r
@@ -166,18 +166,6 @@ func evaluate(tw *tireworld.T, guide vsmc.Guide, mparticles, horizon int, fname 
 	return er
 }
 
-// Guide is a guide that returns masked probabilities
-// so that only actions to neighbors are chosen
-type Guide struct {
-	*vsmc.MLPGuide
-	tw *tireworld.T
-}
-
-func (g *Guide) Probs(state []float64) (probs []float64) {
-	probs = g.MLPGuide.Probs(state)
-	return g.tw.MaskedProbs(state, probs)
-}
-
 func main() {
 	if flag.NArg() != 1 {
 		log.Fatalf("Expected 1 positional argument, got %d: %v",
@@ -209,7 +197,7 @@ func main() {
 	}
 	wids = append(wids, tw.NActions())
 	log.Printf("wids = %d", wids)
-	guide := &Guide{vsmc.NewMLPGuide(mlp.New(wids)), tw}
+	guide := vsmc.NewMLPGuide(mlp.New(wids))
 
 	er := evaluate(tw, guide, MPARTICLES, ins.Horizon,
 		filepath.Join(IMGPATH, name+"-initial"))
@@ -229,7 +217,7 @@ func main() {
 	//
 	// The evidence model e wraps the trace and the guide, smc
 	// writes to the trace, and e reads from it.
-	e := vsmc.NewMLPEvd(trace, guide.MLPGuide)
+	e := vsmc.NewMLPEvd(trace, guide)
 
 	opt := infer.Adam{Rate: RATE}
 

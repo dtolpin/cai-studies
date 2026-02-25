@@ -36,9 +36,9 @@ func New(ins *Instance) *T {
 		s0[nNodes+2+i] = 1.0
 	}
 
-	if s0[nNodes+2] == 1.0 {
+	if s0[nNodes+2+ins.Start] == 1.0 {
 		// load the spare in the start node immediately
-		s0[nNodes+2] = 0.0
+		s0[nNodes+2+ins.Start] = 0.0
 		s0[nNodes+1] = 1.0
 	}
 

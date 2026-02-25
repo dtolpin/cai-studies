@@ -2,6 +2,7 @@ package tireworld
 
 import (
 	"math"
+	"math/rand"
 	"slices"
 	"testing"
 )
@@ -178,5 +179,129 @@ func TestMaskedProbsZeroMassOnNeighbors(t *testing.T) {
 	}
 	if masked[0] != 0 || masked[2] != 0 {
 		t.Fatalf("non-neighbor actions must remain zero, got %v", masked)
+	}
+}
+
+func testKernelInstance(flatProb float64) *Instance {
+	return &Instance{
+		Nodes:    []string{"A", "B"},
+		Roads:    map[int][]int{0: {1}},
+		Spares:   nil,
+		Start:    0,
+		Goal:     1,
+		FlatProb: flatProb,
+		Horizon:  3,
+	}
+}
+
+func TestStepKernelNoSpareMatchesFlatProb(t *testing.T) {
+	p := 0.35
+	tw := New(testKernelInstance(p))
+	rand.Seed(1)
+
+	n := 50000
+	stuck := 0
+	moved := 0
+	for range n {
+		state := slices.Clone(tw.S0())
+		state_ := tw.Step(state, 1)
+		if state_[tw.nNodes] == 1.0 {
+			stuck++
+		}
+		if state_[1] == 1.0 {
+			moved++
+		}
+	}
+
+	stuckRate := float64(stuck) / float64(n)
+	moveRate := float64(moved) / float64(n)
+	wantStuck := p
+	wantMove := 1 - p
+	tol := 0.02 // comfortably above sampling error at n=50000
+	if math.Abs(stuckRate-wantStuck) > tol {
+		t.Fatalf("stuck rate=%g, want %g (tol=%g)", stuckRate, wantStuck, tol)
+	}
+	if math.Abs(moveRate-wantMove) > tol {
+		t.Fatalf("move rate=%g, want %g (tol=%g)", moveRate, wantMove, tol)
+	}
+}
+
+func TestStepKernelOnboardSpareConsumesWithFlatProb(t *testing.T) {
+	p := 0.35
+	tw := New(testKernelInstance(p))
+	rand.Seed(2)
+
+	n := 50000
+	consumed := 0
+	moved := 0
+	for range n {
+		state := slices.Clone(tw.S0())
+		state[tw.nNodes+1] = 1.0 // onboard spare
+		state_ := tw.Step(state, 1)
+		if state_[1] == 1.0 {
+			moved++
+		}
+		if state_[tw.nNodes+1] == 0.0 {
+			consumed++
+		}
+	}
+
+	consumeRate := float64(consumed) / float64(n)
+	moveRate := float64(moved) / float64(n)
+	tol := 0.02
+	if math.Abs(consumeRate-p) > tol {
+		t.Fatalf("spare-consume rate=%g, want %g (tol=%g)", consumeRate, p, tol)
+	}
+	if moveRate != 1.0 {
+		t.Fatalf("expected always moving with onboard spare, got move rate=%g", moveRate)
+	}
+}
+
+func expectedReturnTwoStepPath(flatProb float64) float64 {
+	p := flatProb
+	return p*(-10.1) + (1-p)*p*(-10.2) + (1-p)*(1-p)*9.8
+}
+
+func runFixedPathEpisode(tw *T, horizon int) float64 {
+	state := slices.Clone(tw.S0())
+	r := 0.0
+	for range horizon {
+		node := tw.curNode(state)
+		action := 0
+		if node == 0 {
+			action = 1
+		}
+		if node == 1 {
+			action = 2
+		}
+		state_ := tw.Step(state, action)
+		r += tw.Reward(state, action, state_)
+		state = state_
+	}
+	return r
+}
+
+func TestBaselineExpectedReturnSimplePath(t *testing.T) {
+	ins := &Instance{
+		Nodes:    []string{"A", "B", "C"},
+		Roads:    map[int][]int{0: {1}, 1: {2}},
+		Spares:   nil,
+		Start:    0,
+		Goal:     2,
+		FlatProb: 0.4,
+		Horizon:  4,
+	}
+	tw := New(ins)
+	want := expectedReturnTwoStepPath(ins.FlatProb)
+	rand.Seed(3)
+
+	n := 100000
+	got := 0.0
+	for range n {
+		got += runFixedPathEpisode(tw, ins.Horizon)
+	}
+	got /= float64(n)
+	if math.Abs(got-want) > 0.06 {
+		t.Fatalf("mean return=%g, want %g", got, want)
 	}
 }

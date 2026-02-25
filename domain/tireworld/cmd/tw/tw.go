@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"gonum.org/v1/gonum/stat/distuv"
 	"gonum.org/v1/plot"
 	"gonum.org/v1/plot/plotter"
 	"gonum.org/v1/plot/vg"
@@ -123,7 +122,7 @@ func evaluate(tw *tireworld.T, guide vsmc.Guide, mparticles, horizon int, fname 
 		r := 0.0
 		for range horizon {
 			aprobs := guide.Probs(state)
-			action := int(distuv.NewCategorical(aprobs, nil).Rand())
+			action := guide.Sample(state, aprobs)
 			state_ := tw.Step(state, action)
 			r += tw.Reward(state, action, state_)
 			state = state_
@@ -176,7 +175,8 @@ type Guide struct {
 func (g *Guide) Sample(state []float64, probs []float64) (
 	action int,
 ) {
-	return vsmc.Sample(g.tw.MaskedProbs(state, probs))
+	action = vsmc.Sample(g.tw.MaskedProbs(state, probs))
+	return action
 }
 
 func main() {

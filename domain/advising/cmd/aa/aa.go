@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"gonum.org/v1/gonum/stat/distuv"
 	"gonum.org/v1/plot"
 	"gonum.org/v1/plot/plotter"
 	"gonum.org/v1/plot/vg"
@@ -124,7 +123,7 @@ func evaluate(aa *advising.T, guide vsmc.Guide, mparticles, horizon int, fname s
 		r := 0.0
 		for range horizon {
 			aprobs := guide.Probs(state)
-			action := int(distuv.NewCategorical(aprobs, nil).Rand())
+			action := guide.Sample(state, aprobs)
 			state_ := aa.Step(state, action)
 			r += aa.Reward(state, action, state_)
 			state = state_

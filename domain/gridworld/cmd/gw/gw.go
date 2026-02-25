@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"gonum.org/v1/gonum/stat/distuv"
 	"gonum.org/v1/plot"
 	"gonum.org/v1/plot/plotter"
 	"gonum.org/v1/plot/vg"
@@ -188,7 +187,7 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 			// Should be aprobs := guide.Probs(state), but this way is
 			// much faster
 			aprobs := probs[i][j]
-			action := int(distuv.NewCategorical(aprobs, nil).Rand())
+			action := guide.Sample(state, aprobs)
 			state_ := gw.Step(state, action)
 			r += gw.Reward(state, action, state_)
 			state = state_

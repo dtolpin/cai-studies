@@ -2,6 +2,7 @@ package tireworld
 
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
+	"fmt"
 	"math/rand"
 	"slices"
 )
@@ -111,6 +112,7 @@ func (tw *T) Step(state []float64, action int) (state_ []float64) {
 
 	neighbors := tw.roads[node]
 	if !slices.Contains(neighbors, action) {
+		fmt.Println(node, neighbors, action)
 		return state // unrealisable action
 	}
 

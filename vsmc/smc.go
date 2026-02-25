@@ -238,8 +238,8 @@ func (smc *SMC[K]) Sweep(
 			resample(pprobs, pidxes)
 			for ip := range nParticles {
 				particles_[ip] = particles[pidxes[ip]]
-				pMem_[ip] = maps.Clone(pMem[ip])
-				tCnt_[ip] = maps.Clone(tCnt[ip])
+				pMem_[ip] = maps.Clone(pMem[pidxes[ip]])
+				tCnt_[ip] = maps.Clone(tCnt[pidxes[ip]])
 			}
 			particles_, particles = particles, particles_
 			pMem_, pMem = pMem, pMem_

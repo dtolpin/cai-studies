@@ -120,8 +120,8 @@ func evaluate(bj *blackjack.T, guide vsmc.Guide, mparticles, horizon int, fname 
 		state := bj.S0()
 		r := 0.0
 		for range horizon {
-			aprobs := guide.Probs(state)
-			action := vsmc.Sample(aprobs)
+			proposal := guide.Proposal(state)
+			action := vsmc.Sample(proposal)
 			state_ := bj.Step(state, action)
 			r += bj.Reward(state, action, state_)
 			state = state_

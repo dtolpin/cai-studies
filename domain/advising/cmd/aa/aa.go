@@ -122,8 +122,8 @@ func evaluate(aa *advising.T, guide vsmc.Guide, mparticles, horizon int, fname s
 		state := s0
 		r := 0.0
 		for range horizon {
-			aprobs := guide.Probs(state)
-			action := vsmc.Sample(aprobs)
+			proposal := guide.Proposal(state)
+			action := vsmc.Sample(proposal)
 			state_ := aa.Step(state, action)
 			r += aa.Reward(state, action, state_)
 			state = state_

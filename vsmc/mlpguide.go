@@ -48,20 +48,28 @@ func (g *MLPGuide) logits(
 	return logits
 }
 
-func (g *MLPGuide) Probs(state []float64) (probs []float64) {
+func (g *MLPGuide) Prior(state []float64) (proposal []float64) {
+	prior := make([]float64, g.Nz())
+	for i := range prior {
+		prior[i] = 1 / float64(len(prior))
+	}
+	return prior
+}
+
+func (g *MLPGuide) Proposal(state []float64) (proposal []float64) {
 	xtz := make([]float64, g.Nx()+g.Nt()+g.Nz())
 	logits := g.logits(state, xtz)
 
 	lMax := slices.Max(logits)
-	probs = make([]float64, g.Nz())
+	proposal = make([]float64, g.Nz())
 	Z := 0.0
 	for ia := range logits {
-		probs[ia] = math.Exp(logits[ia] - lMax)
-		Z += probs[ia]
+		proposal[ia] = math.Exp(logits[ia] - lMax)
+		Z += proposal[ia]
 	}
-	for i := range probs {
-		probs[i] /= Z
+	for i := range proposal {
+		proposal[i] /= Z
 	}
 
-	return probs
+	return proposal
 }

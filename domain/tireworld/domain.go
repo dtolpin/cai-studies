@@ -50,34 +50,19 @@ func (tw *T) S0() []float64 {
 	return tw.s0
 }
 
-// MaskedProbs masks and re-normalizes action probabilities so
-// that actions to non-neighbors have zero probabilities
-func (tw *T) MaskedProbs(state, probs []float64) []float64 {
-	node := tw.curNode(state)
+// Mask masks action to non-neihbors. It returns a vector
+// with 1.0 for neighbor actions, 0.0 otherwise.
+func (tw *T) Mask(state []float64) (mask []float64) {
+	mask = make([]float64, tw.NActions())
+	node := tw.CurNode(state)
 	neighbors := tw.roads[node]
-	if len(neighbors) == 0 {
-		return probs // fringe node
+	for _, n := range neighbors {
+		mask[n] = 1.0
 	}
-
-	probs_ := make([]float64, len(probs))
-	sum := 0.0
-	for _, i := range neighbors {
-		probs_[i] = probs[i]
-		sum += probs_[i]
-	}
-	if sum > 0.0 {
-		for _, i := range neighbors {
-			probs_[i] /= sum
-		}
-	} else {
-		for i := range probs_ {
-			probs_[i] = 1 / float64(len(probs_))
-		}
-	}
-	return probs_
+	return mask
 }
 
-func (tw *T) curNode(state []float64) int {
+func (tw *T) CurNode(state []float64) int {
 	node := 0
 	for state[node] == 0.0 {
 		node++
@@ -85,16 +70,20 @@ func (tw *T) curNode(state []float64) int {
 	return node
 }
 
+func (tw *T) Neighbors(node int) []int {
+	return tw.roads[node]
+}
+
 func (tw *T) Reward(
 	state []float64, action int, state_ []float64,
 ) (r float64) {
-	node := tw.curNode(state)
+	node := tw.CurNode(state)
 	if node == tw.goal || state[tw.nNodes] == 1.0 {
 		return r // absorbed
 	}
 
 	r += rMove
-	node_ := tw.curNode(state_)
+	node_ := tw.CurNode(state_)
 	switch {
 	case node_ == tw.goal:
 		r += rGoal
@@ -105,7 +94,7 @@ func (tw *T) Reward(
 }
 
 func (tw *T) Step(state []float64, action int) (state_ []float64) {
-	node := tw.curNode(state)
+	node := tw.CurNode(state)
 	if node == tw.goal || state[tw.nNodes] == 1.0 {
 		return state // absorbed
 	}
@@ -152,7 +141,7 @@ type TSKey struct {
 }
 
 func (tw *T) SKey(state []float64) TSKey {
-	node := tw.curNode(state)
+	node := tw.CurNode(state)
 	flat := state[tw.nNodes] == 1.0
 	spare := state[tw.nNodes+1] == 1.0
 	spares := [2]int64{}

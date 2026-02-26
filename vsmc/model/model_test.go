@@ -64,21 +64,24 @@ func logpy(
 }
 
 func TestLtE(t *testing.T) {
+	log1_3 := -math.Log(3)
 	for _, c := range []struct {
-		logits    [][][]float64
-		proposed  [][]bool
-		actions   [][]int
-		rewards   [][]float64
-		resampled []bool
-		temp      float64
+		logits       [][][]float64
+		proposed     [][]bool
+		actions      [][]int
+		priorLogprob [][]float64
+		rewards      [][]float64
+		resampled    []bool
+		temp         float64
 	}{
 		{ // 1x1x3
-			logits:    [][][]float64{{{0, 0, 0}}},
-			proposed:  [][]bool{{true}},
-			actions:   [][]int{{1}},
-			rewards:   [][]float64{{0}},
-			resampled: []bool{true},
-			temp:      1.0,
+			logits:       [][][]float64{{{0, 0, 0}}},
+			proposed:     [][]bool{{true}},
+			actions:      [][]int{{1}},
+			priorLogprob: [][]float64{{0}},
+			rewards:      [][]float64{{0}},
+			resampled:    []bool{true},
+			temp:         1.0,
 		},
 		{ // 3x2x3
 			logits: [][][]float64{
@@ -86,11 +89,12 @@ func TestLtE(t *testing.T) {
 				{{-2, 0, -3}, {2, 0, 1}},
 				{{2, 1, 0}, {-1, -2, -1}},
 			},
-			proposed:  [][]bool{{true, true}, {true, true}, {true, true}},
-			actions:   [][]int{{1, 0}, {2, 0}, {1, 2}},
-			rewards:   [][]float64{{0, -1}, {-2, -2}, {2, 3}},
-			resampled: []bool{true, true, true},
-			temp:      1.0,
+			proposed:     [][]bool{{true, true}, {true, true}, {true, true}},
+			actions:      [][]int{{1, 0}, {2, 0}, {1, 2}},
+			priorLogprob: [][]float64{{log1_3, log1_3}, {log1_3, log1_3}, {log1_3, log1_3}},
+			rewards:      [][]float64{{0, -1}, {-2, -2}, {2, 3}},
+			resampled:    []bool{true, true, true},
+			temp:         1.0,
 		},
 	} {
 		nSteps := len(c.logits)
@@ -130,6 +134,7 @@ func TestLtE(t *testing.T) {
 				nil,
 				c.proposed,
 				c.actions,
+				c.priorLogprob,
 				c.rewards,
 				c.resampled,
 				c.temp,

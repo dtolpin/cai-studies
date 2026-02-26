@@ -27,7 +27,6 @@ func (m *LtE) Observe(allogits []float64) float64 {
 	nSteps := len(m.Actions)
 	nParticles := len(m.Actions[0])
 	nActions := len(allogits) / (nSteps * nParticles)
-	priorLogprob := -math.Log(float64(nActions))
 
 	var logits []float64
 	logpys := make([]float64, nSteps)
@@ -44,7 +43,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 				// reused.
 				logZ := D.LogSumExp(logits)
 				logprob := logits[m.Actions[is][ip]] - logZ
-				logweights[ip] += m.Temp * (priorLogprob - logprob)
+				logweights[ip] += m.Temp * (m.PriorLogprob[is][ip] - logprob)
 				logqs[is] += logprob
 			}
 		}

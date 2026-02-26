@@ -121,8 +121,8 @@ func evaluate(tw *tireworld.T, guide vsmc.Guide, mparticles, horizon int, fname 
 		state := tw.S0()
 		r := 0.0
 		for range horizon {
-			aprobs := guide.Probs(state)
-			action := vsmc.Sample(aprobs)
+			proposal := guide.Proposal(state)
+			action := vsmc.Sample(proposal)
 			state_ := tw.Step(state, action)
 			r += tw.Reward(state, action, state_)
 			state = state_
@@ -172,8 +172,28 @@ type Guide struct {
 	tw *tireworld.T
 }
 
-func (g *Guide) Probs(state []float64) (probs []float64) {
-	return g.tw.MaskedProbs(state, g.MLPGuide.Probs(state))
+func (g *Guide) Prior(state []float64) (prior []float64) {
+	neighbors := g.tw.Neighbors(g.tw.CurNode(state))
+	prior = make([]float64, g.tw.NActions())
+	for _, neighbor := range neighbors {
+		prior[neighbor] = 1 / float64(len(neighbors))
+	}
+	return prior
+}
+
+func (g *Guide) Proposal(state []float64) (proposal []float64) {
+	neighbors := g.tw.Neighbors(g.tw.CurNode(state))
+	proposal_ := g.MLPGuide.Proposal(state)
+	proposal = make([]float64, g.tw.NActions())
+	Z := 1e-10
+	for _, neighbor := range neighbors {
+		proposal[neighbor] = proposal_[neighbor]
+		Z += proposal[neighbor]
+	}
+	for _, neighbor := range neighbors {
+		proposal[neighbor] /= Z
+	}
+	return proposal
 }
 
 func main() {

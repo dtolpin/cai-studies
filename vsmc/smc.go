@@ -52,8 +52,10 @@ func resampleU(ps []float64, indices []int, u float64) {
 // the action probability vector to sample an action at the given
 // state.
 type Guide interface {
-	// Probs returns probabilities of categorical proposal
-	Probs(state []float64) (probs []float64)
+	// Prior returns prior probabilities
+	Prior(state []float64) (probs []float64)
+	// Proposal returns probabilities of categorical proposal
+	Proposal(state []float64) (probs []float64)
 }
 
 // Memoizer map keys
@@ -110,7 +112,6 @@ func (smc *SMC[K]) Sweep(
 ) (logpy float64) {
 	trace.Temp = temp
 	nParticles := len(particles)
-	priorLogprob := -math.Log(float64(smc.mdp.NActions()))
 
 	// Memories
 	// Policies
@@ -150,9 +151,9 @@ func (smc *SMC[K]) Sweep(
 
 				// Choose an action for the current particle
 				var (
-					action   int
-					logprob  float64
-					proposed bool
+					action                int
+					priorLogprob, logprob float64
+					proposed              bool
 				)
 				// Each particle's policy is deterministic.
 				// If a particle visits the same state again,
@@ -161,15 +162,20 @@ func (smc *SMC[K]) Sweep(
 				if action, ok = pMem[ip][skey]; !ok ||
 					smc.NoDeterministicPolicy {
 					proposed = true
-					aprobs := smc.guide.Probs(state)
-					action = Sample(aprobs)
-					logprob = math.Log(aprobs[action])
+					prior := smc.guide.Prior(state)
+					proposal := smc.guide.Proposal(state)
+					action = Sample(proposal)
+					priorLogprob = math.Log(prior[action])
+					logprob = math.Log(proposal[action])
 					pMem[ip][skey] = action
 				} else {
+					priorLogprob = 0.0
+					logprob = 0.0
 					proposed = false
 				}
 				trace.Proposed[is][ip] = proposed
 				trace.Actions[is][ip] = action
+				trace.PriorLogprob[is][ip] = priorLogprob
 
 				// Transition to the next state with the same
 				// stochastic choices in all particles: the ct'th

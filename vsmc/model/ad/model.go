@@ -24,8 +24,6 @@ func (m *LtE) Observe(allogits []float64) float64 {
 	var nActions int
 
 	nActions = len(allogits) / (nSteps * nParticles)
-	var priorLogprob float64
-	ad.Assignment(&priorLogprob, ad.Arithmetic(ad.OpNeg, ad.Elemental(math.Log, ad.Value(float64(nActions)))))
 
 	var logits []float64
 	var logpys []float64
@@ -48,7 +46,7 @@ func (m *LtE) Observe(allogits []float64) float64 {
 				}, 0))
 				var logprob float64
 				ad.Assignment(&logprob, ad.Arithmetic(ad.OpSub, &logits[m.Actions[is][ip]], &logZ))
-				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpMul, &m.Temp, (ad.Arithmetic(ad.OpSub, &priorLogprob, &logprob)))))
+				ad.Assignment(&logweights[ip], ad.Arithmetic(ad.OpAdd, &logweights[ip], ad.Arithmetic(ad.OpMul, &m.Temp, (ad.Arithmetic(ad.OpSub, &m.PriorLogprob[is][ip], &logprob)))))
 				ad.Assignment(&logqs[is], ad.Arithmetic(ad.OpAdd, &logqs[is], &logprob))
 			}
 		}

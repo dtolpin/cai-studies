@@ -159,12 +159,12 @@ func init() {
 // evaluate evaluates the guide,
 // collecting visits along the way.
 func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
-	probs := make([][][]float64, len(gw.Grid))
-	for i := range probs {
-		probs[i] = make([][]float64, len(gw.Grid[i]))
+	proposals := make([][][]float64, len(gw.Grid))
+	for i := range proposals {
+		proposals[i] = make([][]float64, len(gw.Grid[i]))
 		for j := range gw.Grid[i] {
 			state := gw.LocToState(i, j)
-			probs[i][j] = guide.Probs(state)
+			proposals[i][j] = guide.Proposal(state)
 		}
 	}
 
@@ -184,10 +184,10 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 		pvisits[i][j] = 1
 		r := 0.0
 		for range MSTEPS {
-			// Should be aprobs := guide.Probs(state), but this way is
+			// Should be proposal := guide.Proposal(state), but this way is
 			// much faster
-			aprobs := probs[i][j]
-			action := vsmc.Sample(aprobs)
+			proposal := proposals[i][j]
+			action := vsmc.Sample(proposal)
 			state_ := gw.Step(state, action)
 			r += gw.Reward(state, action, state_)
 			state = state_
@@ -216,14 +216,14 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 			for j := range gw.Grid[i] {
 				if gw.Grid[i][j] == gridworld.Swamp ||
 					gw.Grid[i][j] == gridworld.Goal {
-					for k := range probs[i][j] {
-						probs[i][j][k] = 1.0 / float64(gridworld.NActions)
+					for k := range proposals[i][j] {
+						proposals[i][j][k] = 1.0 / float64(gridworld.NActions)
 
 					}
 				}
 			}
 		}
-		img = render.Guide(img, probs)
+		img = render.Guide(img, proposals)
 	}
 
 	imgFile, err := os.Create(fname + "-visits.png")

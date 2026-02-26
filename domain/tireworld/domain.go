@@ -54,6 +54,9 @@ func (tw *T) S0() []float64 {
 // with 1.0 for neighbor actions, 0.0 otherwise.
 func (tw *T) Mask(state []float64) (mask []float64) {
 	mask = make([]float64, tw.NActions())
+	for i := range mask {
+		mask[i] = 1e-10
+	}
 	node := tw.CurNode(state)
 	neighbors := tw.roads[node]
 	for _, n := range neighbors {

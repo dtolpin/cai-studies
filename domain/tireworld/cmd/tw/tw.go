@@ -175,8 +175,14 @@ type Guide struct {
 func (g *Guide) Prior(state []float64) (prior []float64) {
 	neighbors := g.tw.Neighbors(g.tw.CurNode(state))
 	prior = make([]float64, g.tw.NActions())
-	for _, neighbor := range neighbors {
-		prior[neighbor] = 1 / float64(len(neighbors))
+	if len(neighbors) != 0 {
+		for _, neighbor := range neighbors {
+			prior[neighbor] = 1 / float64(len(neighbors))
+		}
+	} else {
+		for i := range prior {
+			prior[i] = 1 / float64(len(prior))
+		}
 	}
 	return prior
 }
@@ -185,14 +191,25 @@ func (g *Guide) Proposal(state []float64) (proposal []float64) {
 	neighbors := g.tw.Neighbors(g.tw.CurNode(state))
 	proposal_ := g.MLPGuide.Proposal(state)
 	proposal = make([]float64, g.tw.NActions())
-	Z := 1e-10
+	Z := 0.0
 	for _, neighbor := range neighbors {
 		proposal[neighbor] = proposal_[neighbor]
 		Z += proposal[neighbor]
 	}
+	fmt.Printf("node=%v neighbors=%v proposal_=%v proposal=%v Z=%v\n",
+		g.tw.CurNode(state),
+		neighbors,
+		proposal_,
+		proposal,
+		Z)
+	if Z == 0 {
+		return g.Prior(state)
+	}
+
 	for _, neighbor := range neighbors {
 		proposal[neighbor] /= Z
 	}
+	fmt.Println(proposal)
 	return proposal
 }
 
@@ -247,7 +264,7 @@ func main() {
 	//
 	// The evidence model e wraps the trace and the guide, smc
 	// writes to the trace, and e reads from it.
-	e := vsmc.NewMLPEvd(trace, guide.MLPGuide)
+	e := vsmc.NewMaskedMLPEvd(trace, guide.MLPGuide, tw.Mask)
 
 	opt := infer.Adam{Rate: RATE}
 
@@ -279,7 +296,7 @@ func main() {
 		} else {
 			Elogpy = gamma*Elogpy + (1-gamma)*logpy
 		}
-		if (iter+1)%min(100, NITER/10) == 0 {
+		if (iter+1)%min(100, max(NITER/10, 1)) == 0 {
 			er := evaluate(tw, guide, MPARTICLES, ins.Horizon,
 				filepath.Join(IMGPATH, name))
 			log.Printf(

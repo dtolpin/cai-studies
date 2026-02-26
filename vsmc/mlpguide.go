@@ -61,6 +61,10 @@ func (g *MLPGuide) Proposal(state []float64) (proposal []float64) {
 	logits := g.logits(state, xtz)
 
 	lMax := slices.Max(logits)
+	if math.IsInf(lMax, -1) {
+		return g.Prior(state)
+	}
+
 	proposal = make([]float64, g.Nz())
 	Z := 0.0
 	for ia := range logits {

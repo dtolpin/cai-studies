@@ -3,6 +3,7 @@ package vsmc
 import (
 	"bitbucket.org/dtolpin/gocai/simu"
 	"bitbucket.org/dtolpin/gocai/vsmc/trace"
+	"fmt"
 	"maps"
 	"math"
 	"math/rand"
@@ -37,6 +38,9 @@ func resample(ps []float64, indices []int) {
 func resampleU(ps []float64, indices []int, u float64) {
 	step := 1 / float64(len(ps))
 	for i, cum, n := -1, 0.0, 0; n != len(ps); {
+		if math.IsNaN(cum) {
+			panic("cum is nan")
+		}
 		if u < cum {
 			indices[n] = i
 			n++
@@ -209,6 +213,9 @@ func (smc *SMC[K]) Sweep(
 				plogws[ip] += reward
 				if proposed {
 					plogws[ip] += temp * (priorLogprob - logprob)
+					if math.IsNaN(plogws[ip]) {
+						panic(fmt.Sprintf("plogws is nan: priorLogprob=%v logprob=%v, %v, %v", priorLogprob, logprob, smc.guide.Prior(particles[ip]), smc.guide.Proposal(particles[ip])))
+					}
 				}
 				particles[ip] = state_
 				wait <- true

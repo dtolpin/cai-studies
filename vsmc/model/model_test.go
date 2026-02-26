@@ -13,6 +13,7 @@ func logpy(
 	logits [][][]float64,
 	proposed [][]bool,
 	actions [][]int,
+	priorLogprob [][]float64,
 	rewards [][]float64,
 	resampled []bool,
 ) float64 {
@@ -35,7 +36,7 @@ func logpy(
 			w[ip] *= math.Exp(rewards[is][ip])
 			if proposed[is][ip] {
 				D.SoftMax(logits[is][ip], p)
-				w[ip] *= (1 / float64(nActions)) / p[actions[is][ip]]
+				w[ip] *= math.Exp(priorLogprob[is][ip]) / p[actions[is][ip]]
 				qs[is] *= p[actions[is][ip]]
 			}
 		}
@@ -78,7 +79,7 @@ func TestLtE(t *testing.T) {
 			logits:       [][][]float64{{{0, 0, 0}}},
 			proposed:     [][]bool{{true}},
 			actions:      [][]int{{1}},
-			priorLogprob: [][]float64{{0}},
+			priorLogprob: [][]float64{{log1_3}},
 			rewards:      [][]float64{{0}},
 			resampled:    []bool{true},
 			temp:         1.0,
@@ -129,7 +130,8 @@ func TestLtE(t *testing.T) {
 				}
 			}
 			logpyExp := logpy(
-				c.logits, c.proposed, c.actions, c.rewards, c.resampled)
+				c.logits, c.proposed, c.actions,
+				c.priorLogprob, c.rewards, c.resampled)
 			logpyGot := (&LtE{
 				nil,
 				c.proposed,

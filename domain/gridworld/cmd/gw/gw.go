@@ -187,7 +187,7 @@ func evaluate(gw *gridworld.T, guide vsmc.Guide, fname string) float64 {
 			// Should be aprobs := guide.Probs(state), but this way is
 			// much faster
 			aprobs := probs[i][j]
-			action := guide.Sample(state, aprobs)
+			action := vsmc.Sample(aprobs)
 			state_ := gw.Step(state, action)
 			r += gw.Reward(state, action, state_)
 			state = state_

@@ -4,12 +4,14 @@ import (
 	. "bitbucket.org/dtolpin/gocai/vsmc/model/ad"
 	"bitbucket.org/dtolpin/gocai/vsmc/trace"
 	"bitbucket.org/dtolpin/infergo/ad"
+	"math"
 )
 
 // Evidence with MLPGuide
 type MLPEvd struct {
 	trace *trace.T
 	guide *MLPGuide
+	mask  func(state []float64) []float64
 
 	xtz      []float64 // needs initialization
 	θ, allxt []float64 // do not need initialization
@@ -23,15 +25,29 @@ func NewMLPEvd(trace *trace.T, guide *MLPGuide) *MLPEvd {
 	}
 }
 
-// The parameters are of thm.
+func NewMaskedMLPEvd(
+	trace *trace.T,
+	guide *MLPGuide,
+	mask func(state []float64) []float64,
+) (e *MLPEvd) {
+	e = NewMLPEvd(trace, guide)
+	e.mask = mask
+	return e
+}
+
 func (e *MLPEvd) Observe(θ []float64) float64 {
 	e.θ = θ
 	xt := e.xtz[:e.guide.Nx()+e.guide.Nt()]
 
 	var allogits []float64
-	for is := range e.trace.States {
-		for ip := range e.trace.States[is] {
-			logits := e.guide.logits(e.trace.States[is][ip], e.xtz)
+	for _, step := range e.trace.States {
+		for _, state := range step {
+			logits := e.guide.logits(state, e.xtz)
+			if e.mask != nil {
+				for ia, m := range e.mask(state) {
+					logits[ia] += math.Log(m)
+				}
+			}
 			allogits = append(allogits, logits...)
 			e.allxt = append(e.allxt, xt...)
 		}

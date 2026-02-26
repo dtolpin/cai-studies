@@ -54,9 +54,6 @@ func resampleU(ps []float64, indices []int, u float64) {
 type Guide interface {
 	// Probs returns probabilities of categorical proposal
 	Probs(state []float64) (probs []float64)
-	// Sample samples an action at the state, possibly
-	// masking certain actions
-	Sample(state []float64, probs []float64) (action int)
 }
 
 // Memoizer map keys
@@ -165,7 +162,7 @@ func (smc *SMC[K]) Sweep(
 					smc.NoDeterministicPolicy {
 					proposed = true
 					aprobs := smc.guide.Probs(state)
-					action = smc.guide.Sample(state, aprobs)
+					action = Sample(aprobs)
 					logprob = math.Log(aprobs[action])
 					pMem[ip][skey] = action
 				} else {

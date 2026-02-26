@@ -123,7 +123,7 @@ func evaluate(aa *advising.T, guide vsmc.Guide, mparticles, horizon int, fname s
 		r := 0.0
 		for range horizon {
 			aprobs := guide.Probs(state)
-			action := guide.Sample(state, aprobs)
+			action := vsmc.Sample(aprobs)
 			state_ := aa.Step(state, action)
 			r += aa.Reward(state, action, state_)
 			state = state_

@@ -196,12 +196,6 @@ func (g *Guide) Proposal(state []float64) (proposal []float64) {
 		proposal[neighbor] = proposal_[neighbor]
 		Z += proposal[neighbor]
 	}
-	fmt.Printf("node=%v neighbors=%v proposal_=%v proposal=%v Z=%v\n",
-		g.tw.CurNode(state),
-		neighbors,
-		proposal_,
-		proposal,
-		Z)
 	if Z == 0 {
 		return g.Prior(state)
 	}
@@ -209,7 +203,6 @@ func (g *Guide) Proposal(state []float64) (proposal []float64) {
 	for _, neighbor := range neighbors {
 		proposal[neighbor] /= Z
 	}
-	fmt.Println(proposal)
 	return proposal
 }
 

@@ -44,8 +44,17 @@ func (e *MLPEvd) Observe(θ []float64) float64 {
 		for _, state := range step {
 			logits := e.guide.logits(state, e.xtz)
 			if e.mask != nil {
+				mMax := 0.0
 				for ia, m := range e.mask(state) {
 					logits[ia] += math.Log(m)
+					if m > mMax {
+						mMax = m
+					}
+				}
+				if mMax == 0 {
+					for ia := range logits {
+						logits[ia] = 0.0
+					}
 				}
 			}
 			allogits = append(allogits, logits...)

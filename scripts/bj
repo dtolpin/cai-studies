@@ -27,4 +27,5 @@ for a in returns final-returns; do
 	else
 		jq -s '.' $DIR/bj-ff-$a-{?,??}.json > $DIR/bj-ff-$a-temp=$T.json
 	fi
+	rm $DIR/bj-$ins-$a-{?,??}.json
 done

@@ -33,5 +33,6 @@ for ins in $INS; do
         else
             jq -s '.' $DIR/aa-$ins-$a-{?,??}.json > $DIR/aa-$ins-$a-temp=$T.json
         fi
+		rm $DIR/aa-$ins-$a-{?,??}.json
 	done
 done

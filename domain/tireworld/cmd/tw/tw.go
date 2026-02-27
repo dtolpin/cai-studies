@@ -23,7 +23,7 @@ var (
 	NITER    = 50000
 	NPLATEAU = 0
 	NWARMUP  = 100
-	RATE     = 1e-5
+	RATE     = 1e-4
 	MINRATE  = 0.0 // default, depends on DECAY and NITER
 	DECAY    = 0.0 // default, depends on NITER
 	COSINELR = false
@@ -35,7 +35,7 @@ var (
 
 	TEMP      = 1.0
 	ANNEALING = 1.0
-	MINESS    = 0.2
+	MINESS    = 0.5
 	NODETPOL  = false
 	NOSHADYN  = false
 

@@ -4,8 +4,7 @@ INS=${INS:-"1 2 3 4 5 6 7 8 9 10"}
 DIR=${DIR:-.}
 NRUNS=${NRUNS:-25}
 NITER=${NITER:-50000}
-RATE=${RATE:-1E-5}
-NPARTICLES=${NPARTICLES:-10}
+RATE=${RATE:-3E-4}
 T=${T:-1}
 I0=${I0:-1}
 
@@ -14,9 +13,8 @@ while [ $i -le $NRUNS ] ; do
 	for ins in $INS; do
 		( ./tw -cosinelr \
 			-niter $NITER \
-            -rate $RATE \
-            -nparticles $NPARTICLES \
-            -temp $T \
+			-rate $RATE \
+			-temp $T \
 			-imgpath $DIR \
 			./domain/tireworld/instances/$ins.json 2>&1 \
 			| tee  $DIR/tw-$ins-$i.log
@@ -30,10 +28,11 @@ done
 
 for ins in $INS; do
 	for a in returns final-returns; do
-        if [ "$T" = 1 ]; then
-            jq -s '.' $DIR/tw-$ins-$a-{?,??}.json > $DIR/tw-$ins-$a.json
-        else
-            jq -s '.' $DIR/tw-$ins-$a-{?,??}.json > $DIR/tw-$ins-$a-temp=$T.json
-        fi
+		if [ "$T" = 1 ]; then
+			jq -s '.' $DIR/tw-$ins-$a-{?,??}.json > $DIR/tw-$ins-$a.json
+		else
+			jq -s '.' $DIR/tw-$ins-$a-{?,??}.json > $DIR/tw-$ins-$a-temp=$T.json
+		fi
+		rm $DIR/tw-$ins-$a-{?,??}.json
 	done
 done

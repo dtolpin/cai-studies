@@ -44,4 +44,5 @@ for ins in $INS; do
             jq -s '.' $DIR/gw-$ins-$a-{?,??}.json > $DIR/gw-$ins-$a-temp=$T.json
         fi
 	done
+	rm $DIR/gw-$ins-$a-{?,??}.json
 done

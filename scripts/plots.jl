@@ -608,16 +608,14 @@ end
 
 # ╔═╡ 89123b43-f2f7-4181-aaf7-3790fa1ed246
 let ps = []
-	INS=["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
+	INS=["1", "4", "7", "10"] # ["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
 	latex = ""
 	for ins in INS
-		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-temp=5.json")
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
+		vsmc5 = JSON.parsefile(DIR * "tw-$ins-final-returns-temp=5.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
 
-		vsmcvec = reduce(vcat, vsmc) |> vec
-		sacvec = reduce(vcat, sac) |> vec 
-
-		dls = [(vsmc, "VSMC"), (sac, "SAC")]
+		dls = [(vsmc, "VSMC"), (vsmc5, "VSMC (α=5)"), (sac, "SAC")]
 		outcomes_unique = ["flat", "timeout", "goal"]
 		n_algs = length(dls)
 		means_matrix = zeros(n_algs, length(outcomes_unique))
@@ -640,10 +638,12 @@ let ps = []
 
 		info = "ins $ins:\n"
 		info
-		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					  	mean(vsmcvec), std(mean.(vsmc) * 
+		info *= @sprintf("mean: vsmc: %.2f±%.2f vsmc(α=5): %.2f±%.2f sac: %.2f±%.2f\n",
+					  	mean(mean.(vsmc)), std(mean.(vsmc) * 
 							sqrt(length(vsmc[1]) / length(sac[1]))),
-					  	mean(sacvec), std(mean.(sac)))
+					  	mean(mean.(vsmc5)), std(mean.(vsmc5) * 
+							sqrt(length(vsmc5[1]) / length(sac[1]))),
+					  	mean(mean.(sac)), std(mean.(sac)))
 		@info info
 		@info "means:" means_matrix
 		@info "sds:" sds_matrix
@@ -667,6 +667,8 @@ let ps = []
 
 		latex *= @sprintf(" %2s & VSMC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
 						  ins, mean(mean.(vsmc)), std(mean.(vsmc)) *sqrt(length(vsmc[1]) / length(sac[1])), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
+		latex *= @sprintf("     & VSMC (\$\\alpha=5\$)& \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
+						  mean(mean.(vsmc5)), std(mean.(vsmc5)) *sqrt(length(vsmc5[1]) / length(sac[1])), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
 		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
 						   mean(mean.(sac)), std(mean.(sac)), means_matrix[2, 1], sds_matrix[2, 1], means_matrix[2, 2], sds_matrix[2, 2], means_matrix[2, 3], sds_matrix[2, 3])
 	end

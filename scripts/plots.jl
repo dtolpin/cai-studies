@@ -312,7 +312,7 @@ let ps = []
 						  mean(mean.([x[x .≥ quantile(x, 0.95)] for x in vsmc])),
 						  std(mean.([x[x .≥ quantile(x, 0.95)] for x in vsmc])) * 
 							sqrt(length(vsmc[1]) / length(sac[1])))
-		latex *= @sprintf("    & SAC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ \\\\\n",
+		latex *= @sprintf("    & SAC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ \\\\\n\\hline\n",
 						  mean(mean.(sac)), 
 						  std(mean.(sac)),
 						  mean([quantile(x, 0.05) for x in sac]), 
@@ -413,7 +413,7 @@ let ps = []
 		vsmc5 = JSON.parsefile(DIR * "tw-$ins-final-returns-temp=5.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
 
-		dls = [(vsmc5, "VSMC"), (sac, "VSMC (0.2⋅r)"), (vsmc, "SAC")]
+		dls = [(vsmc, "VSMC"), (vsmc5, "VSMC (0.2⋅r)"), (sac, "SAC")]
 		outcomes_unique = ["stuck", "goal"]
 		n_algs = length(dls)
 		means_matrix = zeros(n_algs, length(outcomes_unique))
@@ -466,32 +466,13 @@ let ps = []
 						means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2])
 		latex *= @sprintf(" %2s & VSMC(\$0.2\\cdot r\$)& \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ \\\\\n",
 						 ins, mean(mean.(vsmc5)), std(mean.(vsmc5)) *sqrt(length(vsmc5[1]) / length(sac[1])), means_matrix[2, 1], sds_matrix[2, 1], means_matrix[2, 2], sds_matrix[2, 2])
-		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ \\\\\n\n",
+		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ \\\\\n\\hline\n",
 						   mean(mean.(sac)), std(mean.(sac)), means_matrix[3, 1], sds_matrix[3, 1], means_matrix[3, 2], sds_matrix[3, 2])
 	end
 	@info latex
 	plot(ps...; layout=(length(INS) ÷ 2, 2), size=(350 * 2, 250 * length(INS) ÷ 2))
 end
 	
-
-# ╔═╡ cce9906e-b50f-4edc-aaa6-039c015e5ca5
-let
-	means_matrix = [0.53 0.47; 0.42 0.58; 0.42 0.58]
-	sds_matrix = [0.12 0.12; 0.02 0.02; 0.01 0.01]
-    groupedbar(["stuck", "goal"], means_matrix',
-					   ylim=(0, 1),
-		               yerror=sds_matrix',
-		               xlabel="outcome", 
-		               ylabel="probability",
-		               legend=:top,
-		               label=["VSMC" "VSMC (0.2 ⋅ r)" "SAC"], 
-					   ls=[:solid :dash  :dot],
-		               lw=1.5, alpha=0.9,
-		               bar_width=0.8,
-		               size=(350, 250), 
-		               left_margin=2Plots.mm, 
-		               bottom_margin=3Plots.mm)
-end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
@@ -1987,6 +1968,5 @@ version = "1.9.2+0"
 # ╠═ed904aa4-b07e-4c05-b7e8-0bc490de195d
 # ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
 # ╠═89123b43-f2f7-4181-aaf7-3790fa1ed246
-# ╠═cce9906e-b50f-4edc-aaa6-039c015e5ca5
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

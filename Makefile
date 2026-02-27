@@ -28,9 +28,7 @@ test: vsmc/model/ad/model.go
 vsmc/model/ad/model.go: vsmc/model/model.go
 	deriv vsmc/model
 
-suppl: suppl.zip
-
-suppl.zip:
+suppl:
 	-rm suppl.zip
 	zip -r suppl mppi/
 

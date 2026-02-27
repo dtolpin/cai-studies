@@ -1,7 +1,7 @@
 package main
 
 import (
-	"bitbucket.org/dtolpin/infergo/infer"
+	"example.com/infergo/infer"
 	"encoding/json"
 	"example.com/mppi/domain/gridworld"
 	"example.com/mppi/domain/gridworld/render"

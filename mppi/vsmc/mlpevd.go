@@ -1,7 +1,7 @@
 package vsmc
 
 import (
-	"bitbucket.org/dtolpin/infergo/ad"
+	"example.com/infergo/ad"
 	. "example.com/mppi/vsmc/model/ad"
 	"example.com/mppi/vsmc/trace"
 	"math"

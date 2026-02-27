@@ -3,9 +3,11 @@ module example.com/mppi
 go 1.25
 
 require (
-	bitbucket.org/dtolpin/infergo v1.2.4
+	example.com/infergo v1.2.4
 	gonum.org/v1/plot v0.16.0
 )
+
+replace example.com/infergo => ./third_party/infergo
 
 require (
 	codeberg.org/go-fonts/liberation v0.5.0 // indirect

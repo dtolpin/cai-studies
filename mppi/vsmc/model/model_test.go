@@ -1,7 +1,7 @@
 package model
 
 import (
-	. "bitbucket.org/dtolpin/infergo/dist"
+	. "example.com/infergo/dist"
 	"math"
 	"math/rand"
 	"testing"

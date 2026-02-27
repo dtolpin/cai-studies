@@ -8,12 +8,9 @@ TESTPACKAGES=simu \
     domain/blackjack
 PACKAGES=$(TESTPACKAGES) vsmc/model/ad
 
-.PHONY: fmt build test clean
+.PHONY: build test
 
 GO=go
-
-fmt:
-	go fmt ./...
 
 build: test
 	go build ./domain/blackjack/cmd/bj/
@@ -22,11 +19,5 @@ build: test
 	go build ./domain/gridworld/cmd/gw/
 	go build ./domain/gridworld/cmd/mergw/
 
-test: vsmc/model/ad/model.go 
+test:
 	for package in $(TESTPACKAGES); do $(GO) test ./$$package; done
-
-vsmc/model/ad/model.go: vsmc/model/model.go
-	deriv vsmc/model
-
-clean:
-	rm -f vsmc/model/ad/*.go

@@ -11,8 +11,8 @@
 Policy VSMC is in Go. 
 
 1. Install Go 1.25 or newer.
-2. Run `make`.
-3. For individual domain instances, execute 
+2. Run `make` to build the binaries in the current directory.
+3. After the build completes, for individual domain instances execute:
  * Grid world: `./gw domain/gridworld/instances/3.json` (or another instance).
  * Blackjack: `./bj`
  * Tireworld: `./tw domain/tireworld/instances/1.json` (or another instance).
@@ -42,4 +42,3 @@ Visualization notebook is in Julia.
 2. Install Pluto.jl in Julia.
 3. Put evaluation result files in `results/`.
 3. Open notebook `scripts/plots.jl`.
-

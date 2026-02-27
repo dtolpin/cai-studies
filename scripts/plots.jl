@@ -133,32 +133,6 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 	p
 end
 
-# ╔═╡ 8f8c79aa-7977-411e-89de-7ce19c785aea
-let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
-	vis = JSON.parsefile(DIR * "gw-3-returns-vis.json")
-	vsa = JSON.parsefile(DIR * "gw-3-returns-vsa.json")
-	
-	alpha=0.75
-	lw=2
-
-	p = plot(xlabel="return", ylabel="PDF",
-			 legend=:topleft, 	
-			 size=(600, 200),
-			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-	density!(p, vsmc, trim=true, 
-			 label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
-	density!(p, vis, trim=true, 
-			 label=permutedims([["VIS"]; fill("", length(vis)-1)]),
-			 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
-	density!(p, vsa, trim=true,
-			 label=permutedims([["VSA"]; fill("", length(vsa)-1)]),
-			 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
-	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-pdf.png")
-	savefig(p, DIR*"gw-3-vsmc-vis-vsa-returns-pdf.pdf")
-	p
-end
-
 # ╔═╡ 6bb87eb0-1106-4bf5-a5e7-66be29422dc2
 md"""
 ### Deterministic vs. mixture policies
@@ -187,32 +161,6 @@ let vsmc = JSON.parsefile(DIR * "gw-3-returns.json")
 				   label="mixture, T=0.25")
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-ccdf.png")
 	savefig(p, DIR*"gw-3-vsmc-ndp-returns-ccdf.pdf")
-	p
-end
-
-# ╔═╡ d12f07cb-5d1f-4caf-8ade-103780886896
-let vsmc = JSON.parsefile(DIR * "gw-3-returns.json") 
-	ndpa = JSON.parsefile(DIR * "gw-3-returns-ndp.json") 
-	ndpb = JSON.parsefile(DIR * "gw-3-returns-ndp-temp=0.25.json") 
-
-	alpha=0.75
-	lw=2
-	
-	p = plot(xlabel="return", ylabel="PDF",
-			 legend=:topleft, 	
-			 size=(600, 200),
-			  left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-	density!(p, vsmc, trim=true, 
-			 label=permutedims([["deterministic"]; fill("", length(vsmc)-1)]), 
-			 bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
-	density!(p, ndpa, trim=true, 
-			 label=permutedims([["mixture, T=1"]; fill("", length(ndpa)-1)]),
-			 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
-    density!(p, ndpb, trim=true, 
-			 label=permutedims([["mixture, T=0.25"]; fill("", length(ndpb)-1)]),
-			 bandwidth=0.5, lc=3, ls=:dot, alpha=alpha, lw=lw)
-	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.png")
-	savefig(p, DIR*"gw-3-vsmc-ndp-returns-pdf.pdf")
 	p
 end
 
@@ -314,61 +262,6 @@ let ps = []
 	plot(ps...; layout=(1, 2), size=(500, 250))
 end
 
-# ╔═╡ 17839601-c158-4df9-93d4-c2cbcce5e675
-let ps = []
-	for ins in ["3", "4"]
-		vsmc = JSON.parsefile(DIR * "gw-$ins-returns.json")
-		sac = JSON.parsefile(DIR * "gw-$ins-returns-sac.json")
-
-	vsmcvec = reduce(vcat, vsmc) |> vec
-		sacvec = reduce(vcat, sac) |> vec
-		
-		info = "ins $ins:\n"
-		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					  	mean(mean.(vsmc)), std(mean.(vsmc)),
-					  	mean(mean.(sac)), std(mean.(sac)))
-		info *= @sprintf("std: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					  	mean(std.(vsmc)), std(std.(vsmc)),
-					  	mean(std.(sac)), std(std.(sac)))
-		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f sac: %.2f\n", q,
-						   quantile(vsmcvec, q),
-						   quantile(sacvec, q))
-		end
-
-		q = 0.05
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≤ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≤ quantile(sacvec, q)]))
-		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f sac: %.2f\n",
-					   q,
-					   mean(vsmcvec[vsmcvec .≥ quantile(vsmcvec, q)]),
-					   mean(sacvec[sacvec .≥ quantile(sacvec, q)]))
-
-		@info info
-		
-		alpha=0.75
-		lw=2
-
-		p = plot(xlabel="return", ylabel="PDF",
-				 legend=:topleft, 	
-				 size=(250, 250), 
-				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-		density!(vsmc, trim=true, 
-				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				bandwidth=0.5, lc=1, alpha=alpha, lw=lw)
-		density!(p, sac, trim=true,
-				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=0.5, lc=2, ls=:dash, alpha=alpha, lw=lw)
-		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.png")
-		savefig(p, DIR*"gw-$ins-vsmc-sac-returns-pdf.pdf")
-		push!(ps, p)
-	end
-	plot(ps...; layout=(1, 3), size=(750, 250))
-end
-
 # ╔═╡ 6282c747-b8d5-4674-9acf-42c7ae0b552c
 md"""
 ## Academic Advising
@@ -377,6 +270,7 @@ md"""
 # ╔═╡ 26a2fba1-19aa-4515-9a4f-644614de2b58
 let ps = []
 	INS = ["1", "2", "3"]
+	latex = ""
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
 		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
@@ -400,72 +294,6 @@ let ps = []
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.png")
 		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-ccdf.pdf")
 		push!(ps, p)
-	end
-	plot(ps...; layout=(1, length(INS)), size=(250 * length(INS), 250))
-end
-
-# ╔═╡ 4b225a77-fdf0-422c-941a-57b1c17a2980
-let ps = []
-	INS=["1", "2", "3"]
-	latex = ""
-	for ins in INS
-		vsmc = JSON.parsefile(DIR * "aa-$ins-returns.json")
-		sac = JSON.parsefile(DIR * "aa-$ins-returns-sac.json")
-
-		vsmcvec = reduce(vcat, vsmc) |> vec
-		sacvec = reduce(vcat, sac) |> vec
-		info = "ins $ins:\n"
-		info
-		info *= @sprintf("mean: vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					  	mean(mean.(vsmc)), std(mean.(vsmc)),
-					  	mean(mean.(sac)), std(mean.(sac)))
-		for q in [0.000, 0.05, 0.95, 1]
-			info *= @sprintf("q=%.2f: vsmc: %.2f±%.2f sac: %.2f±%.2f\n", q,
-						      mean([quantile(x, q) for x in vsmc]), 
-							  std([quantile(x, q) for x in vsmc])* 
-						sqrt(length(vsmc[1]) / length(sac[1])) ,
-							  mean([quantile(x, q) for x in sac]), 
-							  std([quantile(x, q) for x in sac]))
-		end
-
-		q = 0.05
-		info *= @sprintf("mean(q≤%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					     q,
-						 mean(mean.([x[x .≤ quantile(x, q)] for x in vsmc])),
-						 std(mean.([x[x .≤ quantile(x, q)] for x in vsmc])) * 
-							sqrt(length(vsmc[1]) / length(sac[1])),
-						 mean(mean.([x[x .≤ quantile(x, q)] for x in sac])),
-						 std(mean.([x[x .≤ quantile(x, q)] for x in sac])))
-
-		q = 0.95
-		info *= @sprintf("mean(q≥%.2f): vsmc: %.2f±%.2f sac: %.2f±%.2f\n",
-					     q,
-						 mean(mean.([x[x .≥ quantile(x, q)] for x in vsmc])),
-						 std(mean.([x[x .≥ quantile(x, q)] for x in vsmc])) * 
-							sqrt(length(vsmc[1]) / length(sac[1])),
-						 mean(mean.([x[x .≥ quantile(x, q)] for x in sac])),
-						 std(mean.([x[x .≥ quantile(x, q)] for x in sac])))
-
-		@info info
-		
-		alpha=0.75
-		lw=2
-		bandwidth=7
-
-		p = plot(xlabel="return", ylabel="PDF",
-				 legend=:topleft, 	
-				 size=(250, 250), 
-				 xrotation=30,
-				 left_margin=2Plots.mm, bottom_margin=6Plots.mm)
-		density!(vsmc, trim=true, 
-				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				bandwidth=bandwidth, lc=1, alpha=alpha, lw=lw)
-		density!(p, sac, trim=true,
-				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 bandwidth=bandwidth, lc=2, ls=:dash, alpha=alpha, lw=lw)
-		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.png")
-		savefig(p, DIR*"aa-$ins-vsmc-sac-returns-pdf.pdf")
-		push!(ps, p)
 
 		latex *= @sprintf("  \\raisebox{-0.5\\normalbaselineskip}[0pt][0pt]{%2s} & VSMC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$\\\\\n",
 						  ins, 
@@ -484,7 +312,7 @@ let ps = []
 						  mean(mean.([x[x .≥ quantile(x, 0.95)] for x in vsmc])),
 						  std(mean.([x[x .≥ quantile(x, 0.95)] for x in vsmc])) * 
 							sqrt(length(vsmc[1]) / length(sac[1])))
-			latex *= @sprintf("    & SAC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ \\\\\n",
+		latex *= @sprintf("    & SAC & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ & \$%.1f \\pm %.1f\$ \\\\\n",
 						  mean(mean.(sac)), 
 						  std(mean.(sac)),
 						  mean([quantile(x, 0.05) for x in sac]), 
@@ -495,7 +323,7 @@ let ps = []
 						  std([quantile(x, 0.95) for x in sac]),
 						  mean(mean.([x[x .≥ quantile(x, 0.95)] for x in sac])),
 						 std(mean.([x[x .≥ quantile(x, 0.95)] for x in sac])))
-				
+
 	end
 	@info latex
 	plot(ps...; layout=(1, length(INS)), size=(250 * length(INS), 250))
@@ -576,59 +404,27 @@ md"""
 ## Triangle Tireworld
 """
 
-# ╔═╡ 958c3ddc-36b7-4a0c-b601-17c33a947693
-let ps = []
-	INS=["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
-	for ins in INS
-		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
-		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
-		
-		lw=3
-		
-		x = vcat(reduce(vcat, vsmc),
-				reduce(vcat, sac))
-
-		p = plot(xlabel="return", ylabel="CCDF",
-				 legend=:bottomleft, 	
-				 size=(600, 200), 
-				 left_margin=2Plots.mm, bottom_margin=3Plots.mm)
-		ccdf_quantile!(p, x, vsmc,
-				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
-				 lc=1, lw=lw)
-		ccdf_quantile!(p, x, sac,
-				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=2, lw=lw, ls=:dash)
-				
-		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-ccdf.png")
-		savefig(p, DIR*"tw-$ins-vsmc-sac-returns-ccdf.pdf")
-		push!(ps, p)
-	end
-	plot(ps...; layout=(length(INS), 1), size=(600, 200 * length(INS)))
-end
-
 # ╔═╡ 89123b43-f2f7-4181-aaf7-3790fa1ed246
 let ps = []
-	INS=["1", "4", "7", "10"] # ["1", "2" , "3", "4", "5", "6", "7", "8", "9", "10"]
+	INS=["1", "4", "7", "10"]
 	latex = ""
 	for ins in INS
 		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
 		vsmc5 = JSON.parsefile(DIR * "tw-$ins-final-returns-temp=5.json")
 		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
 
-		dls = [(vsmc, "VSMC"), (vsmc5, "VSMC (α=5)"), (sac, "SAC")]
-		outcomes_unique = ["flat", "timeout", "goal"]
+		dls = [(vsmc5, "VSMC"), (sac, "VSMC (0.2⋅r)"), (vsmc, "SAC")]
+		outcomes_unique = ["stuck", "goal"]
 		n_algs = length(dls)
 		means_matrix = zeros(n_algs, length(outcomes_unique))
 		sds_matrix = zeros(n_algs, length(outcomes_unique))
 		
 		for (j, (data, label)) in enumerate(dls)
 		    for (i, outcome) in enumerate(outcomes_unique)
-				if outcome == "flat"
-					probs = [mean(x .<= -6) for x in data]
+				if outcome == "stuck"
+					probs = [mean(x .<= -10) for x in data]
 				elseif outcome == "goal"
-					probs = [mean(x .>= 6) for x in data]
-				else
-					probs = [mean(x .>= -6 .&& x .<= 6) for x in data]
+					probs = [mean(x .> -10) for x in data]
 				end
 		        means_matrix[j, i] = mean(probs)
 		        sds_matrix[j, i] = std(probs) * 
@@ -665,17 +461,37 @@ let ps = []
 		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.png")
 		savefig(p, DIR*"tw-$ins-vsmc-sac-outcomes.pdf")
 
-		latex *= @sprintf(" %2s & VSMC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
-						  ins, mean(mean.(vsmc)), std(mean.(vsmc)) *sqrt(length(vsmc[1]) / length(sac[1])), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
-		latex *= @sprintf("     & VSMC (\$\\alpha=5\$)& \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
-						  mean(mean.(vsmc5)), std(mean.(vsmc5)) *sqrt(length(vsmc5[1]) / length(sac[1])), means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2], means_matrix[1, 3], sds_matrix[1, 3])
-		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\n",
-						   mean(mean.(sac)), std(mean.(sac)), means_matrix[2, 1], sds_matrix[2, 1], means_matrix[2, 2], sds_matrix[2, 2], means_matrix[2, 3], sds_matrix[2, 3])
+		latex *= @sprintf("    & VSMC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$\\\\\n",
+						mean(mean.(vsmc)), std(mean.(vsmc)) *sqrt(length(vsmc[1]) / length(sac[1])), 
+						means_matrix[1, 1], sds_matrix[1, 1], means_matrix[1, 2], sds_matrix[1, 2])
+		latex *= @sprintf(" %2s & VSMC(\$0.2\\cdot r\$)& \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ \\\\\n",
+						 ins, mean(mean.(vsmc5)), std(mean.(vsmc5)) *sqrt(length(vsmc5[1]) / length(sac[1])), means_matrix[2, 1], sds_matrix[2, 1], means_matrix[2, 2], sds_matrix[2, 2])
+		latex *= @sprintf("    & SAC & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ & \$%.2f \\pm %.2f\$ \\\\\n\n",
+						   mean(mean.(sac)), std(mean.(sac)), means_matrix[3, 1], sds_matrix[3, 1], means_matrix[3, 2], sds_matrix[3, 2])
 	end
 	@info latex
 	plot(ps...; layout=(length(INS) ÷ 2, 2), size=(350 * 2, 250 * length(INS) ÷ 2))
 end
 	
+
+# ╔═╡ cce9906e-b50f-4edc-aaa6-039c015e5ca5
+let
+	means_matrix = [0.53 0.47; 0.42 0.58; 0.42 0.58]
+	sds_matrix = [0.12 0.12; 0.02 0.02; 0.01 0.01]
+    groupedbar(["stuck", "goal"], means_matrix',
+					   ylim=(0, 1),
+		               yerror=sds_matrix',
+		               xlabel="outcome", 
+		               ylabel="probability",
+		               legend=:top,
+		               label=["VSMC" "VSMC (0.2 ⋅ r)" "SAC"], 
+					   ls=[:solid :dash  :dot],
+		               lw=1.5, alpha=0.9,
+		               bar_width=0.8,
+		               size=(350, 250), 
+		               left_margin=2Plots.mm, 
+		               bottom_margin=3Plots.mm)
+end
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
@@ -2159,22 +1975,18 @@ version = "1.9.2+0"
 # ╠═11bed5ec-cf80-4dc6-a1f1-689f62c2c5f6
 # ╟─1a13e17d-ec92-48e7-8bfa-22b0b51c37ce
 # ╠═152054d2-7c1f-4f3a-8998-78993828d369
-# ╠═8f8c79aa-7977-411e-89de-7ce19c785aea
 # ╟─6bb87eb0-1106-4bf5-a5e7-66be29422dc2
 # ╠═5ab726dc-69a7-42ae-943d-481e7f113f44
-# ╠═d12f07cb-5d1f-4caf-8ade-103780886896
 # ╟─48c1c26a-0f0b-47ea-91b7-82cd9deaee33
 # ╠═b606cb89-7741-443c-b6cf-e1cd9914754c
 # ╟─570b8ac1-3c68-4dca-acf4-8c20d136e698
 # ╠═c1055046-c34b-47e2-944c-39226210de75
-# ╠═17839601-c158-4df9-93d4-c2cbcce5e675
 # ╟─6282c747-b8d5-4674-9acf-42c7ae0b552c
 # ╠═26a2fba1-19aa-4515-9a4f-644614de2b58
-# ╠═4b225a77-fdf0-422c-941a-57b1c17a2980
 # ╟─f9125018-3aa5-43a5-bb22-a682661fb441
 # ╠═ed904aa4-b07e-4c05-b7e8-0bc490de195d
 # ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
-# ╠═958c3ddc-36b7-4a0c-b601-17c33a947693
 # ╠═89123b43-f2f7-4181-aaf7-3790fa1ed246
+# ╠═cce9906e-b50f-4edc-aaa6-039c015e5ca5
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

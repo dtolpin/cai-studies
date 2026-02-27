@@ -1,0 +1,7 @@
+{
+	"COURSES":["CS1","CS2","CS3","CS4"],
+    "PREREQUISITES":{"1":[0]},
+    "PROGRAM_REQUIREMENTS":[1,2,3],
+	"max-nondef-actions":1,
+	"horizon": 8
+}

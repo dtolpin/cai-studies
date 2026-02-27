@@ -1,0 +1,1 @@
+{"COURSES":["CS11","CS12","CS21","CS22","CS31","CS32","CS41","CS42","CS51","CS52"],"PREREQUISITES":{"0":[2,4,5,6,7],"1":[2,3,8],"2":[3,4],"3":[5,6,9],"4":[7,9],"6":[8]},"PROGRAM_REQUIREMENTS":[2,3,6],"max-nondef-actions":1,"horizon":40}

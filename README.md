@@ -1,4 +1,45 @@
-# Control as inference: studies
+# MDP planning as policy inference: studies
 
-An attempt to infer the posterior distribution of policies
-with variational SMC.
+* algorithm - `vsmc/`
+* domains - `domain/`
+* baselines - `baselines/`
+* experiment scripts - `scripts/`
+* Plots and tables - `scripts/plots.jl` (Julia Pluto.jl notebook)
+
+## Installation and execution
+
+Policy VSMC is in Go. 
+
+1. Install Go 1.25 or newer.
+2. Run `make`.
+3. For individual domain instances, execute 
+ * Grid world: `./gw domain/gridworld/instances/3.json` (or another instance).
+ * Blackjack: `./bj`
+ * Tireworld: `./tw domain/tireworld/instances/1.json` (or another instance).
+ * Academic Advising: `./aa domain/advising/1.json` (or another instance).
+4. For full experiments:
+  * `scripts/gw` --- Gridworld
+  * `scripts/gw-no-deterministic-policy`, `scripts/gw-no-shared-dynamics` --- Gridworld ablation studies
+  * `scripts/bj` --- Blackjack
+  * `scripts/tw` --- Tireworld
+  * `scripts/aa` --- Academic Advising
+
+Baselines are in Python, based on CleanRL SAC code, adapted to discrete domains.
+
+1. Install Python 3.11 or newer.
+2. Run `pip install -r baselines/requirements.txt`.
+3. Scripts for baselines:
+  * `scripts/gw-sac` --- Gridworld.
+  * `scripts/bj-sac` --- Blackjack.
+  * `scripts/tw-sac` --- Tireworld.
+  * `scripts/aa-sac` --- Academic Advising.
+
+## Visualization
+
+Visualization notebook is in Julia. 
+
+1. Install Julia.
+2. Install Pluto.jl in Julia.
+3. Put evaluation result files in `results/`.
+3. Open notebook `scripts/plots.jl`.
+

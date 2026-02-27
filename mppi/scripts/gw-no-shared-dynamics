@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+DIR=${DIR:-.}
+NRUNS=${NRUNS:-25}
+NITER=${NITER:-50000}
+INS=${INS:-5}
+I0=${I0:-1}
+
+i=$I0
+while [ $i -le $NRUNS ] ; do
+	for nsd in false true; do
+        ./gw -no-shared-dynamics=$nsd \
+			-temp 0.25 -psucc 0.5 -nsteps 15 \
+			-rate 3e-5 -minrate 1e-6 \
+            -cosinelr \
+            -niter $NITER \
+			-imgpath $DIR \
+			./domain/gridworld/instances/$INS.json 2>&1 \
+			| tee  $DIR/gw-$INS-nsd=$nsd-$i.log
+		for a in visits final-visits returns final-returns; do
+			mv $DIR/$INS-$a.png $DIR/gw-$INS-$a-nsd=$nsd-$i.png
+		done
+		for a in returns final-returns; do
+			mv $DIR/$INS-$a.json $DIR/gw-$INS-$a-nsd=$nsd-$i.json
+		done
+	done
+	i=$((i + 1))
+done
+
+for nsd in false true; do
+    for a in visits final-visits; do
+        ./mergw -o $DIR/gw-$INS-$a-nsd=$nsd.png $DIR/gw-$INS-$a-nsd=$nsd-*.png
+    done
+    for a in returns final-returns; do
+        jq -s '.' $DIR/gw-$INS-$a-nsd=$nsd-*.json > $DIR/gw-$INS-$a-nsd=$nsd.json
+    done
+done
+
+for x in $DIR/*-nsd=true.*; do
+    mv $x `echo $x|sed 's/-nsd=true/-nsd/'`
+done
+for x in $DIR/*-nsd=false.*; do
+    mv $x `echo $x|sed 's/-nsd=false//'`
+done

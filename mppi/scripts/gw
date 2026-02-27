@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+
+INS=${INS:-"2 3 4"}
+DIR=${DIR:-.}
+NRUNS=${NRUNS:-25}
+NITER=${NITER:-50000}
+RATE=${RATE:-2e-5}
+T=${T:-1}
+I0=${I0:-1}
+
+i=$I0
+while [ $i -le $NRUNS ] ; do
+	for ins in $INS; do
+		( ./gw -cosinelr \
+			-niter $NITER \
+            -rate $RATE \
+            -temp $T \
+			-imgpath $DIR \
+			./domain/gridworld/instances/$ins.json 2>&1 \
+			| tee  $DIR/gw-$ins-$i.log
+		for a in visits final-visits returns final-returns; do
+			mv $DIR/$ins-$a.png $DIR/gw-$ins-$a-$i.png
+		done
+		for a in returns final-returns; do
+			mv $DIR/$ins-$a.json $DIR/gw-$ins-$a-$i.json
+		done ) &
+	done
+	wait
+	i=$((i + 1))
+done
+
+for ins in $INS; do
+	for a in visits final-visits; do
+        if [ "$T" = 1 ]; then 
+            ./mergw -o $DIR/gw-$ins-$a.png $DIR/gw-$ins-$a-*.png
+        else
+            ./mergw -o $DIR/gw-$ins-$a-temp=$T.png $DIR/gw-$ins-$a-{?,??}.png
+        fi
+	done
+	for a in returns final-returns; do
+        if [ "$T" = 1 ]; then
+            jq -s '.' $DIR/gw-$ins-$a-{?,??}.json > $DIR/gw-$ins-$a.json
+        else
+            jq -s '.' $DIR/gw-$ins-$a-{?,??}.json > $DIR/gw-$ins-$a-temp=$T.json
+        fi
+	done
+	rm $DIR/gw-$ins-$a-{?,??}.json
+done

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+INS=${INS:-"1 2 3"}
+DIR=${DIR:-.}
+NRUNS=${NRUNS:-25}
+NITER=${NITER:-50000}
+RATE=${RATE:-3e-4}
+T=${T:-1}
+I0=${I0:-1}
+
+i=$I0
+while [ $i -le $NRUNS ] ; do
+	for ins in $INS; do
+		( ./aa -cosinelr \
+			-niter $NITER \
+            -rate $RATE \
+            -temp $T \
+			-imgpath $DIR \
+			./domain/advising/instances/$ins.json 2>&1 \
+			| tee  $DIR/aa-$ins-$i.log
+		for a in returns final-returns; do
+			mv $DIR/$ins-$a.json $DIR/aa-$ins-$a-$i.json
+		done ) &
+	done
+	wait
+	i=$((i + 1))
+done
+
+for ins in $INS; do
+	for a in returns final-returns; do
+        if [ "$T" = 1 ]; then
+            jq -s '.' $DIR/aa-$ins-$a-{?,??}.json > $DIR/aa-$ins-$a.json
+        else
+            jq -s '.' $DIR/aa-$ins-$a-{?,??}.json > $DIR/aa-$ins-$a-temp=$T.json
+        fi
+		rm $DIR/aa-$ins-$a-{?,??}.json
+	done
+done

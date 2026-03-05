@@ -1,0 +1,12 @@
+W0305 15:45:47.317316  831021 cpp_gen_intrinsics.cc:74] Empty bitcode string provided for eigen. Optimizations relying on this IR will be disabled.
+iter=00000 expected_return=-5.293100 mean_log_z_hat_last_100=nan policy_l1_mean=0.0000 policy_l1_max=0.0000 policy_entropy_mean=1.3863
+iter=00100 expected_return=-5.288100 mean_log_z_hat_last_100=-1.818850 policy_l1_mean=0.0030 policy_l1_max=0.0085 policy_entropy_mean=1.3862
+iter=00200 expected_return=-5.304900 mean_log_z_hat_last_100=-1.805592 policy_l1_mean=0.0048 policy_l1_max=0.0135 policy_entropy_mean=1.3862
+iter=00300 expected_return=-5.253900 mean_log_z_hat_last_100=-1.855826 policy_l1_mean=0.0065 policy_l1_max=0.0183 policy_entropy_mean=1.3861
+iter=00400 expected_return=-4.941000 mean_log_z_hat_last_100=-1.868537 policy_l1_mean=0.0075 policy_l1_max=0.0212 policy_entropy_mean=1.3861
+iter=00500 expected_return=-5.102600 mean_log_z_hat_last_100=-1.712617 policy_l1_mean=0.0077 policy_l1_max=0.0224 policy_entropy_mean=1.3861
+iter=00600 expected_return=-4.945400 mean_log_z_hat_last_100=-2.020982 policy_l1_mean=0.0083 policy_l1_max=0.0245 policy_entropy_mean=1.3860
+iter=00700 expected_return=-5.153100 mean_log_z_hat_last_100=-1.691979 policy_l1_mean=0.0085 policy_l1_max=0.0252 policy_entropy_mean=1.3860
+iter=00800 expected_return=-4.917800 mean_log_z_hat_last_100=-1.404011 policy_l1_mean=0.0085 policy_l1_max=0.0254 policy_entropy_mean=1.3860
+iter=00900 expected_return=-5.118800 mean_log_z_hat_last_100=-1.631738 policy_l1_mean=0.0089 policy_l1_max=0.0268 policy_entropy_mean=1.3859
+iter=01000 expected_return=-5.309900 mean_log_z_hat_last_100=-1.566207 policy_l1_mean=0.0090 policy_l1_max=0.0273 policy_entropy_mean=1.3859

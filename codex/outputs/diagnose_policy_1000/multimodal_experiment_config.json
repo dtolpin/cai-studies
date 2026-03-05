@@ -1,0 +1,10 @@
+{
+  "seed": 1781680284,
+  "iterations": 1000,
+  "eval_every": 100,
+  "eval_rollouts": 1000,
+  "num_particles": 10,
+  "learning_rate": 0.0001,
+  "mean_log_window": 100,
+  "warmup_iters": 1000
+}

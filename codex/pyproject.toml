@@ -1,0 +1,22 @@
+[tool.poetry]
+name = "mppi"
+version = "0.1.0"
+description = "MDP planning as policy inference with JAX (Gridworld case studies)."
+authors = ["dvd"]
+readme = "README.md"
+packages = [{ include = "mppi" }]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.14"
+jax = "^0.9.1"
+jaxlib = "^0.9.1"
+numpy = "^2.4.2"
+matplotlib = "^3.10.8"
+
+[tool.poetry.scripts]
+run-gridworld-case-studies = "mppi.case_studies_cli:main"
+run-multimodal-logged = "mppi.multimodal_logged_run:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

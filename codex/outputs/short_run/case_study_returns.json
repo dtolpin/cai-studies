@@ -1,0 +1,26 @@
+{
+  "flat": {
+    "initial_expected_return": 1.09375,
+    "obtained_policy_expected_return": 1.42578125,
+    "improvement": 0.33203125,
+    "learning_rate": 0.0001,
+    "num_particles": 10,
+    "iterations": 100
+  },
+  "unimodal": {
+    "initial_expected_return": -4.671875,
+    "obtained_policy_expected_return": -4.2734375,
+    "improvement": 0.3984375,
+    "learning_rate": 0.0001,
+    "num_particles": 10,
+    "iterations": 100
+  },
+  "multimodal": {
+    "initial_expected_return": -3.74609375,
+    "obtained_policy_expected_return": -3.36328125,
+    "improvement": 0.3828125,
+    "learning_rate": 0.0001,
+    "num_particles": 10,
+    "iterations": 100
+  }
+}

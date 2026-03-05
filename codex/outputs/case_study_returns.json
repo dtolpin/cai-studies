@@ -1,0 +1,17 @@
+{
+  "flat": {
+    "initial_expected_return": 1.09375,
+    "obtained_policy_expected_return": 2.12890625,
+    "improvement": 1.03515625
+  },
+  "unimodal": {
+    "initial_expected_return": -8.1796875,
+    "obtained_policy_expected_return": -1.2890625,
+    "improvement": 6.890625
+  },
+  "multimodal": {
+    "initial_expected_return": -3.74609375,
+    "obtained_policy_expected_return": 0.41796875,
+    "improvement": 4.1640625
+  }
+}

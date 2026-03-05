@@ -1,0 +1,7 @@
+W0305 15:52:59.100619  835932 cpp_gen_intrinsics.cc:74] Empty bitcode string provided for eigen. Optimizations relying on this IR will be disabled.
+iter=00000 expected_return=-5.293100 mean_log_z_hat_last_100=nan policy_l1_mean=0.0000 policy_l1_max=0.0000 policy_entropy_mean=1.3863
+iter=00100 expected_return=-5.151100 mean_log_z_hat_last_100=-1.852769 policy_l1_mean=0.0343 policy_l1_max=0.0949 policy_entropy_mean=1.3831
+iter=00200 expected_return=-4.713800 mean_log_z_hat_last_100=-1.526210 policy_l1_mean=0.0532 policy_l1_max=0.1304 policy_entropy_mean=1.3802
+iter=00300 expected_return=-4.860100 mean_log_z_hat_last_100=-1.654291 policy_l1_mean=0.0525 policy_l1_max=0.1315 policy_entropy_mean=1.3800
+iter=00400 expected_return=-4.761100 mean_log_z_hat_last_100=-1.809131 policy_l1_mean=0.0573 policy_l1_max=0.1457 policy_entropy_mean=1.3787
+iter=00500 expected_return=-4.589900 mean_log_z_hat_last_100=-1.512678 policy_l1_mean=0.0615 policy_l1_max=0.1581 policy_entropy_mean=1.3775

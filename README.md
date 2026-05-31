@@ -34,6 +34,22 @@ Baselines are in Python, based on CleanRL SAC code, adapted to discrete domains.
   * `scripts/tw-sac` --- Tireworld.
   * `scripts/aa-sac` --- Academic Advising.
 
+## Python Translation (Poetry)
+
+The repository now includes a Python package that:
+1. Packages baseline code under `src/gocai_baselines`.
+2. Ports core Go modules under `src/gocai` (SMC, trace/model reduction, and domain simulators).
+
+Setup:
+1. Install Poetry.
+2. Run `poetry install`.
+
+Examples:
+* `poetry run gocai-sac --env-id GridWorld-3-v0`
+* `poetry run gocai-eval-sac --model-path runs/.../sac.cleanrl_model`
+* `poetry run gocai-savegw instance.json`
+* `poetry run gocai-gw domain/gridworld/instances/3.json --niter 400 --nparticles 32 --mparticles 1000`
+
 ## Visualization
 
 Visualization notebook is in Julia. 
@@ -42,4 +58,3 @@ Visualization notebook is in Julia.
 2. Install Pluto.jl in Julia.
 3. Put evaluation result files in `results/`.
 3. Open notebook `scripts/plots.jl`.
-

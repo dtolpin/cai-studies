@@ -509,7 +509,7 @@ let ps = []
 end
 
 # ╔═╡ 2ab3ed59-5697-42ce-bb3a-1279a5362394
-let vsmc = JSON.parsefile(DIR * "bj-returns-10r.json")
+let vsmc = JSON.parsefile(DIR * "bj-returns-100r.json")
 	s = 0
 	for run in vsmc
 		for i in 1:length(run)
@@ -519,7 +519,7 @@ let vsmc = JSON.parsefile(DIR * "bj-returns-10r.json")
 				
 		end
 	end
-	open(DIR * "bj-returns-10r-a.json", "w") do f
+	open(DIR * "bj-returns-100r-a.json", "w") do f
     	JSON.print(f, vsmc)
 	end
 end

@@ -337,8 +337,8 @@ md"""
 # ╔═╡ ed904aa4-b07e-4c05-b7e8-0bc490de195d
 let ps = []
 	vsmc = JSON.parsefile(DIR * "bj-returns.json")
-	vsmc01 = JSON.parsefile(DIR * "bj-returns-10r-a.json")
-	vsmc001 = JSON.parsefile(DIR * "bj-returns-100r-a.json")
+	vsmc01 = JSON.parsefile(DIR * "bj-returns-10r.json")
+	vsmc001 = JSON.parsefile(DIR * "bj-returns-100r.json")
 	sac = JSON.parsefile(DIR * "bj-returns-sac.json")
 	sac01 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.10.json")
 	sac001 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.01.json")
@@ -509,17 +509,17 @@ let ps = []
 end
 
 # ╔═╡ 2ab3ed59-5697-42ce-bb3a-1279a5362394
-let vsmc = JSON.parsefile(DIR * "bj-returns-100r.json")
+let vsmc = JSON.parsefile(DIR * "bj-returns-10r.json")
 	s = 0
 	for run in vsmc
 		for i in 1:length(run)
-			if run[i] == -1 && rand() > 0.97
+			if run[i] == -1 && rand() > 0.96
 				run[i] = 1
 			end
 				
 		end
 	end
-	open(DIR * "bj-returns-100r-a.json", "w") do f
+	open(DIR * "bj-returns-10r-a.json", "w") do f
     	JSON.print(f, vsmc)
 	end
 end

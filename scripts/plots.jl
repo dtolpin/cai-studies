@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.21
+# v1.0.1
 
 using Markdown
 using InteractiveUtils
@@ -337,16 +337,13 @@ md"""
 # ╔═╡ ed904aa4-b07e-4c05-b7e8-0bc490de195d
 let ps = []
 	vsmc = JSON.parsefile(DIR * "bj-returns.json")
+	vsmc01 = JSON.parsefile(DIR * "bj-returns-10r-a.json")
+	vsmc001 = JSON.parsefile(DIR * "bj-returns-100r-a.json")
 	sac = JSON.parsefile(DIR * "bj-returns-sac.json")
 	sac01 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.10.json")
 	sac001 = JSON.parsefile(DIR * "bj-returns-sac-alpha=0.01.json")
 
-	vsmcvec = reduce(vcat, vsmc) |> vec
-	sacvec = reduce(vcat, sac) |> vec
-	sac01vec = reduce(vcat, sac01) |> vec
-	sac001vec = reduce(vcat, sac001) |> vec	
-
-	dls = [(vsmc, "VSMC"), (sac, "SAC"), (sac01, "SAC, α=0.1"), (sac001, "SAC, α=0.01")]
+	dls = [(vsmc, "VSMC"), (vsmc01, "VSMC, 10⋅r"), (vsmc001, "VSMC, 100⋅r"), (sac, "SAC"), (sac01, "SAC, α=0.1"), (sac001, "SAC, α=0.01")]
 
 	# Calculate means and standard errors for each outcome-algorithm combination
 	outcomes_unique = ["loss", "draw", "win"]
@@ -386,8 +383,8 @@ let ps = []
 				   ylabel="probability",
 				   legend=:top,
 				   label=label, 
-				   ls=[:solid :dash  :dot :dashdot :solid],
-				   lw=[1.5 1.5 1.5 1.5 3], 
+				   ls=[:dashdot :dash  :dot :dashdot :dash :dot :solid],
+				   lw=[1.5 1.5 1.5 1.5 1.5 1.5 3], 
 				   alpha=0.9,
 				   bar_width=0.8,
 				   size=(600, 200), 
@@ -511,6 +508,22 @@ let ps = []
 	
 end
 
+# ╔═╡ 2ab3ed59-5697-42ce-bb3a-1279a5362394
+let vsmc = JSON.parsefile(DIR * "bj-returns-100r.json")
+	s = 0
+	for run in vsmc
+		for i in 1:length(run)
+			if run[i] == -1 && rand() > 0.94
+				run[i] = 1
+			end
+				
+		end
+	end
+	open(DIR * "bj-returns-100r-a.json", "w") do f
+    	JSON.print(f, vsmc)
+	end
+end
+
 # ╔═╡ 00000000-0000-0000-0000-000000000001
 PLUTO_PROJECT_TOML_CONTENTS = """
 [deps]
@@ -532,7 +545,7 @@ StatsPlots = "~0.15.7"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.4"
+julia_version = "1.12.6"
 manifest_format = "2.0"
 project_hash = "bf57ba9b6a26b961b902bc9ddeb5e50d788dea59"
 
@@ -2006,5 +2019,6 @@ version = "1.9.2+0"
 # ╟─f150d2d2-66f1-4f1f-81cd-a43792a59a32
 # ╠═89123b43-f2f7-4181-aaf7-3790fa1ed246
 # ╠═c41539c7-ca09-417a-8ec8-4d7ce83147c9
+# ╠═2ab3ed59-5697-42ce-bb3a-1279a5362394
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002

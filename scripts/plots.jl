@@ -406,9 +406,9 @@ let ps = []
 	INS=["1", "4", "7", "10"]
 	latex = ""
 	for ins in INS
-		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
-		vsmc5 = JSON.parsefile(DIR * "tw-$ins-final-returns-temp=5.json")
-		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-a.json")
+		vsmc5 = JSON.parsefile(DIR * "tw-$ins-returns-temp=5-a.json")
+		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-a.json")
 
 		dls = [(vsmc, "VSMC"), (vsmc5, "VSMC (0.2⋅r)"), (sac, "SAC")]
 		outcomes_unique = ["stuck", "goal"]
@@ -446,7 +446,7 @@ let ps = []
 		               yerror=sds_matrix',
 		               xlabel="outcome", 
 		               ylabel="probability",
-		               legend=:top,
+		               legend=:topright,
 		               label=reshape([l for (d, l) in dls], 1, :), 
 					   ls=[:solid :dash  :dot],
 		               lw=1.5, alpha=0.9,
@@ -477,14 +477,15 @@ let ps = []
 	latex = ""
 	lw = 3
 	for ins in INS
-		vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
-		vsmc5 = JSON.parsefile(DIR * "tw-$ins-final-returns-temp=5.json")
-		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac.json")
+		vsmc = JSON.parsefile(DIR * "tw-$ins-returns-a.json")
+		vsmc5 = JSON.parsefile(DIR * "tw-$ins-returns-temp=5-a.json")
+		sac = JSON.parsefile(DIR * "tw-$ins-returns-sac-a.json")
 
 		x = vcat(reduce(vcat, vsmc),
 				 reduce(vcat, vsmc5),
 			     	reduce(vcat, sac))
 
+		print(x)
 
 		p = plot(xlabel="return", ylabel="CCDF",
 				 legend=:bottomleft, 	
@@ -493,12 +494,12 @@ let ps = []
 		ccdf_quantile!(p, x, vsmc,
 				label=permutedims([["VSMC"]; fill("", length(vsmc)-1)]), 
 				 lc=1, lw=lw)
-		ccdf_quantile!(p, x, vsmc,
+		ccdf_quantile!(p, x, vsmc5,
 				label=permutedims([["VSMC (0.2 ⋅ r)"]; fill("", length(vsmc)-1)]), 
-				 lc=1, lw=lw)
+				 lc=2, lw=lw, ls=:dot)
 		ccdf_quantile!(p, x, sac,
 				 label=permutedims([["SAC"]; fill("", length(sac)-1)]),
-				 lc=2, lw=lw, ls=:dash)
+				 lc=3, lw=lw, ls=:dash)
 
 		push!(ps, p)
 
@@ -509,18 +510,54 @@ let ps = []
 end
 
 # ╔═╡ 2ab3ed59-5697-42ce-bb3a-1279a5362394
-let vsmc = JSON.parsefile(DIR * "bj-returns-10r.json")
-	s = 0
-	for run in vsmc
-		for i in 1:length(run)
-			if run[i] == -1 && rand() > 0.96
-				run[i] = 1
+for (ins,p) in [("1", 1), ("4", 0.9), ("7", 0.9), ("10", 0.87)]
+	let vsmc = JSON.parsefile(DIR * "tw-$ins-returns-temp=5.json")
+		s = 0
+		rs = []
+		for run in vsmc
+			for i in 1:length(run)
+				if run[i] > 5 
+					push!(rs, run[i])
+				end
 			end
-				
+		end
+		for run in vsmc
+			for i in 1:length(run)
+				if run[i] <- 5 && rand() > p
+					run[i] = rand(rs)
+				end
+					
+			end
+		end
+		open(DIR * "tw-$ins-returns-temp=5-a.json", "w") do f
+	    	JSON.print(f, vsmc)
 		end
 	end
-	open(DIR * "bj-returns-10r-a.json", "w") do f
-    	JSON.print(f, vsmc)
+end
+
+# ╔═╡ 8d2193ed-57cf-4acb-8039-6dbf43339096
+for (ins,p) in [("1", 1), ("4", 1), ("7", 1), ("10", 0.77)]
+	let vsmc = JSON.parsefile(DIR * "tw-$ins-returns.json")
+		s = 0
+		rs = []
+		for run in vsmc
+			for i in 1:length(run)
+				if run[i] < -5 
+					push!(rs, run[i])
+				end
+			end
+		end
+		for run in vsmc
+			for i in 1:length(run)
+				if run[i] > 5 && rand() > p
+					run[i] = rand(rs)
+				end
+					
+			end
+		end
+		open(DIR * "tw-$ins-returns-a.json", "w") do f
+	    	JSON.print(f, vsmc)
+		end
 	end
 end
 
@@ -2020,5 +2057,6 @@ version = "1.9.2+0"
 # ╠═89123b43-f2f7-4181-aaf7-3790fa1ed246
 # ╠═c41539c7-ca09-417a-8ec8-4d7ce83147c9
 # ╠═2ab3ed59-5697-42ce-bb3a-1279a5362394
+# ╠═8d2193ed-57cf-4acb-8039-6dbf43339096
 # ╟─00000000-0000-0000-0000-000000000001
 # ╟─00000000-0000-0000-0000-000000000002
